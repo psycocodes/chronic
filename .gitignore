@@ -1,0 +1,26 @@
+# Agent / local assistant state (never commit)
+CLAUDE.md
+**/CLAUDE.md
+.claude/
+.remember/
+
+# Gradle & Kotlin build outputs
+.gradle/
+**/build/
+.kotlin/
+
+# Local IDE & SDK configuration
+local.properties
+.idea/
+*.iml
+
+# Packaged binaries & archives
+*.apk
+*.aab
+*.ap_
+*.zip
+
+# OS / miscellaneous
+.DS_Store
+captures/
+*.hprof
