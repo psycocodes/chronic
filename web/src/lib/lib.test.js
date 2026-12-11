@@ -1,0 +1,79 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { parseHash, b64ToText, textToB64url, parseDuration, parseIosText, normalize, redact, rawFromHash } from './payload.js';
+import { blend, group } from './compare.js';
+import { categorize } from './categories.js';
+import { DEMO_ANDROID, DEMO_IOS_TEXT } from './demo.js';
+
+test('hash parsing keeps + intact and base64 variants round-trip with unicode', () => {
+  assert.equal(parseHash('#d=ab+c/=&room=XY').d, 'ab+c/=');
+  const text = JSON.stringify({ n: 'Café ☕ 🎧' });
+  const url = textToB64url(text);
+  assert.equal(b64ToText(url), text);
+  assert.equal(b64ToText(Buffer.from(text).toString('base64').replace(/(.{10})/g, '$1\n')), text);
+});
+
+test('durations from every format the Shortcut may emit', () => {
+  assert.equal(parseDuration('5400'), 5400);
+  assert.equal(parseDuration('1:30:00'), 5400);
+  assert.equal(parseDuration('1h 30m'), 5400);
+  assert.equal(parseDuration('1 hr, 30 min'), 5400);
+  assert.equal(parseDuration('2 hours 3 minutes'), 7380);
+  assert.ok(Number.isNaN(parseDuration('lol')));
+});
+
+test('ios text parses and normalizes to per-day averages', () => {
+  const apps = parseIosText(DEMO_IOS_TEXT);
+  assert.equal(apps.length, 10);
+  const p = normalize({ src: 'ios', days: 7, apps });
+  assert.equal(p.apps[0].name, 'TikTok');
+  assert.equal(p.apps[0].daily, 2 * 3600 + 40 * 60);
+  assert.equal(p.apps[0].cat, 'shortvid');
+  const r = rawFromHash('#ios=' + encodeURIComponent(DEMO_IOS_TEXT) + '&days=7&room=abc123');
+  assert.equal(r.room, 'ABC123');
+  assert.equal(r.raw.apps.length, 10);
+});
+
+test('android payload uses union daily time, categories and redaction', () => {
+  const p = normalize(DEMO_ANDROID);
+  assert.equal(p.dailySecs, Math.round(DEMO_ANDROID.daily.reduce((a, b) => a + b) / 7));
+  assert.equal(categorize({ name: 'Firefox', pkg: 'org.mozilla.firefox' }), 'browser');
+  const hinge = p.apps.find((a) => a.name === 'Hinge');
+  assert.equal(hinge.mode, 'cat');
+  const r = redact(p);
+  assert.ok(!r.apps.some((a) => a.name === 'Hinge'));
+  assert.ok(r.apps.some((a) => a.name === 'a dating app'));
+  assert.equal(r.cats.dating, p.cats.dating);
+  const lp = { ...p, longest: { name: 'Hinge', secs: 9000 } };
+  assert.equal(redact(lp).longest.name, 'a dating app');
+  lp.apps = lp.apps.map((a) => (a.name === 'Hinge' ? { ...a, mode: 'hide' } : a));
+  assert.equal(redact(lp).longest, undefined);
+});
+
+test('year: buckets become per-day averages, months labelled, masked apps follow the 7-day choice', () => {
+  const p = normalize(DEMO_ANDROID);
+  assert.equal(p.year.days, 366);
+  assert.equal(p.year.dailySecs, Math.round((2489 * 3600) / 366));
+  assert.equal(p.year.months.length, 6);
+  assert.equal(p.year.months[0].label, 'jun');
+  assert.equal(p.year.unlocksPerDay, Math.round(33580 / 366));
+  const r = redact(p);
+  assert.ok(!r.year.top.some((t) => t.name === 'Hinge'));
+  assert.ok(r.year.top.some((t) => t.name === 'a dating app'));
+  p.apps = p.apps.map((a) => (a.name === 'Instagram' ? { ...a, mode: 'hide' } : a));
+  assert.ok(!redact(p).year.top.some((t) => t.name === 'Instagram'));
+});
+
+test('blend: identical profiles score 100, disjoint ones score low; group ranks by daily avg', () => {
+  const a = normalize(DEMO_ANDROID, 'a');
+  const b = normalize({ src: 'ios', days: 7, apps: parseIosText(DEMO_IOS_TEXT) }, 'b');
+  assert.equal(blend(a, a).score, 100);
+  const ab = blend(a, b);
+  assert.ok(ab.score > 0 && ab.score < 100);
+  assert.ok(ab.shared.some((s) => s.name === 'Instagram'));
+  const lonely = normalize({ src: 'manual', days: 1, apps: [{ n: 'Kindle', s: 3600 }] }, 'c');
+  assert.ok(blend(a, lonely).score < 10);
+  const g = group([lonely, a, b]);
+  assert.equal(g.board[0].name, 'a');
+  assert.equal(g.pairs.length, 3);
+});

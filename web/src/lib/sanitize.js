@@ -1,0 +1,37 @@
+import { CATS } from './categories.js';
+
+// Server-side trust boundary: rebuild a room member from whitelisted, bounded fields only.
+const num = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : undefined);
+const str = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, '').slice(0, max) : undefined);
+const DAY = 86400;
+
+export function sanitizeMember(m) {
+  if (!m || typeof m !== 'object' || !Array.isArray(m.apps)) throw new Error('bad member');
+  const name = str(m.name, 24)?.trim();
+  if (!name) throw new Error('name required');
+  const apps = m.apps.slice(0, 40).map((a) => ({
+    name: str(a?.name, 60) || '?',
+    cat: CATS[a?.cat] ? a.cat : 'other',
+    daily: num(a?.daily, 0, DAY) ?? 0,
+    ...(a?.masked ? { masked: true } : {}),
+  }));
+  const cats = {};
+  for (const k of Object.keys(CATS)) { const v = num(m.cats?.[k], 0, DAY); if (v) cats[k] = v; }
+  const out = {
+    name,
+    emoji: str(m.emoji, 8) || '🫠',
+    src: ['android', 'ios', 'manual', 'demo'].includes(m.src) ? m.src : 'manual',
+    days: num(m.days, 1, 400) ?? 1,
+    dailySecs: num(m.dailySecs, 0, DAY) ?? 0,
+    apps,
+    cats,
+  };
+  if (Array.isArray(m.hourly) && m.hourly.length === 24) out.hourly = m.hourly.map((x) => num(x, 0, 3600) ?? 0);
+  if (Array.isArray(m.daily)) out.daily = m.daily.slice(-31).map((x) => num(x, 0, DAY) ?? 0);
+  for (const k of ['unlocks', 'notifs']) { const v = num(m[k], 0, 1e5); if (v != null) out[k] = v; }
+  if (m.longest) out.longest = { name: str(m.longest.name, 60) || '?', secs: num(m.longest.secs, 0, DAY) ?? 0 };
+  return out;
+}
+
+export const ROOM_RE = /^[A-Z2-9]{6}$/;
+export const MEMBER_RE = /^[a-z0-9]{10}$/;
