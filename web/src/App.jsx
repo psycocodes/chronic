@@ -122,16 +122,9 @@ function ConnectAndroid() {
       {onAndroid && !missing && <p className="note" style={{ marginTop: 10 }}>already installed? <a href={androidConnect(room)}>open chronic →</a></p>}
       {room && <p className="note" style={{ marginTop: 10 }}>you'll land in room <b>{room}</b> afterwards ✓</p>}
       <Stepper steps={steps} label="Connect Android in 4 steps" />
-      <div className="grid2 section">
-        <div className="panel">
-          <b>nerd mode: usage inspector</b>
-          <p className="sub" style={{ fontSize: 15 }}>the full data probe app we built to see everything android exposes (events, buckets, sessions, network, storage). exports JSON. 11.5 MB.</p>
-          <a className="btn sm ghost" style={{ marginTop: 12 }} href={APK.inspector} download>download usage-inspector.apk</a>
-        </div>
-        <div className="panel">
-          <b>no android?</b>
-          <p className="sub" style={{ fontSize: 15 }}><Link to="/connect/ios">iphone shortcut</Link> · <Link to="/connect/manual">type it in by hand</Link> · <Link to="/demo">see a demo</Link></p>
-        </div>
+      <div className="panel section">
+        <b>no android?</b>
+        <p className="sub" style={{ fontSize: 15 }}><Link to="/connect/ios">iphone shortcut</Link> · <Link to="/connect/manual">type it in by hand</Link> · <Link to="/demo">see a demo</Link></p>
       </div>
     </Shell>
   );
@@ -362,16 +355,14 @@ function Demo() {
 function Downloads() {
   return (
     <Shell>
-      <h2 style={{ fontSize: 'clamp(40px,7vw,80px)', letterSpacing: '-.05em', lineHeight: .9, fontWeight: 800 }}>the <span style={{ color: 'var(--lime)' }}>apps</span>.</h2>
+      <h2 style={{ fontSize: 'clamp(40px,7vw,80px)', letterSpacing: '-.05em', lineHeight: .9, fontWeight: 800 }}>the <span style={{ color: 'var(--lime)' }}>app</span>.</h2>
       <div className="grid2" style={{ marginTop: 26 }}>
-        {[[APK.app, 'chronic.apk', 'the wrap bridge', 'reads usage access, opens your wrap in the browser. ~1 MB. no INTERNET permission.'], [APK.inspector, 'usage-inspector.apk', 'usage inspector', 'research probe: every UsageEvents / bucket / network / storage stat android exposes, with JSON export. 11.5 MB.']].map(([href, file, title, desc]) => (
-          <div className="panel" key={file} style={{ display: 'grid', gap: 14, justifyItems: 'start' }}>
-            <h3 style={{ fontSize: 30, letterSpacing: '-.04em' }}>{title}</h3>
-            <p className="sub" style={{ fontSize: 15, marginTop: 0 }}>{desc}</p>
-            <QR text={`${location.origin}${href}`} label={`scan to download ${file}`} />
-            <a className="btn lime sm" href={href} download>download {file}</a>
-          </div>
-        ))}
+        <div className="panel" style={{ display: 'grid', gap: 14, justifyItems: 'start' }}>
+          <h3 style={{ fontSize: 30, letterSpacing: '-.04em' }}>the wrap bridge</h3>
+          <p className="sub" style={{ fontSize: 15, marginTop: 0 }}>reads usage access, opens your wrap in the browser. ~1 MB. no INTERNET permission.</p>
+          <QR text={`${location.origin}${APK.app}`} label="scan to download chronic.apk" />
+          <a className="btn lime sm" href={APK.app} download>download chronic.apk</a>
+        </div>
       </div>
       <p className="warn" style={{ marginTop: 20 }}>sideloaded apps hit android's <b>restricted settings</b> wall when you enable usage access. fix: settings → apps → (the app) → ⋮ → <b>allow restricted settings</b>, then enable usage access again.</p>
       <div className="section panel">

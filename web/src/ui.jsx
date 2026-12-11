@@ -25,7 +25,7 @@ export const store = {
 // ---------- links ----------
 export const SHORTCUT_NAME = 'Chronic Wrap';
 export const SHORTCUT_ICLOUD = import.meta.env.VITE_SHORTCUT_URL || '';
-export const APK = { app: '/downloads/chronic.apk', inspector: '/downloads/usage-inspector.apk' };
+export const APK = { app: '/downloads/chronic.apk' };
 export const androidConnect = (room) => {
   const q = room ? `?room=${room}` : '';
   const fallback = encodeURIComponent(`${location.origin}/connect/android?missing=1${room ? `&room=${room}` : ''}`);
@@ -53,7 +53,7 @@ export function Nav() {
       <Link to="/" className="logo"><b>chronic</b><span className="hide-sm">ally online</span></Link>
       <div className="navlinks">
         {me && <Link to="/wrap" className="chip">my wrap ▶</Link>}
-        <Link to="/downloads" className="chip">get the apps</Link>
+        <Link to="/downloads" className="chip">get the app</Link>
       </div>
     </nav>
   );
