@@ -4,7 +4,13 @@ import QRCode from 'qrcode';
 // ---------- tiny router ----------
 const listeners = new Set();
 const subscribe = (fn) => { listeners.add(fn); window.addEventListener('popstate', fn); return () => { listeners.delete(fn); window.removeEventListener('popstate', fn); }; };
-export const go = (to, replace = false) => { history[replace ? 'replaceState' : 'pushState'](null, '', to); listeners.forEach((f) => f()); window.scrollTo(0, 0); };
+export const go = (to, replace = false) => {
+  history[replace ? 'replaceState' : 'pushState'](null, '', to);
+  listeners.forEach((listener) => listener());
+  const fragment = location.hash.slice(1);
+  if (fragment) requestAnimationFrame(() => document.getElementById(fragment)?.scrollIntoView());
+  else window.scrollTo(0, 0);
+};
 export const usePath = () => useSyncExternalStore(subscribe, () => location.pathname);
 export function Link({ to, className, children, ...rest }) {
   return <a href={to} className={className} onClick={(e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); go(to); }} {...rest}>{children}</a>;

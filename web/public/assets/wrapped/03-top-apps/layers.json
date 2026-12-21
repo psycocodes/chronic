@@ -1,0 +1,1582 @@
+{
+  "key": "buddies",
+  "width": 384,
+  "height": 679.109375,
+  "cardStyle": {
+    "background-color": "rgb(112, 33, 38)",
+    "background-image": "none",
+    "background-size": "auto",
+    "background-position": "0% 0%",
+    "color": "rgb(255, 245, 233)",
+    "font-family": "\"Calibri Light\", Calibri, Carlito, sans-serif",
+    "font-size": "16px",
+    "font-style": "normal",
+    "font-weight": "400",
+    "line-height": "22.4px",
+    "text-align": "start",
+    "letter-spacing": "normal",
+    "white-space": "normal",
+    "fill": "rgb(0, 0, 0)",
+    "stroke": "none",
+    "stroke-width": "1px",
+    "opacity": "1",
+    "transform": "none",
+    "border-radius": "0px"
+  },
+  "text": [
+    {
+      "layer": "span",
+      "text": "03 / TOP APP",
+      "box": [
+        13,
+        21,
+        76,
+        13
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(255, 249, 232)",
+        "font-family": "\"Calibri Light\", Calibri, Carlito, sans-serif",
+        "font-size": "11px",
+        "font-style": "normal",
+        "font-weight": "800",
+        "line-height": "normal",
+        "text-align": "start",
+        "letter-spacing": "1.32px",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "span",
+      "text": "SAMPLE",
+      "box": [
+        319.86,
+        21,
+        45.14,
+        13
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(255, 249, 232)",
+        "font-family": "\"Calibri Light\", Calibri, Carlito, sans-serif",
+        "font-size": "11px",
+        "font-style": "normal",
+        "font-weight": "800",
+        "line-height": "normal",
+        "text-align": "start",
+        "letter-spacing": "1.32px",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "receipt-title",
+      "text": "CHRONIC WRAP",
+      "box": [
+        97.14,
+        110.92,
+        189.7,
+        33
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(54, 44, 41)",
+        "font-family": "\"Courier New\", ui-monospace, monospace",
+        "font-size": "29px",
+        "font-style": "normal",
+        "font-weight": "700",
+        "line-height": "33.06px",
+        "text-align": "center",
+        "letter-spacing": "-1.595px",
+        "white-space": "nowrap",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "receipt-kicker",
+      "text": "APP ACTIVITY RECEIPT",
+      "box": [
+        123.98,
+        149.97,
+        136.03,
+        11
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(40, 32, 36)",
+        "font-family": "ui-monospace, \"Courier New\", monospace",
+        "font-size": "10px",
+        "font-style": "normal",
+        "font-weight": "700",
+        "line-height": "11px",
+        "text-align": "center",
+        "letter-spacing": "0.8px",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "receipt-subhead",
+      "text": "RANKED BY SCREEN TIME",
+      "box": [
+        136.97,
+        164.97,
+        110.06,
+        9
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(85, 80, 74)",
+        "font-family": "ui-monospace, \"Courier New\", monospace",
+        "font-size": "8px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "10px",
+        "text-align": "center",
+        "letter-spacing": "0.44px",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "span",
+      "text": "#",
+      "box": [
+        50.48,
+        186.97,
+        5.41,
+        10
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(40, 32, 36)",
+        "font-family": "ui-monospace, \"Courier New\", monospace",
+        "font-size": "9px",
+        "font-style": "normal",
+        "font-weight": "700",
+        "line-height": "11.25px",
+        "text-align": "left",
+        "letter-spacing": "normal",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "span",
+      "text": "APP",
+      "box": [
+        74.48,
+        186.97,
+        16.2,
+        10
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(40, 32, 36)",
+        "font-family": "ui-monospace, \"Courier New\", monospace",
+        "font-size": "9px",
+        "font-style": "normal",
+        "font-weight": "700",
+        "line-height": "11.25px",
+        "text-align": "left",
+        "letter-spacing": "normal",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "span",
+      "text": "SCREEN TIME",
+      "box": [
+        274.09,
+        186.97,
+        59.42,
+        10
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(40, 32, 36)",
+        "font-family": "ui-monospace, \"Courier New\", monospace",
+        "font-size": "9px",
+        "font-style": "normal",
+        "font-weight": "700",
+        "line-height": "11.25px",
+        "text-align": "left",
+        "letter-spacing": "normal",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "receipt-rank",
+      "text": "1",
+      "box": [
+        50.48,
+        211.22,
+        7.27,
+        14
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(42, 33, 34)",
+        "font-family": "ui-monospace, \"Courier New\", monospace",
+        "font-size": "12.1088px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "14.5306px",
+        "text-align": "left",
+        "letter-spacing": "normal",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "0.7",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "receipt-app",
+      "text": "X",
+      "box": [
+        74.48,
+        211.22,
+        8.27,
+        15
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(42, 33, 34)",
+        "font-family": "ui-monospace, \"Courier New\", monospace",
+        "font-size": "13.76px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "16.512px",
+        "text-align": "left",
+        "letter-spacing": "normal",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "receipt-time",
+      "text": "1,240h",
+      "box": [
+        284,
+        211.22,
+        49.52,
+        15
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(42, 33, 34)",
+        "font-family": "ui-monospace, \"Courier New\", monospace",
+        "font-size": "13.76px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "16.512px",
+        "text-align": "right",
+        "letter-spacing": "normal",
+        "white-space": "nowrap",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "receipt-rank",
+      "text": "2",
+      "box": [
+        50.48,
+        239.73,
+        7.27,
+        14
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(42, 33, 34)",
+        "font-family": "ui-monospace, \"Courier New\", monospace",
+        "font-size": "12.1088px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "14.5306px",
+        "text-align": "left",
+        "letter-spacing": "normal",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "0.7",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "receipt-app",
+      "text": "WHATSAPP",
+      "box": [
+        74.48,
+        239.73,
+        66.02,
+        15
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(42, 33, 34)",
+        "font-family": "ui-monospace, \"Courier New\", monospace",
+        "font-size": "13.76px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "16.512px",
+        "text-align": "left",
+        "letter-spacing": "normal",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "receipt-time",
+      "text": "980h",
+      "box": [
+        300.5,
+        239.73,
+        33.02,
+        15
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(42, 33, 34)",
+        "font-family": "ui-monospace, \"Courier New\", monospace",
+        "font-size": "13.76px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "16.512px",
+        "text-align": "right",
+        "letter-spacing": "normal",
+        "white-space": "nowrap",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "receipt-rank",
+      "text": "3",
+      "box": [
+        50.48,
+        268.25,
+        7.27,
+        14
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(42, 33, 34)",
+        "font-family": "ui-monospace, \"Courier New\", monospace",
+        "font-size": "12.1088px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "14.5306px",
+        "text-align": "left",
+        "letter-spacing": "normal",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "0.7",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "receipt-app",
+      "text": "FIREFOX",
+      "box": [
+        74.48,
+        268.25,
+        57.77,
+        15
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(42, 33, 34)",
+        "font-family": "ui-monospace, \"Courier New\", monospace",
+        "font-size": "13.76px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "16.512px",
+        "text-align": "left",
+        "letter-spacing": "normal",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "receipt-time",
+      "text": "610h",
+      "box": [
+        300.5,
+        268.25,
+        33.02,
+        15
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(42, 33, 34)",
+        "font-family": "ui-monospace, \"Courier New\", monospace",
+        "font-size": "13.76px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "16.512px",
+        "text-align": "right",
+        "letter-spacing": "normal",
+        "white-space": "nowrap",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "receipt-rank",
+      "text": "4",
+      "box": [
+        50.48,
+        296.77,
+        7.27,
+        14
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(42, 33, 34)",
+        "font-family": "ui-monospace, \"Courier New\", monospace",
+        "font-size": "12.1088px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "14.5306px",
+        "text-align": "left",
+        "letter-spacing": "normal",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "0.7",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "receipt-app",
+      "text": "T3 CODE",
+      "box": [
+        74.48,
+        296.77,
+        57.77,
+        15
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(42, 33, 34)",
+        "font-family": "ui-monospace, \"Courier New\", monospace",
+        "font-size": "13.76px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "16.512px",
+        "text-align": "left",
+        "letter-spacing": "normal",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "receipt-time",
+      "text": "402h",
+      "box": [
+        300.5,
+        296.77,
+        33.02,
+        15
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(42, 33, 34)",
+        "font-family": "ui-monospace, \"Courier New\", monospace",
+        "font-size": "13.76px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "16.512px",
+        "text-align": "right",
+        "letter-spacing": "normal",
+        "white-space": "nowrap",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "receipt-rank",
+      "text": "5",
+      "box": [
+        50.48,
+        325.28,
+        7.27,
+        14
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(42, 33, 34)",
+        "font-family": "ui-monospace, \"Courier New\", monospace",
+        "font-size": "12.1088px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "14.5306px",
+        "text-align": "left",
+        "letter-spacing": "normal",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "0.7",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "receipt-app",
+      "text": "A DATING APP",
+      "box": [
+        74.48,
+        325.28,
+        99.03,
+        15
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(42, 33, 34)",
+        "font-family": "ui-monospace, \"Courier New\", monospace",
+        "font-size": "13.76px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "16.512px",
+        "text-align": "left",
+        "letter-spacing": "normal",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "receipt-time",
+      "text": "🔒",
+      "box": [
+        316.52,
+        325.28,
+        17,
+        15
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(42, 33, 34)",
+        "font-family": "ui-monospace, \"Courier New\", monospace",
+        "font-size": "13.76px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "16.512px",
+        "text-align": "right",
+        "letter-spacing": "normal",
+        "white-space": "nowrap",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "receipt-rank",
+      "text": "6",
+      "box": [
+        50.48,
+        357.8,
+        7.27,
+        14
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(42, 33, 34)",
+        "font-family": "ui-monospace, \"Courier New\", monospace",
+        "font-size": "12.1088px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "14.5306px",
+        "text-align": "left",
+        "letter-spacing": "normal",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "0.7",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "receipt-app",
+      "text": "YOUTUBE",
+      "box": [
+        74.48,
+        357.8,
+        57.77,
+        15
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(42, 33, 34)",
+        "font-family": "ui-monospace, \"Courier New\", monospace",
+        "font-size": "13.76px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "16.512px",
+        "text-align": "left",
+        "letter-spacing": "normal",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "receipt-time",
+      "text": "186h",
+      "box": [
+        300.5,
+        357.8,
+        33.02,
+        15
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(42, 33, 34)",
+        "font-family": "ui-monospace, \"Courier New\", monospace",
+        "font-size": "13.76px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "16.512px",
+        "text-align": "right",
+        "letter-spacing": "normal",
+        "white-space": "nowrap",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "receipt-rank",
+      "text": "7",
+      "box": [
+        50.48,
+        386.31,
+        7.27,
+        14
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(42, 33, 34)",
+        "font-family": "ui-monospace, \"Courier New\", monospace",
+        "font-size": "12.1088px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "14.5306px",
+        "text-align": "left",
+        "letter-spacing": "normal",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "0.7",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "receipt-app",
+      "text": "INSTAGRAM",
+      "box": [
+        74.48,
+        386.31,
+        74.27,
+        15
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(42, 33, 34)",
+        "font-family": "ui-monospace, \"Courier New\", monospace",
+        "font-size": "13.76px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "16.512px",
+        "text-align": "left",
+        "letter-spacing": "normal",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "receipt-time",
+      "text": "141h",
+      "box": [
+        300.5,
+        386.31,
+        33.02,
+        15
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(42, 33, 34)",
+        "font-family": "ui-monospace, \"Courier New\", monospace",
+        "font-size": "13.76px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "16.512px",
+        "text-align": "right",
+        "letter-spacing": "normal",
+        "white-space": "nowrap",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "receipt-rank",
+      "text": "8",
+      "box": [
+        50.48,
+        414.83,
+        7.27,
+        14
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(42, 33, 34)",
+        "font-family": "ui-monospace, \"Courier New\", monospace",
+        "font-size": "12.1088px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "14.5306px",
+        "text-align": "left",
+        "letter-spacing": "normal",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "0.7",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "receipt-app",
+      "text": "SPOTIFY",
+      "box": [
+        74.48,
+        414.83,
+        57.77,
+        15
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(42, 33, 34)",
+        "font-family": "ui-monospace, \"Courier New\", monospace",
+        "font-size": "13.76px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "16.512px",
+        "text-align": "left",
+        "letter-spacing": "normal",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "receipt-time",
+      "text": "105h",
+      "box": [
+        300.5,
+        414.83,
+        33.02,
+        15
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(42, 33, 34)",
+        "font-family": "ui-monospace, \"Courier New\", monospace",
+        "font-size": "13.76px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "16.512px",
+        "text-align": "right",
+        "letter-spacing": "normal",
+        "white-space": "nowrap",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "receipt-rank",
+      "text": "9",
+      "box": [
+        50.48,
+        443.34,
+        7.27,
+        14
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(42, 33, 34)",
+        "font-family": "ui-monospace, \"Courier New\", monospace",
+        "font-size": "12.1088px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "14.5306px",
+        "text-align": "left",
+        "letter-spacing": "normal",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "0.7",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "receipt-app",
+      "text": "DISCORD",
+      "box": [
+        74.48,
+        443.34,
+        57.77,
+        15
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(42, 33, 34)",
+        "font-family": "ui-monospace, \"Courier New\", monospace",
+        "font-size": "13.76px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "16.512px",
+        "text-align": "left",
+        "letter-spacing": "normal",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "receipt-time",
+      "text": "68h",
+      "box": [
+        308.75,
+        443.34,
+        24.77,
+        15
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(42, 33, 34)",
+        "font-family": "ui-monospace, \"Courier New\", monospace",
+        "font-size": "13.76px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "16.512px",
+        "text-align": "right",
+        "letter-spacing": "normal",
+        "white-space": "nowrap",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "receipt-rank",
+      "text": "10",
+      "box": [
+        50.48,
+        471.86,
+        14.52,
+        14
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(42, 33, 34)",
+        "font-family": "ui-monospace, \"Courier New\", monospace",
+        "font-size": "12.1088px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "14.5306px",
+        "text-align": "left",
+        "letter-spacing": "normal",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "0.7",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "receipt-app",
+      "text": "PINTEREST",
+      "box": [
+        74.48,
+        471.86,
+        74.27,
+        15
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(42, 33, 34)",
+        "font-family": "ui-monospace, \"Courier New\", monospace",
+        "font-size": "13.76px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "16.512px",
+        "text-align": "left",
+        "letter-spacing": "normal",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "receipt-time",
+      "text": "43h",
+      "box": [
+        308.75,
+        471.86,
+        24.77,
+        15
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(42, 33, 34)",
+        "font-family": "ui-monospace, \"Courier New\", monospace",
+        "font-size": "13.76px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "16.512px",
+        "text-align": "right",
+        "letter-spacing": "normal",
+        "white-space": "nowrap",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "span",
+      "text": "MOST USED APP",
+      "box": [
+        50.48,
+        510.38,
+        70.22,
+        10
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(40, 32, 36)",
+        "font-family": "ui-monospace, \"Courier New\", monospace",
+        "font-size": "9px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "11.25px",
+        "text-align": "left",
+        "letter-spacing": "normal",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "strong",
+      "text": "X",
+      "box": [
+        323.31,
+        504.38,
+        10.2,
+        19
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(34, 34, 38)",
+        "font-family": "\"Courier New\", monospace",
+        "font-size": "17px",
+        "font-style": "normal",
+        "font-weight": "800",
+        "line-height": "17px",
+        "text-align": "left",
+        "letter-spacing": "normal",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "receipt-footnote",
+      "text": "TOP 10 · LAST FIVE ARE DEMO ENTRIES",
+      "box": [
+        96.5,
+        535.38,
+        190.98,
+        9
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(40, 32, 36)",
+        "font-family": "ui-monospace, monospace",
+        "font-size": "8px",
+        "font-style": "normal",
+        "font-weight": "700",
+        "line-height": "8.8px",
+        "text-align": "center",
+        "letter-spacing": "0.64px",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "footer",
+      "text": "Since March 17 · sample window",
+      "box": [
+        13,
+        655.03,
+        149.48,
+        13
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(255, 249, 232)",
+        "font-family": "\"Calibri Light\", Calibri, Carlito, sans-serif",
+        "font-size": "11px",
+        "font-style": "normal",
+        "font-weight": "700",
+        "line-height": "14.08px",
+        "text-align": "start",
+        "letter-spacing": "normal",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    }
+  ],
+  "raster": [
+    {
+      "layer": "receipt-pinstripe",
+      "box": [
+        0,
+        0,
+        384,
+        679.11
+      ],
+      "file": "01-receipt-pinstripe-697cb.webp"
+    },
+    {
+      "layer": "image",
+      "box": [
+        -11.13,
+        7.68,
+        143.84,
+        143.84
+      ],
+      "file": "02-image-ee335.webp"
+    },
+    {
+      "layer": "image",
+      "box": [
+        258.53,
+        455.28,
+        164.18,
+        179.63
+      ],
+      "file": "03-image-405ce.webp"
+    },
+    {
+      "layer": "image",
+      "box": [
+        253.42,
+        546.73,
+        107.72,
+        115.68
+      ],
+      "file": "04-image-405ce.webp"
+    },
+    {
+      "layer": "image",
+      "box": [
+        304.46,
+        568.66,
+        96.22,
+        102.16
+      ],
+      "file": "05-image-405ce.webp"
+    },
+    {
+      "layer": "image",
+      "box": [
+        298.36,
+        58.17,
+        89.09,
+        96.54
+      ],
+      "file": "06-image-405ce.webp"
+    },
+    {
+      "layer": "image",
+      "box": [
+        332.42,
+        121.22,
+        51.96,
+        56.31
+      ],
+      "file": "07-image-405ce.webp"
+    }
+  ],
+  "svgs": [
+    {
+      "layer": "svg",
+      "box": [
+        15.7,
+        26.96,
+        91.13,
+        104.49
+      ],
+      "viewBox": "117 76 371 445",
+      "containsRaster": true,
+      "vectorText": [],
+      "file": "vector-01-svg.svg"
+    },
+    {
+      "layer": "svg",
+      "box": [
+        293.55,
+        508.01,
+        83.57,
+        81.89
+      ],
+      "viewBox": "152 257 384 373",
+      "containsRaster": true,
+      "vectorText": [],
+      "file": "vector-02-svg.svg"
+    },
+    {
+      "layer": "svg",
+      "box": [
+        278.33,
+        581.42,
+        54.19,
+        53.32
+      ],
+      "viewBox": "152 257 384 373",
+      "containsRaster": true,
+      "vectorText": [],
+      "file": "vector-03-svg.svg"
+    },
+    {
+      "layer": "svg",
+      "box": [
+        325.47,
+        597.53,
+        48.07,
+        47.42
+      ],
+      "viewBox": "152 257 384 373",
+      "containsRaster": true,
+      "vectorText": [],
+      "file": "vector-04-svg.svg"
+    },
+    {
+      "layer": "svg",
+      "box": [
+        -23,
+        -77.23,
+        0,
+        0
+      ],
+      "viewBox": "0 0 50 50",
+      "containsRaster": false,
+      "vectorText": [],
+      "file": "vector-05-svg.svg"
+    },
+    {
+      "layer": "svg",
+      "box": [
+        -23,
+        -77.23,
+        0,
+        0
+      ],
+      "viewBox": "0 0 50 50",
+      "containsRaster": false,
+      "vectorText": [],
+      "file": "vector-06-svg.svg"
+    },
+    {
+      "layer": "svg",
+      "box": [
+        -23,
+        -77.23,
+        0,
+        0
+      ],
+      "viewBox": "0 0 50 50",
+      "containsRaster": false,
+      "vectorText": [],
+      "file": "vector-07-svg.svg"
+    },
+    {
+      "layer": "svg",
+      "box": [
+        -23,
+        -77.23,
+        0,
+        0
+      ],
+      "viewBox": "0 0 50 50",
+      "containsRaster": false,
+      "vectorText": [],
+      "file": "vector-08-svg.svg"
+    },
+    {
+      "layer": "svg",
+      "box": [
+        317.51,
+        86.17,
+        45.08,
+        44.26
+      ],
+      "viewBox": "152 257 384 373",
+      "containsRaster": true,
+      "vectorText": [],
+      "file": "vector-09-svg.svg"
+    },
+    {
+      "layer": "svg",
+      "box": [
+        344.23,
+        138.17,
+        26.3,
+        25.82
+      ],
+      "viewBox": "152 257 384 373",
+      "containsRaster": true,
+      "vectorText": [],
+      "file": "vector-10-svg.svg"
+    }
+  ],
+  "hasApprovedImage": false,
+  "title": "X",
+  "hasDraftStamp": false,
+  "reference": "../approved-references/03-unpinned-render.png",
+  "number": 3,
+  "status": "editable text inventory and original graphic assets"
+}

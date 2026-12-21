@@ -90,7 +90,6 @@ export function blend(a, b) {
     score, verdict, line, shared: shared.slice(0, 5), onlyA, onlyB, battles,
     moreCooked: Math.abs(diff) < 600 ? null : diff > 0 ? 'a' : 'b',
     diff: Math.abs(diff),
-    combinedYearDays: Math.round(((a.dailySecs + b.dailySecs) * 365) / 86400),
   };
 }
 
@@ -109,6 +108,5 @@ export function group(members) {
     .sort((x, y) => y.secs - x.secs)
     .slice(0, 6);
   const avgScore = pairs.length ? Math.round(pairs.reduce((t, p) => t + p.score, 0) / pairs.length) : 100;
-  return { board, pairs, bestDuo: pairs[0], oddPair: pairs.length > 1 ? pairs[pairs.length - 1] : null, champions, avgScore,
-    totalYearDays: Math.round((members.reduce((t, m) => t + m.dailySecs, 0) * 365) / 86400) };
+  return { board, pairs, bestDuo: pairs[0], oddPair: pairs.length > 1 ? pairs[pairs.length - 1] : null, champions, avgScore };
 }

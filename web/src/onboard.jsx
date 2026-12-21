@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { Chron } from './mascot.jsx';
 
 export function Stepper({ steps, initial = 0, label }) {
-  const [i, setI] = useState(initial);
+  const [{ index: i, back }, setStep] = useState({ index: initial, back: false });
+  const setI = (index) => setStep({ index, back: index < i });
   const s = steps[i];
   return (
     <section className="stepper" aria-label={label}>
@@ -17,7 +18,7 @@ export function Stepper({ steps, initial = 0, label }) {
           </li>))}
       </ol>
       <div className="stepbar" aria-hidden><i style={{ width: `${((i + 1) / steps.length) * 100}%` }} /></div>
-      <div className="stepbody" key={i}>
+      <div className="stepbody" key={i} style={{ '--step-enter': back ? '-12px' : '12px' }}>
         <div className="steptext">
           <span className="note">step {i + 1} of {steps.length}</span>
           <h3>{s.title}</h3>

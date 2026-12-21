@@ -1,81 +1,33 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Nav, Link, QR, go, usePath, store, APK, androidConnect, iosRun, platform, SHORTCUT_ICLOUD, SHORTCUT_NAME, EMOJIS } from './ui.jsx';
+import { Link, QR, go, usePath, store, APK, androidConnect, iosRun, platform, SHORTCUT_ICLOUD, SHORTCUT_NAME, EMOJIS } from './ui.jsx';
 import { rawFromHash, normalize, redact, fmt } from './lib/payload.js';
-import { CATS } from './lib/categories.js';
-import { DEMO_ANDROID, DEMO_IOS_TEXT } from './lib/demo.js';
-import { parseIosText } from './lib/payload.js';
-import { wrapCards, Story } from './cards.jsx';
+import { CATS, SENSITIVE } from './lib/categories.js';
+import { ROOM_RE, sanitizeMember } from './lib/sanitize.js';
+import { referenceDeck } from './lib/reference-deck.js';
+import { Debug, ReferenceHome, ReferenceNav } from './reference-home.jsx';
+import { ReferenceStory } from './reference-player.jsx';
+import { Manual } from './reference-import.jsx';
 import Room from './Room.jsx';
 import { Chron, chronOf } from './mascot.jsx';
-import { Stepper, AndroidScreens, IosScreens, Action, Phone } from './onboard.jsx';
+import { Stepper, AndroidScreens, IosScreens, Action } from './onboard.jsx';
 
 export default function App() {
   const path = usePath();
   const room = path.match(/^\/r\/([A-Za-z2-9]{6})$/)?.[1]?.toUpperCase();
-  if (room) return <Room code={room} />;
-  const pages = { '/': Home, '/connect/android': ConnectAndroid, '/connect/ios': ConnectIos, '/connect/manual': Manual, '/import': Import, '/me': Me, '/wrap': Wrap, '/downloads': Downloads, '/demo': Demo };
+  if (room) return <Room key={room} code={room} />;
+  if (path === '/' || path === '/connect/manual') return <ReferenceHome>
+    {path === '/connect/manual' && <Manual onImport={finishImport} />}
+  </ReferenceHome>;
+  const pages = { '/connect/android': ConnectAndroid, '/connect/ios': ConnectIos, '/import': Import, '/me': Me, '/wrap': Wrap, '/downloads': Downloads, '/demo': Debug, '/debug': Debug };
   const Page = pages[path] || NotFound;
   return <Page />;
 }
 
-function Shell({ children }) { return <div className="page"><Nav />{children}</div>; }
-
-function Home() {
-  const [code, setCode] = useState('');
-  const p = platform();
-  const pending = store.pending();
-  const primary = p === 'ios' ? ['/connect/ios', 'btn pink', '🍎 connect my iphone'] : ['/connect/android', 'btn lime', '🤖 connect my android'];
-  return (
-    <Shell>
-      <section className="hero">
-        <div>
-          <span className="sticker lime">screen time wrapped · android + iphone</span>
-          <h1 style={{ marginTop: 18 }}>how <em>chronically</em><br />online are<br />you, <span className="strike">actually?</span></h1>
-          <p className="lede">connect your phone, get a wrapped-style story of your screen time, then drop a link in the gc and find out who's the most cooked.</p>
-          <div className="ctas">
-            {p === 'desktop' ? <>
-              <Link to="/connect/android" className="btn lime">🤖 android</Link>
-              <Link to="/connect/ios" className="btn pink">🍎 iphone</Link>
-            </> : <Link to={primary[0]} className={primary[1]}>{primary[2]} →</Link>}
-            <Link to="/demo" className="btn ghost">see a demo first</Link>
-          </div>
-          <p className="note" style={{ marginTop: 12 }}>{p === 'desktop' ? 'pick your phone · ~2 minutes · no login' : `looks like you're on ${p === 'ios' ? 'an iphone' : 'android'} · ~2 minutes · no login · `}{p !== 'desktop' && <Link to={p === 'ios' ? '/connect/android' : '/connect/ios'}>other phone?</Link>}</p>
-          {pending && <p className="note" style={{ marginTop: 10 }}>joining room <b>{pending}</b> after you connect ✓</p>}
-        </div>
-        <div className="hero-cast" aria-hidden>
-          <Chron cat="social" level={4} night delay={0.1} dark className="c1" />
-          <Chron cat="shortvid" level={5} delay={0.25} dark className="c2" />
-          <Chron cat="music" level={1} delay={0.4} dark className="c3" />
-          <span className="sticker c-tag" style={{ transform: 'rotate(5deg)' }}>meet chron. it's your phone, gone soft.</span>
-        </div>
-      </section>
-      <ol className="howto">
-        {[['connect your phone', 'android helper app or an iphone shortcut. 2 minutes.', 'plain', 1], ['watch your wrap', 'cooked-o-meter, your #1 app, your archetype, ≈ your whole year.', 'browser', 4], ['drag your friends', 'make a room, send the link, find out who\'s more cooked.', 'messaging', 2]].map(([t, d, c, l], i) => (
-          <li key={t}><Chron cat={c} level={l} size={64} dark delay={0.2 + i * 0.12} /><div><b><span>{i + 1}</span>{t}</b><p>{d}</p></div></li>))}
-      </ol>
-      <div className="marquee" aria-hidden><span>{Array(2).fill(['doomscroller', 'group-chat goblin', 'brainrot royalty', 'tab hoarder', 'photo dump curator', 'prompt goblin', 'nocturnal grinder']).flat().flatMap((t, i) => [t, <i key={i}>✦</i>])}</span></div>
-      <section className="tiles">
-        <Link to="/connect/android" className="tile a"><div><span className="sticker paper">exact 7–10 days + ≈ year</span><h3 style={{ marginTop: 14 }}>android</h3><p>tiny helper app reads usage access, sends it straight to your browser. no internet permission.</p></div><span className="big">🤖</span></Link>
-        <Link to="/connect/ios" className="tile b"><div><span className="sticker paper">ios 26+</span><h3 style={{ marginTop: 14 }}>iphone</h3><p>one apple shortcut pulls your screen time and opens your wrap. no app store app.</p></div><span className="big">🍎</span></Link>
-        <Link to="/connect/manual" className="tile c"><div><span className="sticker lime">any phone</span><h3 style={{ marginTop: 14 }}>type it in</h3><p>copy your top apps from screen time / digital wellbeing. 60 seconds.</p></div><span className="big">⌨️</span></Link>
-      </section>
-      <section className="section grid2">
-        <div className="panel">
-          <h2 style={{ fontSize: 34 }}>got a <em>room code?</em></h2>
-          <p className="sub">a friend sent you a code or a QR? join their room and get blended.</p>
-          <form className="row" style={{ marginTop: 16 }} onSubmit={(e) => { e.preventDefault(); if (/^[A-Za-z2-9]{6}$/.test(code)) go(`/r/${code.toUpperCase()}`); }}>
-            <input className="input mono" style={{ flex: 1, textTransform: 'uppercase', letterSpacing: '.2em' }} maxLength={6} placeholder="ABC234" value={code} onChange={(e) => setCode(e.target.value)} aria-label="Room code" />
-            <button className="btn lime">join →</button>
-          </form>
-        </div>
-        <div className="panel">
-          <h2 style={{ fontSize: 34 }}>what leaves <em>your phone?</em></h2>
-          <p className="sub">your raw usage stays on your device / in this browser. only when you join a room does a summary you approved (daily avg, categories, top apps — with sensitive ones masked or hidden) get uploaded.</p>
-          {p === 'desktop' && <div style={{ marginTop: 16 }}><QR text={location.origin} label="on a laptop? scan this with your phone" /></div>}
-        </div>
-      </section>
-    </Shell>
-  );
+function Shell({ children }) {
+  return <div className="ref-site ref-setup-page">
+    <ReferenceNav><a href="/#setup">Setup</a><Link to="/debug">Design preview</Link></ReferenceNav>
+    <main className="page ref-setup-content">{children}</main>
+  </div>;
 }
 
 function ConnectAndroid() {
@@ -178,54 +130,8 @@ function ConnectIos() {
       <div className="panel section">
         <b>what the link looks like</b>
         <p className="note" style={{ marginTop: 8, wordBreak: 'break-all' }}>{site}/import#days=7&ios=Instagram%3A%3A27300%0ATikTok%3A%3A…</p>
-        <a className="btn sm ghost" style={{ marginTop: 10 }} href={`/import#days=7&ios=${encodeURIComponent(DEMO_IOS_TEXT)}`}>try with fake iphone data</a>
+        <Link className="btn sm ghost" style={{ marginTop: 10 }} to="/debug?profile=ios">Preview iPhone cards</Link>
         {SHORTCUT_ICLOUD && <details style={{ marginTop: 12 }}><summary className="note">rather build it yourself? the recipe</summary>{recipe}</details>}
-      </div>
-    </Shell>
-  );
-}
-
-function Manual() {
-  const [rows, setRows] = useState([{ n: '', h: '', m: '' }, { n: '', h: '', m: '' }, { n: '', h: '', m: '' }]);
-  const set = (i, k, v) => setRows((r) => r.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
-  const valid = rows.filter((r) => r.n.trim() && (+r.h || +r.m));
-  const submit = () => finishImport({ v: 1, src: 'manual', days: 1, apps: valid.map((r) => ({ n: r.n.trim(), s: (+r.h || 0) * 3600 + (+r.m || 0) * 60 })) });
-  return (
-    <Shell>
-      <span className="sticker lime">any phone</span>
-      <h2 style={{ marginTop: 14, fontSize: 'clamp(40px,7vw,72px)', letterSpacing: '-.05em', lineHeight: .9, fontWeight: 800 }}>type in your<br />daily averages.</h2>
-      <div className="manual-wrap">
-      <div>
-      <ol className="mini-steps">
-        <li><i>1</i>open <b>Screen Time</b> (iPhone) or <b>Digital Wellbeing</b> (Android)</li>
-        <li><i>2</i>switch to the <b>week</b> view</li>
-        <li><i>3</i>copy each top app's <b>daily average</b> below</li>
-      </ol>
-      <div className="manual panel" style={{ marginTop: 18, maxWidth: 620 }}>
-        <div className="mr note"><span>app</span><span>hours</span><span>mins</span><span /></div>
-        {rows.map((r, i) => (
-          <div className="mr" key={i}>
-            <input className="input" placeholder={['Instagram', 'YouTube', 'WhatsApp'][i] || 'app'} value={r.n} onChange={(e) => set(i, 'n', e.target.value)} aria-label={`App ${i + 1} name`} />
-            <input className="input" inputMode="numeric" value={r.h} onChange={(e) => set(i, 'h', e.target.value.replace(/\D/g, '').slice(0, 2))} aria-label={`App ${i + 1} hours`} />
-            <input className="input" inputMode="numeric" value={r.m} onChange={(e) => set(i, 'm', e.target.value.replace(/\D/g, '').slice(0, 2))} aria-label={`App ${i + 1} minutes`} />
-            <button className="chip" onClick={() => setRows((x) => x.filter((_, j) => j !== i))} aria-label={`Remove app ${i + 1}`}>✕</button>
-          </div>
-        ))}
-        <div className="row" style={{ marginTop: 8 }}>
-          <button className="btn sm ghost" onClick={() => setRows((r) => [...r, { n: '', h: '', m: '' }])}>+ add app</button>
-          <button className="btn lime" disabled={valid.length < 1} onClick={submit}>make my wrap →</button>
-        </div>
-      </div>
-      </div>
-      <div className="phones" aria-hidden>
-        <Phone caption="week view → daily average" dark>
-          <div className="ph-title">Week</div>
-          <div className="ph-small" style={{ marginTop: 0 }}>Daily Average</div>
-          <div className="ph-h" style={{ fontSize: 26 }}>5h 12m</div>
-          <div className="ph-bars">{[50, 72, 40, 88, 64, 96, 58].map((h, i) => <i key={i} style={{ height: `${h}%` }} />)}</div>
-          {[['Instagram', '1h 40m'], ['YouTube', '1h 5m'], ['WhatsApp', '48m']].map(([n, t], i) => <div className={`ph-row ${i === 0 ? 'hl' : ''}`} key={n}><span>{n}</span><span className="mono">{t}</span></div>)}
-        </Phone>
-      </div>
       </div>
     </Shell>
   );
@@ -236,21 +142,22 @@ function finishImport(raw, room) {
   const p = normalize(raw, prev?.name || 'you');
   p.emoji = prev?.emoji || '🫠';
   store.setMe(p);
-  if (room && room !== 'NONE') store.setPending(room);
+  if (ROOM_RE.test(room) && room !== 'DEMO22') store.setPending(room);
   go('/me', true);
 }
 
 function Import() {
   const [err, setErr] = useState(null);
+  const [hash] = useState(() => location.hash);
   useEffect(() => {
     try {
-      const r = rawFromHash(location.hash);
+      history.replaceState(null, '', '/import');
+      const r = rawFromHash(hash);
       if (!r) throw new Error('No data in this link.');
-      if (!r.raw.apps?.length) throw new Error('The data came through empty — did Screen Time access get allowed?');
-      history.replaceState(null, '', '/import'); // drop the data from the address bar / history
+      if (!r.raw.apps?.length) throw new Error('The data came through empty. Check that Screen Time access is allowed.');
       finishImport(r.raw, r.room);
     } catch (e) { setErr(e.message); }
-  }, []);
+  }, [hash]);
   return <Shell>{err ? <div className="warn">couldn't read that link: {err} <Link to="/">go home</Link></div> : <h2>reading your data…</h2>}</Shell>;
 }
 
@@ -263,9 +170,15 @@ function Me() {
   // One visibility choice per app name, applied to both the 7-day list and the year list.
   const setMode = (name, mode) => update({
     apps: p.apps.map((a) => (a.name === name ? { ...a, mode } : a)),
+    ...(p.topDataApp?.name === name ? { topDataApp: { ...p.topDataApp, mode } } : {}),
+    ...(p.oldestApp?.name === name ? { oldestApp: { ...p.oldestApp, mode } } : {}),
     ...(p.year ? { year: { ...p.year, top: p.year.top.map((t) => (t.name === name ? { ...t, mode } : t)) } } : {}),
   });
+  const longest = redact(p).longest;
   const rows = [...p.apps.slice(0, 15), ...(p.year?.top || []).filter((t) => !p.apps.some((a) => a.name === t.name))];
+  for (const app of [p.topDataApp, p.oldestApp]) {
+    if (app && !rows.some((row) => row.name === app.name)) rows.push({ ...app, mode: app.mode || (SENSITIVE.has(app.cat) ? 'cat' : 'show') });
+  }
   return (
     <Shell>
       <ol className="progress" aria-label="Progress">
@@ -285,6 +198,7 @@ function Me() {
         <div className="panel" style={{ display: 'grid', gap: 16, alignContent: 'start' }}>
           <label className="field"><span>what should your friends call you?</span><input className="input" maxLength={24} value={p.name} onChange={(e) => update({ name: e.target.value })} /></label>
           <div className="field"><span>pick your face</span><div className="emojis">{EMOJIS.map((e) => <button key={e} aria-pressed={p.emoji === e} onClick={() => update({ emoji: e })} aria-label={`Emoji ${e}`}>{e}</button>)}</div></div>
+          {longest && <p className="note">Longest recorded session: {longest.name} · {fmt(longest.secs)}</p>}
           <div className="row" style={{ marginTop: 6 }}>
             <Link to="/wrap" className="btn lime big-cta">▶ play my wrap</Link>
             {pending ? <Link to={`/r/${pending}`} className="btn pink">join room {pending} →</Link> : <CreateRoom p={p} />}
@@ -296,7 +210,7 @@ function Me() {
           <div className="applist">
             {rows.map((a) => (
               <div className="approw" key={a.name}>
-                <div className="nm"><span className="dot" style={{ background: CATS[a.cat].color }} /><b>{a.name}</b><span className="note">{fmt(a.daily)}{p.apps.includes(a) ? '' : ' · year'}</span></div>
+                <div className="nm"><span className="dot" style={{ background: CATS[a.cat].color }} /><b>{a.name}</b><span className="note">{a.daily == null ? ' · recorded' : fmt(a.daily) + (p.apps.includes(a) ? '' : ' · yearly bucket')}</span></div>
                 <div className="seg" role="group" aria-label={`Visibility for ${a.name}`}>{['show', 'cat', 'hide'].map((m) => <button key={m} aria-pressed={a.mode === m} onClick={() => setMode(a.name, m)}>{m === 'cat' ? 'category' : m}</button>)}</div>
               </div>
             ))}
@@ -313,7 +227,7 @@ export function CreateRoom({ p, label = 'start a room →', className = 'btn pin
   const create = async () => {
     setBusy(true); setErr(null);
     try {
-      const res = await fetch('/api/room', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ member: redact(p) }) });
+      const res = await fetch('/api/room', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ member: sanitizeMember(redact(p)) }) });
       const j = await res.json();
       if (!res.ok) throw new Error(j.error);
       store.setRoom(j.code, j.memberId, j.publicId);
@@ -324,32 +238,12 @@ export function CreateRoom({ p, label = 'start a room →', className = 'btn pin
 }
 
 function Wrap() {
-  const p = store.me();
-  const cards = useMemo(() => (p ? wrapCards(redact(p)) : []), []);
-  useEffect(() => { if (!p) go('/', true); }, []);
+  const [p] = useState(store.me);
+  const cards = useMemo(() => (p ? referenceDeck(redact(p)) : []), [p]);
+  useEffect(() => { if (!p) go('/', true); }, [p]);
   if (!p) return null;
   const pending = store.pending();
-  return <Story cards={cards} name={p.name} onClose={() => go('/me')} exit={pending ? <Link to={`/r/${pending}`} className="btn pink sm">join room {pending}</Link> : <CreateRoom p={p} className="btn pink sm" label="start a room →" />} />;
-}
-
-function Demo() {
-  const [which, setWhich] = useState(null);
-  const demo = useMemo(() => {
-    const a = normalize(DEMO_ANDROID, 'riya'); a.emoji = '🫠';
-    const i = normalize({ src: 'ios', days: 7, apps: parseIosText(DEMO_IOS_TEXT) }, 'arjun'); i.emoji = '👽';
-    return { android: a, ios: i };
-  }, []);
-  if (which) return <Story cards={wrapCards(redact(demo[which]))} name={`demo-${which}`} onClose={() => setWhich(null)} exit={<Link to="/" className="btn lime sm">do mine →</Link>} />;
-  return (
-    <Shell>
-      <h2 style={{ fontSize: 'clamp(40px,7vw,80px)', letterSpacing: '-.05em', lineHeight: .9, fontWeight: 800 }}>pick a <span style={{ color: 'var(--lime)' }}>demo</span>.</h2>
-      <div className="tiles" style={{ marginTop: 26 }}>
-        <button className="tile a" style={{ textAlign: 'left' }} onClick={() => setWhich('android')}><div><span className="sticker paper">android · full data</span><h3 style={{ marginTop: 14 }}>riya's wrap</h3><p>hourly clock, unlocks, longest session, ≈ yearly receipt.</p></div><span className="big">🤖</span></button>
-        <button className="tile b" style={{ textAlign: 'left' }} onClick={() => setWhich('ios')}><div><span className="sticker paper">iphone · shortcut</span><h3 style={{ marginTop: 14 }}>arjun's wrap</h3><p>what an iOS Shortcut import looks like.</p></div><span className="big">🍎</span></button>
-        <Link to="/r/DEMO22" className="tile c"><div><span className="sticker lime">room</span><h3 style={{ marginTop: 14 }}>their blend</h3><p>riya × arjun, battle + blend cards.</p></div><span className="big">🫶</span></Link>
-      </div>
-    </Shell>
-  );
+  return <div className="ref-site"><ReferenceStory cards={cards} name={p.name} onClose={() => go('/me')} exit={pending ? <Link to={`/r/${pending}`} className="btn pink sm">join room {pending}</Link> : <CreateRoom p={p} className="btn pink sm" label="start a room →" />} /></div>;
 }
 
 function Downloads() {

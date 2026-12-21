@@ -1,18 +1,20 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Nav, Link, QR, store, androidConnect, iosRun, platform, go } from './ui.jsx';
-import { blendCards, CardCell, Story } from './cards.jsx';
+import { useEffect, useState } from 'react';
+import { Link, QR, store, androidConnect, iosRun, platform } from './ui.jsx';
+import { blendCards, Story } from './cards.jsx';
 import { group } from './lib/compare.js';
 import { normalize, redact, parseIosText, fmt } from './lib/payload.js';
 import { CATS } from './lib/categories.js';
 import { DEMO_ANDROID, DEMO_IOS_TEXT } from './lib/demo.js';
 import { CreateRoom } from './App.jsx';
 import { ChronFor } from './mascot.jsx';
+import { ReferenceNav } from './reference-home.jsx';
+import { RoomRecap } from './reference-room.jsx';
+import { sanitizeMember } from './lib/sanitize.js';
 
 function demoRoom() {
-  const a = redact({ ...normalize(DEMO_ANDROID, 'riya'), emoji: '🫠' });
-  const b = redact({ ...normalize({ src: 'ios', days: 7, apps: parseIosText(DEMO_IOS_TEXT) }, 'arjun'), emoji: '👽' });
-  const c = redact({ ...normalize({ src: 'manual', days: 1, apps: [{ n: 'Discord', s: 7200 }, { n: 'Chrome', s: 3600 }, { n: 'Clash Royale', s: 4200 }, { n: 'Instagram', s: 1500 }, { n: 'Spotify', s: 2400 }] }, 'kabir'), emoji: '🐸' });
-  return [{ ...a, id: 'demo000001' }, { ...b, id: 'demo000002' }, { ...c, id: 'demo000003' }];
+  const a = redact({ ...normalize(DEMO_ANDROID, 'You'), dailySecs: 32100, cats: { messaging: 43, social: 22, video: 19, other: 16 }, hourly: [50, 1500, ...Array(22).fill(50)], emoji: '✳' });
+  const b = redact({ ...normalize({ src: 'ios', days: 7, apps: parseIosText(DEMO_IOS_TEXT) }, 'Mika'), dailySecs: 27720, cats: { messaging: 38, video: 25, social: 14, other: 23 }, hourly: [...Array(23).fill(50), 1500], emoji: '✿' });
+  return [{ ...a, id: 'demo000001' }, { ...b, id: 'demo000002' }];
 }
 
 export default function Room({ code }) {
@@ -20,6 +22,8 @@ export default function Room({ code }) {
   const [state, setState] = useState({ loading: true });
   const [tick, setTick] = useState(0);
   const [story, setStory] = useState(null);
+  const [status, setStatus] = useState('');
+  const [joining, setJoining] = useState(false);
   const [vsId, setVsId] = useState(null);
   const myId = isDemo ? 'demo000001' : store.rooms()[code]?.publicId;
   const me = store.me();
@@ -28,46 +32,66 @@ export default function Room({ code }) {
   useEffect(() => {
     if (isDemo) return setState({ members: demoRoom() });
     setState((s) => ({ ...s, loading: true }));
-    fetch(`/api/room?code=${code}`).then(async (r) => {
-      const j = await r.json();
-      setState(r.ok ? { members: j.members } : { error: r.status === 404 ? 'this room doesn\'t exist (yet?). check the code.' : j.error });
-    }).catch(() => setState({ error: 'network said no. try again?' }));
+    const controller = new AbortController();
+    fetch(`/api/room?code=${code}`, { signal: controller.signal }).then(async (response) => {
+      const result = await response.json();
+      if (!controller.signal.aborted) setState(response.ok ? { members: result.members } : {
+        error: response.status === 404 ? 'We couldn’t find this room. Check the code.' : result.error,
+      });
+    }).catch(() => { if (!controller.signal.aborted) setState({ error: 'The room couldn’t be loaded. Try refreshing.' }); });
+    return () => controller.abort();
   }, [code, tick, isDemo]);
 
   const members = state.members || [];
   const mine = members.find((m) => m.id === myId);
   const others = members.filter((m) => m.id !== myId);
   const vs = others.find((m) => m.id === vsId) || others[0];
-  const g = useMemo(() => (members.length >= 2 ? group(members) : null), [members]);
-  const cards = useMemo(() => (mine && vs ? blendCards(mine, vs) : []), [mine, vs]);
+  const g = !isDemo && members.length >= 2 ? group(members) : null;
 
   const join = async () => {
-    const res = await fetch('/api/room', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code, memberId: store.rooms()[code]?.memberId, member: redact(me) }) });
-    const j = await res.json();
-    if (!res.ok) return alert(j.error);
-    store.setRoom(code, j.memberId, j.publicId); store.setPending(null); setTick((t) => t + 1);
+    setJoining(true);
+    setStatus('');
+    try {
+      const response = await fetch('/api/room', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
+        code, memberId: store.rooms()[code]?.memberId, member: sanitizeMember(redact(me)),
+      }) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+      store.setRoom(code, result.memberId, result.publicId);
+      store.setPending(null);
+      setTick((t) => t + 1);
+    } catch (error) { setStatus(error.message); }
+    finally { setJoining(false); }
   };
   const share = async () => {
-    if (navigator.share) { try { await navigator.share({ title: 'how chronically online are we?', text: 'join my room and let\'s see who\'s more cooked 💀', url: link }); return; } catch { /* cancelled */ } }
-    await navigator.clipboard?.writeText(link); alert('link copied ✓');
+    try {
+      await navigator.clipboard.writeText(link);
+      setStatus(isDemo ? 'Preview link copied.' : 'Invite link copied.');
+    } catch { setStatus(link); }
   };
 
   if (story) return <Story cards={story} name={`blend-${code}`} onClose={() => setStory(null)} />;
   return (
-    <div className="page">
-      <Nav />
-      <div className="grid2" style={{ alignItems: 'center' }}>
+    <div className="ref-site ref-room">
+      <ReferenceNav><a href="/#room">← Room entry</a>{mine && vs && <a href="#room-recap">Shared wrap ↓</a>}</ReferenceNav>
+      <main className="ref-room-content">
+      <div className="ref-room-hero">
         <div>
-          <span className="sticker lime">{isDemo ? 'demo room' : 'room'}</span>
-          <h1 style={{ fontSize: 'clamp(56px,10vw,120px)', letterSpacing: '-.06em', lineHeight: .85, fontWeight: 800, marginTop: 14 }} className="mono">{code}</h1>
-          <p className="sub">{members.length ? `${members.length} chronically online ${members.length === 1 ? 'person' : 'people'} so far.` : ' '}</p>
-          <div className="members">{members.map((m, i) => <div className="member" key={m.id}><span className="av"><ChronFor p={m} size={40} delay={i * 0.08} /><i>{m.emoji}</i></span><div><b>{m.name}{m.id === myId ? ' (you)' : ''}</b><small>{fmt(m.dailySecs)}/day · {m.src}</small></div></div>)}</div>
-          <div className="row" style={{ marginTop: 20 }}>
-            <button className="btn lime" onClick={share}>send the link 📤</button>
-            {!isDemo && <button className="btn ghost sm" onClick={() => setTick((t) => t + 1)}>↻ refresh</button>}
-          </div>
+          <p className="ref-room-meta">✳ CHRONIC TOGETHER</p>
+          <h1>You’re <em>online</em><br />together.</h1>
+          <p>Compare your wraps and see where your screen time lines up.</p>
         </div>
-        <div style={{ justifySelf: 'center' }}><QR text={link} label="scan to join this room" /></div>
+        <div className="ref-room-window">
+          <p className="ref-room-meta">CHRONIC ROOM</p>
+          <div className="ref-room-code"><div><p>Room code</p><b>{code}</b></div>{members.length > 0 && <span>{members.length} {members.length === 1 ? 'member' : 'members'}</span>}</div>
+          <ul className="ref-roster" aria-label="Room members">{members.map((m) => <li key={m.id}><b aria-hidden="true">{m.emoji}</b><span>{m.name}<small>{m.id === myId ? 'You' : `${fmt(m.dailySecs)}/day`}</small></span></li>)}</ul>
+          <div className="ref-room-links">
+            <button type="button" onClick={share}>{isDemo ? 'Copy preview link' : 'Copy invite'} ↗</button>
+            {!isDemo && <button type="button" disabled={state.loading} onClick={() => setTick((t) => t + 1)}>Refresh room</button>}
+          </div>
+          <p className="ref-room-status" role="status">{status}</p>
+          {!isDemo && !state.error && <details className="ref-room-qr"><summary>Show invite QR code</summary><QR text={link} label="Scan to join this room" /></details>}
+        </div>
       </div>
 
       {state.loading && <p className="note section">loading the room…</p>}
@@ -79,7 +103,7 @@ export default function Room({ code }) {
           {me ? (
             <>
               <p className="sub">you'll share your redacted card ({fmt(me.dailySecs)}/day, categories, top apps — masked ones stay masked). <Link to="/me">edit what's shown</Link></p>
-              <div className="row" style={{ marginTop: 16 }}><button className="btn pink" onClick={join}>add me as {me.emoji} {me.name} →</button></div>
+              <div className="row" style={{ marginTop: 16 }}><button className="btn pink" onClick={join} disabled={joining}>add me as {me.emoji} {me.name} →</button></div>
             </>
           ) : (
             <>
@@ -102,25 +126,18 @@ export default function Room({ code }) {
         </section>
       )}
 
-      {mine && vs && (
-        <section className="section">
-          <div className="row" style={{ justifyContent: 'space-between' }}>
-            <h2>you <em>×</em> {vs.name}</h2>
-            <div className="row">
-              {others.length > 1 && <select className="input" style={{ width: 'auto' }} value={vs.id} onChange={(e) => setVsId(e.target.value)} aria-label="Compare with">{others.map((o) => <option key={o.id} value={o.id}>{o.emoji} {o.name}</option>)}</select>}
-              <button className="btn lime sm" onClick={() => setStory(cards)}>▶ play the blend</button>
-            </div>
-          </div>
-          <div className="cards">{cards.map((c) => <CardCell key={c.id} card={c} name={`${mine.name}-x-${vs.name}`} />)}</div>
-        </section>
-      )}
+      {mine && vs && <>
+        {others.length > 1 && <label className="ref-slide-picker">Compare with <select value={vs.id} onChange={(e) => setVsId(e.target.value)}>{others.map((o) => <option key={o.id} value={o.id}>{o.emoji} {o.name}</option>)}</select></label>}
+        <RoomRecap key={vs.id} mine={mine} other={vs} action={isDemo ? <Link to="/debug">Open the solo wrap ↗</Link>
+          : <button type="button" onClick={() => setStory(blendCards(mine, vs))}>Play the full blend ↗</button>} />
+      </>}
 
-      {g && (
+      {g && !isDemo && (
         <section className="section grid2">
           <div className="panel">
             <h2 style={{ fontSize: 34 }}>most <em>cooked</em> leaderboard</h2>
             <div className="board">{g.board.map((m, i) => <div className={`b ${i === 0 ? 'top' : ''}`} key={m.id} style={{ '--i': i }}><span className="pos">{i === 0 ? '👑' : `#${i + 1}`}</span><span className="av"><ChronFor p={m} size={i === 0 ? 56 : 44} delay={0.1 + i * 0.1} /></span><b>{m.emoji} {m.name}</b><span className="t">{fmt(m.dailySecs)}/day</span></div>)}</div>
-            <p className="note" style={{ marginTop: 12 }}>daily averages, so 7-day iPhone data and 10-day Android data compare fairly. together: ≈ {g.totalYearDays} days a year on screens.</p>
+            <p className="note" style={{ marginTop: 12 }}>Daily averages let you compare different recording windows.</p>
           </div>
           <div className="panel">
             <h2 style={{ fontSize: 34 }}>group <em>awards</em></h2>
@@ -137,8 +154,9 @@ export default function Room({ code }) {
       )}
 
       {mine && !isDemo && me && (
-        <p className="note section">your card here is a snapshot. got new stats? <button className="chip" onClick={join}>update my card</button> · or <CreateRoom p={me} className="chip" label="start another room" /></p>
+        <p className="note section">your card here is a snapshot. got new stats? <button className="chip" onClick={join} disabled={joining}>update my card</button> · or <CreateRoom p={me} className="chip" label="start another room" /></p>
       )}
+      </main>
     </div>
   );
 }

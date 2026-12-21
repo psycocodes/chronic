@@ -1,0 +1,157 @@
+{
+  "frame": [
+    716,
+    1268
+  ],
+  "exact-approved-art": "../approved-references/13-exact-approved-art.jpg",
+  "art": [
+    {
+      "file": "wall-uncaptioned.jpg",
+      "xy": [
+        0,
+        0
+      ],
+      "size": [
+        716,
+        1268
+      ],
+      "kind": "background raster, text removed by rebuilding original"
+    },
+    {
+      "file": "blue-tiger-cutout.png",
+      "xy": [
+        379,
+        417
+      ],
+      "size": [
+        178,
+        355
+      ],
+      "kind": "transparent raster cutout"
+    },
+    {
+      "file": "wall-source.png",
+      "kind": "uncropped original wall"
+    },
+    {
+      "file": "tiger-source.png",
+      "kind": "original tiger image"
+    }
+  ],
+  "text": [
+    {
+      "text": "13 / NOTIFICATIONS",
+      "x": 25,
+      "y": 48,
+      "size": 19,
+      "font": "DM Mono",
+      "fill": "#ffffff"
+    },
+    {
+      "text": "SAMPLE",
+      "x": 596,
+      "y": 45,
+      "size": 18,
+      "font": "DM Mono",
+      "fill": "#ffffff"
+    },
+    {
+      "text": "Notification",
+      "x": 36,
+      "y": 145,
+      "size": 50,
+      "font": "Carlito Light",
+      "fill": "#ffffff"
+    },
+    {
+      "text": "Magnet",
+      "x": 36,
+      "y": 194,
+      "size": 50,
+      "font": "Carlito Light",
+      "fill": "#ffffff"
+    },
+    {
+      "text": "What kept",
+      "x": 165,
+      "y": 373,
+      "size": 60,
+      "font": "Pixelta",
+      "fill": "#222822"
+    },
+    {
+      "text": "buzzing.",
+      "x": 165,
+      "y": 443,
+      "size": 60,
+      "font": "Pixelta",
+      "fill": "#222822"
+    },
+    {
+      "text": "2,260",
+      "x": 161,
+      "y": 584,
+      "size": 102,
+      "font": "Pixelta",
+      "fill": "#922944"
+    },
+    {
+      "text": "Total notifications",
+      "x": 165,
+      "y": 709,
+      "size": 28,
+      "font": "Carlito",
+      "fill": "#222822"
+    },
+    {
+      "text": "Notifications in 10 days",
+      "x": 165,
+      "y": 803,
+      "size": 24,
+      "font": "Carlito",
+      "fill": "#222822"
+    },
+    {
+      "text": "10-day sample window",
+      "x": 26,
+      "y": 1225,
+      "size": 20,
+      "font": "Carlito Bold",
+      "fill": "#ffffff"
+    }
+  ],
+  "textAnchors": "left/top. The two white heading lines have a dark 1px stroke; header and footer sample labels use 1px dark stroke.",
+  "simpleShapes": [
+    {
+      "type": "rectangle",
+      "box": [
+        583,
+        35,
+        104,
+        39
+      ],
+      "stroke": "#ffffff"
+    },
+    {
+      "type": "dotted rule",
+      "x1": 26,
+      "x2": 688,
+      "y": 95,
+      "stroke": "#f4eddb"
+    },
+    {
+      "type": "dotted rule",
+      "x1": 165,
+      "x2": 552,
+      "y": 776,
+      "stroke": "#555950"
+    },
+    {
+      "type": "dotted rule",
+      "x1": 26,
+      "x2": 688,
+      "y": 1201,
+      "stroke": "#ffffff"
+    }
+  ]
+}

@@ -1,0 +1,239 @@
+{
+  "key": "data",
+  "width": 384,
+  "height": 679.109375,
+  "cardStyle": {
+    "background-color": "rgb(16, 16, 14)",
+    "background-image": "none",
+    "background-size": "auto",
+    "background-position": "0% 0%",
+    "color": "rgb(167, 230, 0)",
+    "font-family": "\"Calibri Light\", Calibri, Carlito, sans-serif",
+    "font-size": "16px",
+    "font-style": "normal",
+    "font-weight": "400",
+    "line-height": "22.4px",
+    "text-align": "start",
+    "letter-spacing": "normal",
+    "white-space": "normal",
+    "fill": "rgb(0, 0, 0)",
+    "stroke": "none",
+    "stroke-width": "1px",
+    "opacity": "1",
+    "transform": "none",
+    "border-radius": "0px"
+  },
+  "text": [
+    {
+      "layer": "span",
+      "text": "06 / MOBILE DATA",
+      "box": [
+        13,
+        21,
+        104.36,
+        13
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(167, 230, 0)",
+        "font-family": "\"Calibri Light\", Calibri, Carlito, sans-serif",
+        "font-size": "11px",
+        "font-style": "normal",
+        "font-weight": "800",
+        "line-height": "normal",
+        "text-align": "start",
+        "letter-spacing": "1.32px",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "span",
+      "text": "SAMPLE",
+      "box": [
+        319.86,
+        21,
+        45.14,
+        13
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(167, 230, 0)",
+        "font-family": "\"Calibri Light\", Calibri, Carlito, sans-serif",
+        "font-size": "11px",
+        "font-style": "normal",
+        "font-weight": "800",
+        "line-height": "normal",
+        "text-align": "start",
+        "letter-spacing": "1.32px",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "print-kicker",
+      "text": "How much data moved.",
+      "box": [
+        13,
+        73,
+        130.39,
+        14
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(167, 230, 0)",
+        "font-family": "\"Calibri Light\", Calibri, Carlito, sans-serif",
+        "font-size": "12px",
+        "font-style": "normal",
+        "font-weight": "600",
+        "line-height": "14.4px",
+        "text-align": "left",
+        "letter-spacing": "0.6px",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "h2",
+      "text": "1,022 GB",
+      "box": [
+        13,
+        88.39,
+        160.63,
+        69
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(167, 230, 0)",
+        "font-family": "Pixelta, Georgia, serif",
+        "font-size": "64.5px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "53.535px",
+        "text-align": "left",
+        "letter-spacing": "-3.5475px",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "p",
+      "text": "Mobile data used in your recorded window. Wi-Fi data isn’t included in this number.",
+      "box": [
+        13,
+        157.92,
+        282.16,
+        19
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(167, 230, 0)",
+        "font-family": "\"Calibri Light\", Calibri, Carlito, sans-serif",
+        "font-size": "16px",
+        "font-style": "normal",
+        "font-weight": "500",
+        "line-height": "19.52px",
+        "text-align": "left",
+        "letter-spacing": "normal",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "footer",
+      "text": "Since March 17 · sample window",
+      "box": [
+        13,
+        655.03,
+        149.48,
+        13
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(167, 230, 0)",
+        "font-family": "\"Calibri Light\", Calibri, Carlito, sans-serif",
+        "font-size": "11px",
+        "font-style": "normal",
+        "font-weight": "700",
+        "line-height": "14.08px",
+        "text-align": "start",
+        "letter-spacing": "normal",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    }
+  ],
+  "raster": [
+    {
+      "layer": "globe-paper",
+      "box": [
+        0,
+        0,
+        384,
+        679.11
+      ],
+      "file": "01-globe-paper-d0ffe.webp"
+    }
+  ],
+  "svgs": [],
+  "hasApprovedImage": false,
+  "title": "1,022 GB",
+  "hasDraftStamp": false,
+  "reference": "../approved-references/06-unpinned-render.png",
+  "number": 6,
+  "status": "editable text inventory and original graphic assets"
+}

@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chronic — Native envelope preview</title>
+<body style="margin:0;padding:8px;background:#211d2b;color:#fff;font:14px system-ui">
+<div id="slide" style="max-width:380px;margin:auto"></div>
+<div style="text-align:center;margin:8px auto"><button id="play">Replay note lift</button></div>
+<script type="module">
+import {mount} from './index.js';
+window.previewSlide=mount(document.querySelector('#slide'),{autoplay:false});
+document.querySelector('#play').onclick=()=>window.previewSlide.replay();
+</script>
+</body></html>

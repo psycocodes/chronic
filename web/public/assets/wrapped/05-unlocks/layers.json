@@ -1,0 +1,402 @@
+{
+  "key": "counter",
+  "width": 384,
+  "height": 679.109375,
+  "cardStyle": {
+    "background-color": "rgb(36, 29, 32)",
+    "background-image": "none",
+    "background-size": "auto",
+    "background-position": "0% 0%",
+    "color": "rgb(248, 227, 195)",
+    "font-family": "\"Calibri Light\", Calibri, Carlito, sans-serif",
+    "font-size": "16px",
+    "font-style": "normal",
+    "font-weight": "400",
+    "line-height": "22.4px",
+    "text-align": "start",
+    "letter-spacing": "normal",
+    "white-space": "normal",
+    "fill": "rgb(0, 0, 0)",
+    "stroke": "none",
+    "stroke-width": "1px",
+    "opacity": "1",
+    "transform": "none",
+    "border-radius": "0px"
+  },
+  "text": [
+    {
+      "layer": "span",
+      "text": "05 / UNLOCKS",
+      "box": [
+        14.75,
+        22.67,
+        73.52,
+        13
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(250, 234, 214)",
+        "font-family": "\"Calibri Light\", Calibri, Carlito, sans-serif",
+        "font-size": "10.123px",
+        "font-style": "normal",
+        "font-weight": "800",
+        "line-height": "11.1353px",
+        "text-align": "start",
+        "letter-spacing": "1.21476px",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "span",
+      "text": "SAMPLE",
+      "box": [
+        327.75,
+        22.67,
+        41.5,
+        13
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(250, 234, 214)",
+        "font-family": "\"Calibri Light\", Calibri, Carlito, sans-serif",
+        "font-size": "10.123px",
+        "font-style": "normal",
+        "font-weight": "800",
+        "line-height": "11.1353px",
+        "text-align": "start",
+        "letter-spacing": "1.21476px",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "print-kicker",
+      "text": "UNLOCK COUNTER",
+      "box": [
+        16.27,
+        62.28,
+        109.63,
+        15
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(250, 234, 214)",
+        "font-family": "\"Calibri Light\", Calibri, Carlito, sans-serif",
+        "font-size": "12.988px",
+        "font-style": "normal",
+        "font-weight": "600",
+        "line-height": "14.5466px",
+        "text-align": "left",
+        "letter-spacing": "0.6494px",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "h2",
+      "text": "Unlocked",
+      "box": [
+        16.27,
+        82.97,
+        144.3,
+        55
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(250, 234, 214)",
+        "font-family": "Pixelta, Georgia, serif",
+        "font-size": "51.6px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "47.988px",
+        "text-align": "left",
+        "letter-spacing": "-2.838px",
+        "white-space": "nowrap",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "strong",
+      "text": "36,605",
+      "box": [
+        142.29,
+        195.36,
+        103.98,
+        55
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(95, 69, 51)",
+        "font-family": "Pixelta, Georgia, serif",
+        "font-size": "51.6px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "51.6px",
+        "text-align": "center",
+        "letter-spacing": "-2.838px",
+        "white-space": "nowrap",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "span",
+      "text": "times you unlocked your phone",
+      "box": [
+        133.43,
+        253.95,
+        121.69,
+        19
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(95, 69, 51)",
+        "font-family": "\"Calibri Light\", Calibri, Carlito, sans-serif",
+        "font-size": "15.48px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "17.802px",
+        "text-align": "center",
+        "letter-spacing": "normal",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "strong",
+      "text": "67",
+      "box": [
+        70.06,
+        581.31,
+        20.05,
+        24
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(248, 227, 195)",
+        "font-family": "\"Calibri Light\", Calibri, Carlito, sans-serif",
+        "font-size": "19.78px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "21.758px",
+        "text-align": "start",
+        "letter-spacing": "normal",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "span",
+      "text": "unlocks per day on average",
+      "box": [
+        96.44,
+        581.31,
+        217.48,
+        24
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(248, 227, 195)",
+        "font-family": "\"Calibri Light\", Calibri, Carlito, sans-serif",
+        "font-size": "19.78px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "21.758px",
+        "text-align": "start",
+        "letter-spacing": "normal",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "footer",
+      "text": "Unlock counter · mockup values",
+      "box": [
+        14.75,
+        650.83,
+        146.02,
+        14
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(250, 234, 214)",
+        "font-family": "\"Calibri Light\", Calibri, Carlito, sans-serif",
+        "font-size": "11.078px",
+        "font-style": "normal",
+        "font-weight": "700",
+        "line-height": "12.4074px",
+        "text-align": "start",
+        "letter-spacing": "normal",
+        "white-space": "nowrap",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "review-change-stamp",
+      "text": "CHANGES",
+      "box": [
+        106.7,
+        302.42,
+        170.57,
+        87.69
+      ],
+      "style": {
+        "background-color": "rgba(37, 32, 30, 0.85)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(255, 241, 218)",
+        "font-family": "system-ui",
+        "font-size": "30.1px",
+        "font-style": "normal",
+        "font-weight": "850",
+        "line-height": "33.11px",
+        "text-align": "start",
+        "letter-spacing": "3.311px",
+        "white-space": "nowrap",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "matrix(0.956305, -0.292372, 0.292372, 0.956305, -96.9453, -23.9531)",
+        "border-radius": "4px"
+      },
+      "svg": false
+    }
+  ],
+  "raster": [
+    {
+      "layer": "image",
+      "box": [
+        1,
+        1,
+        382,
+        677.11
+      ],
+      "file": "01-image-e6dca.webp"
+    },
+    {
+      "layer": "image",
+      "box": [
+        29.45,
+        1,
+        382,
+        677.11
+      ],
+      "file": "02-image-e6dca.webp"
+    },
+    {
+      "layer": "image",
+      "box": [
+        143.27,
+        333.21,
+        108.18,
+        241.23
+      ],
+      "file": "03-image-0694e.webp"
+    }
+  ],
+  "svgs": [
+    {
+      "layer": "svg",
+      "box": [
+        1,
+        1,
+        382,
+        677.11
+      ],
+      "viewBox": "0 0 631 960",
+      "containsRaster": true,
+      "vectorText": [],
+      "file": "vector-01-svg.svg"
+    }
+  ],
+  "hasApprovedImage": false,
+  "title": "Unlocked",
+  "hasDraftStamp": true,
+  "reference": "../approved-references/05-unpinned-render.png",
+  "number": 5,
+  "status": "see current-approved-layers.json for native rebuild",
+  "exactApprovedReference": "../approved-references/05-exact-approved-art.jpg"
+}

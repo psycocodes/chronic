@@ -1,0 +1,580 @@
+{
+  "key": "app",
+  "width": 384,
+  "height": 679.109375,
+  "cardStyle": {
+    "background-color": "rgb(255, 255, 255)",
+    "background-image": "none",
+    "background-size": "auto",
+    "background-position": "0% 0%",
+    "color": "rgb(16, 16, 16)",
+    "font-family": "\"Calibri Light\", Calibri, Carlito, sans-serif",
+    "font-size": "16px",
+    "font-style": "normal",
+    "font-weight": "400",
+    "line-height": "22.4px",
+    "text-align": "start",
+    "letter-spacing": "normal",
+    "white-space": "normal",
+    "fill": "rgb(0, 0, 0)",
+    "stroke": "none",
+    "stroke-width": "1px",
+    "opacity": "1",
+    "transform": "none",
+    "border-radius": "0px"
+  },
+  "text": [
+    {
+      "layer": "span",
+      "text": "08 / MOST DATA",
+      "box": [
+        13,
+        21,
+        93.14,
+        13
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(16, 16, 16)",
+        "font-family": "\"Calibri Light\", Calibri, Carlito, sans-serif",
+        "font-size": "11px",
+        "font-style": "normal",
+        "font-weight": "800",
+        "line-height": "normal",
+        "text-align": "start",
+        "letter-spacing": "1.32px",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "span",
+      "text": "SAMPLE",
+      "box": [
+        319.86,
+        21,
+        45.14,
+        13
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(16, 16, 16)",
+        "font-family": "\"Calibri Light\", Calibri, Carlito, sans-serif",
+        "font-size": "11px",
+        "font-style": "normal",
+        "font-weight": "800",
+        "line-height": "normal",
+        "text-align": "start",
+        "letter-spacing": "1.32px",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "print-kicker",
+      "text": "Your top app for mobile data",
+      "box": [
+        13,
+        63,
+        159.67,
+        14
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(16, 16, 16)",
+        "font-family": "\"Calibri Light\", Calibri, Carlito, sans-serif",
+        "font-size": "12px",
+        "font-style": "normal",
+        "font-weight": "600",
+        "line-height": "14.4px",
+        "text-align": "left",
+        "letter-spacing": "0.6px",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "h2",
+      "text": "YouTube",
+      "box": [
+        13,
+        75.39,
+        146.48,
+        60
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(16, 16, 16)",
+        "font-family": "Pixelta, Georgia, serif",
+        "font-size": "55.9px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "48.633px",
+        "text-align": "left",
+        "letter-spacing": "-3.0745px",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "p",
+      "text": "The claw goes for your biggest data user.",
+      "box": [
+        13,
+        135.02,
+        261.44,
+        19
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(16, 16, 16)",
+        "font-family": "\"Calibri Light\", Calibri, Carlito, sans-serif",
+        "font-size": "15.91px",
+        "font-style": "normal",
+        "font-weight": "500",
+        "line-height": "19.4102px",
+        "text-align": "left",
+        "letter-spacing": "normal",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "arcade-usage",
+      "text": "400 GB",
+      "box": [
+        26.36,
+        535.5,
+        113,
+        46
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(17, 17, 17)",
+        "font-family": "Pixelta, Georgia, serif",
+        "font-size": "43px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "39.56px",
+        "text-align": "left",
+        "letter-spacing": "normal",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "arcade-usage-note",
+      "text": "of mobile data from this app",
+      "box": [
+        26.36,
+        582.05,
+        165.55,
+        17
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(17, 17, 17)",
+        "font-family": "\"Calibri Light\", Calibri, Carlito, sans-serif",
+        "font-size": "14px",
+        "font-style": "normal",
+        "font-weight": "760",
+        "line-height": "14.7px",
+        "text-align": "left",
+        "letter-spacing": "normal",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "footer",
+      "text": "Mobile data by app · sample window",
+      "box": [
+        13,
+        655.03,
+        168.59,
+        13
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(16, 16, 16)",
+        "font-family": "\"Calibri Light\", Calibri, Carlito, sans-serif",
+        "font-size": "11px",
+        "font-style": "normal",
+        "font-weight": "700",
+        "line-height": "14.08px",
+        "text-align": "start",
+        "letter-spacing": "normal",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    }
+  ],
+  "raster": [
+    {
+      "layer": "image",
+      "box": [
+        -28.98,
+        31.22,
+        437.58,
+        656.64
+      ],
+      "file": "01-image-2aa55.webp"
+    },
+    {
+      "layer": "image",
+      "box": [
+        51.06,
+        228.68,
+        299.51,
+        369.98
+      ],
+      "file": "02-image-f08cc.png"
+    },
+    {
+      "layer": "image",
+      "box": [
+        -85.93,
+        380.18,
+        669.62,
+        527.02
+      ],
+      "file": "03-image-5b1b9.webp"
+    },
+    {
+      "layer": "image",
+      "box": [
+        -97.8,
+        478.27,
+        298.12,
+        258.86
+      ],
+      "file": "04-image-ad5d9.webp"
+    },
+    {
+      "layer": "image",
+      "box": [
+        -244.3,
+        445.24,
+        598.56,
+        451.06
+      ],
+      "file": "05-image-5b1b9.webp"
+    },
+    {
+      "layer": "image",
+      "box": [
+        -50.75,
+        475.86,
+        264.58,
+        223.97
+      ],
+      "file": "06-image-ad5d9.webp"
+    },
+    {
+      "layer": "image",
+      "box": [
+        27.46,
+        403.01,
+        523.41,
+        371.38
+      ],
+      "file": "07-image-5b1b9.webp"
+    },
+    {
+      "layer": "image",
+      "box": [
+        30.27,
+        514.77,
+        229.17,
+        187.31
+      ],
+      "file": "08-image-ad5d9.webp"
+    },
+    {
+      "layer": "image",
+      "box": [
+        12.51,
+        279.83,
+        524.6,
+        362.51
+      ],
+      "file": "09-image-5b1b9.webp"
+    },
+    {
+      "layer": "image",
+      "box": [
+        71.15,
+        509.5,
+        228.77,
+        184.14
+      ],
+      "file": "10-image-ad5d9.webp"
+    },
+    {
+      "layer": "image",
+      "box": [
+        189.42,
+        336.78,
+        614.3,
+        457.65
+      ],
+      "file": "11-image-5b1b9.webp"
+    },
+    {
+      "layer": "image",
+      "box": [
+        96.36,
+        475.33,
+        271.04,
+        227.91
+      ],
+      "file": "12-image-ad5d9.webp"
+    },
+    {
+      "layer": "image",
+      "box": [
+        7.22,
+        441.69,
+        605.48,
+        486.41
+      ],
+      "file": "13-image-5b1b9.webp"
+    },
+    {
+      "layer": "image",
+      "box": [
+        132.06,
+        459.54,
+        270.5,
+        237.72
+      ],
+      "file": "14-image-ad5d9.webp"
+    },
+    {
+      "layer": "image",
+      "box": [
+        -252.42,
+        446.49,
+        545.93,
+        438.57
+      ],
+      "file": "15-image-5b1b9.webp"
+    },
+    {
+      "layer": "image",
+      "box": [
+        -53.43,
+        459.12,
+        243.9,
+        214.34
+      ],
+      "file": "16-image-ad5d9.webp"
+    },
+    {
+      "layer": "image",
+      "box": [
+        -350.64,
+        402.97,
+        553.31,
+        407.4
+      ],
+      "file": "17-image-5b1b9.webp"
+    },
+    {
+      "layer": "image",
+      "box": [
+        -20.29,
+        459.14,
+        243.67,
+        203.5
+      ],
+      "file": "18-image-ad5d9.webp"
+    },
+    {
+      "layer": "image",
+      "box": [
+        77.38,
+        226.16,
+        617.86,
+        465.61
+      ],
+      "file": "19-image-5b1b9.webp"
+    },
+    {
+      "layer": "image",
+      "box": [
+        108.27,
+        463.8,
+        273.11,
+        231.2
+      ],
+      "file": "20-image-ad5d9.webp"
+    },
+    {
+      "layer": "image",
+      "box": [
+        -46.92,
+        352.52,
+        498.94,
+        358.52
+      ],
+      "file": "21-image-5b1b9.webp"
+    },
+    {
+      "layer": "image",
+      "box": [
+        168.69,
+        452.02,
+        218.88,
+        180.23
+      ],
+      "file": "22-image-ad5d9.webp"
+    },
+    {
+      "layer": "image",
+      "box": [
+        40.22,
+        171.73,
+        210.63,
+        210.63
+      ],
+      "file": "23-image-dfd84.webp"
+    },
+    {
+      "layer": "image",
+      "box": [
+        39.72,
+        173.33,
+        205.73,
+        205.73
+      ],
+      "file": "24-image-dfd84.webp"
+    },
+    {
+      "layer": "image",
+      "box": [
+        55.2,
+        182.05,
+        177.59,
+        177.59
+      ],
+      "file": "25-image-dfd84.webp"
+    },
+    {
+      "layer": "image",
+      "box": [
+        -93.79,
+        380.34,
+        389.92,
+        389.91
+      ],
+      "file": "26-image-cba97.webp"
+    }
+  ],
+  "svgs": [
+    {
+      "layer": "Claw machine picks up a YouTube pillow from a pile of app pillows",
+      "box": [
+        21,
+        172.72,
+        342,
+        447.7
+      ],
+      "viewBox": "0 0 330 432",
+      "containsRaster": true,
+      "vectorText": [],
+      "file": "vector-01-Claw-machine-picks-up-a-YouTube-pillow-from-a-pile-of-app-pillows.svg"
+    },
+    {
+      "layer": "svg",
+      "box": [
+        -21,
+        512.91,
+        245,
+        125.42
+      ],
+      "viewBox": "112 204 377 193",
+      "containsRaster": true,
+      "vectorText": [],
+      "file": "vector-02-svg.svg"
+    }
+  ],
+  "hasApprovedImage": false,
+  "title": "YouTube",
+  "hasDraftStamp": false,
+  "reference": "../approved-references/08-unpinned-render.png",
+  "number": 8,
+  "status": "editable text inventory and original graphic assets"
+}

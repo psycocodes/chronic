@@ -520,7 +520,7 @@ input, select { font: inherit; color: inherit; }
 .ph-toggle.tap-me, .ph-tiles .tap-me, .ph-kebab.tap-me { border-radius: 14px; }
 
 .sc-list { list-style: none; padding: 0; display: grid; gap: 8px; margin-top: 8px; }
-.sc-action { display: flex; gap: 10px; align-items: flex-start; background: #24202b; border-radius: 14px; padding: 10px 12px; border-left: 4px solid var(--c); }
+.sc-action { display: flex; gap: 10px; align-items: flex-start; background: #24202b; border-radius: 14px; padding: 10px 12px; }
 .sc-ic { flex: none; width: 28px; height: 28px; border-radius: 8px; background: var(--c); display: grid; place-items: center; color: #fff; font-size: 14px; }
 .sc-action b { font-size: 15px; letter-spacing: -.01em; }
 .sc-body { font-size: 13.5px; color: #bdb4cf; margin-top: 3px; line-height: 1.45; }

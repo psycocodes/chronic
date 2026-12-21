@@ -1,0 +1,213 @@
+import { cleanPlate } from '../print-art.js';
+const asset = (n) => new URL('./assets/'+n,import.meta.url).href;
+const stylesheet = new URL('./slide14.css',import.meta.url).href;
+const fonts=new WeakMap();
+const controlsSvg = `<figure class="frame">
+<svg viewBox="0 0 768 1360" class="stage" role="img" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <clipPath id="paper-slot"><rect x="0" y="0" width="768" height="641"/></clipPath>
+  <filter id="cast" x="-10%" y="-10%" width="140%" height="130%"><feDropShadow dx="8" dy="4" stdDeviation="5" flood-color="#413b0e" flood-opacity=".28"/></filter>
+</defs>
+<image class="body" width="768" height="1360"/>
+<g clip-path="url(#paper-slot)">
+ <g class="paper-mover">
+  <image class="paper" x="166" y="251" width="447" height="397" filter="url(#cast)"/>
+  <g class="ink" pointer-events="none">
+    <text class="title" x="217" y="347" transform="rotate(-.4 217 347)"></text>
+    <text class="value" x="214" y="463" transform="rotate(-.4 214 463)"></text>
+    <text class="detail a" x="217" y="520" transform="rotate(-.4 217 520)"></text>
+    <text class="detail b" x="217" y="550" transform="rotate(-.4 217 550)"></text>
+  </g>
+ </g>
+</g>
+<image class="carriage" x="20" y="535" width="718" height="153"/>
+<svg class="key" display="none" overflow="hidden" width="22" height="23"><image class="key-image" width="545" height="136"/></svg>
+</svg>
+<div class="controls">
+<button type="button" class="replay">Replay typing</button>
+<button type="button" class="sound" aria-pressed="false">Sound off</button>
+</div>
+</figure>`;
+const keyCaps=[402,418,437].flatMap((y,row)=>Array.from({length:11},(_,col)=>[
+ Math.round((61+col*21+(row===2?-1:0))*2.1333),Math.round(y*2.145)
+]));
+function loadFont(doc) {
+ if (!fonts.has(doc)) {
+  const face = new doc.defaultView.FontFace('ChronicTypewriter14',`url("${asset('typewriter.woff2')}")`);
+  fonts.set(doc,face.load().then((ready)=>{doc.fonts.add(ready);return true;}).catch(()=>false));
+ }
+ return fonts.get(doc);
+}
+const clean=(s,f,max=150)=>String(s??f).replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,max);
+function captionLines(input) {
+ if(Array.isArray(input))return [clean(input[0],'',65),clean(input[1],'',65)];
+ if(input==null)return ['Shares counted across','the observed window.'];
+ const words=clean(input,'',124).split(/\s+/); let line=''; let i=0;
+ while(i<words.length&&(line.length===0||line.length+words[i].length<33)){line+=(line?' ':'')+words[i++];}
+ return [line,words.slice(i).join(' ')];
+}
+function normalize(d) {
+ const fallback=52;
+ const count=d.shares??d.value??fallback;
+ const value=typeof count==='number'&&Number.isFinite(count)?new Intl.NumberFormat(d.locale||'en',{maximumFractionDigits:0}).format(count):clean(count,fallback,40);
+ return [clean(d.title,'What you sent out',65),value,...captionLines(d.captionLines??d.caption)];
+}
+let mountSerial=0;
+const smooth=(x)=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t);};
+const blend=(a,b,t)=>a+(b-a)*smooth(t);
+function timeline(lines) {
+ let current=420;let seq=0;
+ return lines.map((line,i)=>{
+  const chars=Array.from(line||'');
+  const start=current;
+  const every=i===1?110:Math.max(25,Math.min(56,860/Math.max(1,chars.length)));
+  const events=chars.map((c,j)=>({at:start+j*every, sound:!/^\s$/.test(c), key:seq++}));
+  const end=events.at(-1)?.at??start;
+  current=end+(i===3?260:320);
+  return {start,end,until:current,events};
+ });
+}
+function click(ctx, softer=false){
+ if(!ctx||ctx.state!=='running')return;
+ const n=Math.floor(ctx.sampleRate*(softer?.072:.023));
+ const buf=ctx.createBuffer(1,n,ctx.sampleRate),a=buf.getChannelData(0);
+ for(let i=0;i<n;i++){
+  const t=i/ctx.sampleRate;
+  const noise=Math.random()*2-1;
+  a[i]=(noise*.72+Math.sin(2*Math.PI*(softer?268:927)*t)*.28)*Math.exp(-t*(softer?45:205))*(softer?.07:.14);
+ }
+ const sound=ctx.createBufferSource();
+ sound.buffer=buf;sound.connect(ctx.destination);sound.start();
+}
+export function mount(host,data={}) {
+ if(!host||host.nodeType!==1)throw new TypeError('Pass a DOM element to mount slide 14');
+ const doc=host.ownerDocument,w=doc.defaultView;
+ const container=doc.createElement('div');
+ host.append(container);
+ const root=container.attachShadow({mode:'open'});
+ const link=doc.createElement('link');link.rel='stylesheet';link.href=stylesheet;
+ const temp=doc.createElement('template');
+ const id='chronic-14-'+(++mountSerial)+'-';
+ temp.innerHTML=controlsSvg.replaceAll('paper-slot',id+'paper-slot').replaceAll('id="cast"','id="'+id+'cast"').replaceAll('url(#cast)','url(#'+id+'cast)');
+ root.append(link,temp.content.cloneNode(true));
+ const $=(s)=>root.querySelector(s);
+ const svg=$('.stage'),stage=$('.paper-mover'),carriage=$('.carriage'),key=$('.key'),replayBtn=$('.replay'),soundBtn=$('.sound');
+ const notes=Array.from(root.querySelectorAll('.ink text'));
+ const files={body:'body.webp',paper:'paper.png',carriage:'carriage.png','key-image':'key-strip.webp'};
+ for(const [cls,path] of Object.entries(files)) $('.'+cls).setAttribute('href',asset(path));
+ if(data.guides===false){
+  const body=$('.body');
+  body.after(cleanPlate(body,768,1360,[[23,92,722,7,0,-7],[623,33,123,43,0,-41],[23,1290,722,7,0,-8],[23,1309,216,28,0,26]]));
+ }
+ const mq=w.matchMedia('(prefers-reduced-motion: reduce)');
+ let raf=0,ctx,muted=true,soundBusy=false,disposed=false,ready=false,renderedFinal=true, values, schedule, mode, endTime;
+ function final(){
+  cancel(); stage.removeAttribute('transform');carriage.removeAttribute('transform'); key.setAttribute('display','none');
+  values.forEach((t,i)=>notes[i].textContent=t);
+  renderedFinal=true; fitting();
+ }
+ function fitting(){
+  values.forEach((t,i)=>{
+   const n=notes[i];n.removeAttribute('textLength');n.removeAttribute('lengthAdjust');
+   n.style.fontSize='';
+   const width=n.getComputedTextLength();
+   if(width>365){
+    n.style.fontSize=((i===0?32:i===1?86:24)*365/width).toFixed(2)+'px';
+   }
+  });
+ }
+ function cancel(){if(raf)w.cancelAnimationFrame(raf);raf=0;}
+ function update(next={}) {
+  mode={...data,...next};data=mode;
+  values=normalize(mode);schedule=timeline(values);endTime=schedule.at(-1).until;
+  svg.setAttribute('aria-label',mode.ariaLabel||`14 / Shares. ${values.filter(Boolean).join('. ')}`);
+  $('.controls').hidden=mode.controls===false;
+  final();
+ }
+ function draw(ms, previous) {
+  const offsets=[275,159,102,72];let dx=0,dy=332,last=null;
+  for(let i=0;i<schedule.length;i++){
+   const row=schedule[i],chars=Array.from(values[i]);
+   const hits=row.events.filter(e=>e.at<=ms);
+   notes[i].textContent=chars.slice(0,hits.length).join('');
+   for(const e of hits) if(e.sound&&e.at>previous&&e.at>ms-100){last=e;if(!muted)click(ctx);}
+  }
+  if(ms<schedule[0].start){dy=blend(332,offsets[0],ms/schedule[0].start)}
+  else {
+   const i=schedule.findLastIndex(r=>ms>=r.start);
+   const row=schedule[i];
+   const hits=row.events.filter(e=>e.at<=ms).length;
+   const step=Math.min(32,hits*2.15);
+   if(ms<=row.end){
+    dx=-step;dy=offsets[i]-hits*.12;
+   }else{
+    const t=(ms-row.end)/(row.until-row.end);
+    dx=blend(-step,0,t);
+    dy=blend(offsets[i]-hits*.12,offsets[i+1]??0,t);
+    if(!muted&&i<3&&ms>=row.end+36&&previous<row.end+36)click(ctx,true);
+   }
+  }
+  stage.setAttribute('transform',`translate(${dx.toFixed(1)} ${dy.toFixed(1)})`);
+  carriage.setAttribute('transform',`translate(${dx.toFixed(1)} 0)`);
+  if(last){
+   const [kx,ky]=keyCaps[(last.key*7+last.key*last.key)%keyCaps.length];
+   key.setAttribute('display','block');
+   key.setAttribute('x',kx+2);key.setAttribute('y',ky+3);
+   key.setAttribute('viewBox',`${kx+2-115} ${ky-845} 22 23`);
+  }else{key.setAttribute('display','none');}
+ }
+ function replay(){
+  cancel();
+  if(!ready||disposed||mq.matches){final();return;}
+  renderedFinal=false;
+  let start,previous=-1;
+  const tick=(now)=>{
+   if(disposed)return;
+   start??=now;
+   const ms=now-start;
+   if(ms>=endTime){final();return;}
+   draw(ms,previous);previous=ms;
+   raf=w.requestAnimationFrame(tick);
+  };
+  raf=w.requestAnimationFrame(tick);
+ }
+ replayBtn.addEventListener('click',replay);
+ soundBtn.addEventListener('click',async()=>{
+  if(soundBusy)return;
+  soundBusy=true;
+  try{
+   if(muted){
+    const Audio=w.AudioContext||w.webkitAudioContext;
+    if(!Audio)return;
+    ctx??=new Audio();
+    await ctx.resume();
+    if(disposed)return;
+    if(ctx.state!=='running')return;
+    muted=false;
+   }else muted=true;
+   soundBtn.textContent=muted?'Sound off':'Sound on';
+   soundBtn.setAttribute('aria-pressed',String(!muted));
+  }catch {/* leave sound off when audio is unavailable */}
+  finally{soundBusy=false;}
+ });
+ const onReduced=()=>{if(mq.matches)final();};
+ mq.addEventListener('change',onReduced);
+ update(data);
+ const decoding=Object.values(files).map(name=>{
+  const img=new w.Image();img.src=asset(name);
+  return img.decode().catch(()=>{});
+ });
+ const assetsReady=Promise.all([loadFont(doc),...decoding]).then(()=>{
+  if(disposed)return;
+  ready=true;
+  if(renderedFinal)fitting();
+  if(mode.autoplay!==false&&!mq.matches)replay();
+ });
+ return {ready:assetsReady,replay,update,destroy(){
+  if(disposed)return;
+  disposed=true;cancel();
+  mq.removeEventListener('change',onReduced);
+  if(ctx&&ctx.state!=='closed')ctx.close().catch(()=>{});
+  container.remove();
+ }};
+}

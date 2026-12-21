@@ -1,0 +1,10 @@
+<svg viewBox="0 0 132 132" xmlns="http://www.w3.org/2000/svg">
+<defs><filter id="dot" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="3" stitchTiles="stitch" result="noise"/><feColorMatrix in="noise" type="saturate" values="0"/><feComposite operator="in" in2="SourceGraphic"/><feBlend in="SourceGraphic" mode="soft-light"/></filter></defs>
+<path fill="#2e2021" d="M37 12 78 6 110 24 125 57 120 94 94 120 56 128 22 113 5 80 10 43Z"/>
+<path fill="#936754" d="M35 10 74 5 104 18 121 49 117 87 95 113 56 124 25 110 8 80 12 42Z"/>
+<path fill="#b78868" d="M35 10 74 5 104 18 111 32 73 18 40 20 23 43 12 42Z"/><path fill="#623e35" d="M118 48 117 87 95 113 56 124 25 110 21 99 59 114 89 105 106 82Z"/>
+<path fill="#d5af8d" filter="url(#dot)" d="M42 23 72 18 98 30 109 53 106 80 88 101 58 111 33 100 19 76 23 48Z"/>
+<path fill="none" stroke="#47312e" stroke-width="2.2" d="M64 27v6m0 60v6m-36-36h7m60 0h6M43 38l3 4m-8 43 4-3m43 8 3 4m3-55-4 3M34 49l4 2m52 26 5 2m-43 14-2 5m27-63 2-5"/>
+<path fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#3b2827" stroke-width="5" d="m50 50 14 14 27-14"/>
+<circle cx="64" cy="64" r="4" fill="#a84c36"/>
+</svg>

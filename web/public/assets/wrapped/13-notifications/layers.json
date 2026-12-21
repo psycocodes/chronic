@@ -1,0 +1,746 @@
+{
+  "key": "alerts",
+  "width": 384,
+  "height": 679.109375,
+  "cardStyle": {
+    "background-color": "rgb(126, 130, 132)",
+    "background-image": "url([see linked raster assets])",
+    "background-size": "cover",
+    "background-position": "50% 50%",
+    "color": "rgb(22, 26, 30)",
+    "font-family": "\"Calibri Light\", Calibri, Carlito, sans-serif",
+    "font-size": "16px",
+    "font-style": "normal",
+    "font-weight": "400",
+    "line-height": "22.4px",
+    "text-align": "start",
+    "letter-spacing": "normal",
+    "white-space": "normal",
+    "fill": "rgb(0, 0, 0)",
+    "stroke": "none",
+    "stroke-width": "1px",
+    "opacity": "1",
+    "transform": "none",
+    "border-radius": "0px"
+  },
+  "text": [
+    {
+      "layer": "span",
+      "text": "13 / NOTIFICATIONS",
+      "box": [
+        13,
+        21,
+        115.31,
+        13
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(16, 20, 24)",
+        "font-family": "\"Calibri Light\", Calibri, Carlito, sans-serif",
+        "font-size": "11px",
+        "font-style": "normal",
+        "font-weight": "800",
+        "line-height": "normal",
+        "text-align": "start",
+        "letter-spacing": "1.32px",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "span",
+      "text": "SAMPLE",
+      "box": [
+        319.86,
+        21,
+        45.14,
+        13
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(16, 20, 24)",
+        "font-family": "\"Calibri Light\", Calibri, Carlito, sans-serif",
+        "font-size": "11px",
+        "font-style": "normal",
+        "font-weight": "800",
+        "line-height": "normal",
+        "text-align": "start",
+        "letter-spacing": "1.32px",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "print-kicker",
+      "text": "NOTIFICATION MAGNET",
+      "box": [
+        23.03,
+        98.28,
+        130.53,
+        14
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(33, 39, 45)",
+        "font-family": "\"Calibri Light\", Calibri, Carlito, sans-serif",
+        "font-size": "12px",
+        "font-style": "normal",
+        "font-weight": "600",
+        "line-height": "14.4px",
+        "text-align": "left",
+        "letter-spacing": "0.6px",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "h2",
+      "text": "What kept buzzing.",
+      "box": [
+        24.03,
+        114.67,
+        167.56,
+        62
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "linear-gradient(173deg, rgb(252, 253, 255) 3%, rgb(216, 223, 225) 25%, rgb(120, 127, 130) 47%, rgb(167, 175, 178) 62%, rgb(246, 248, 247) 80%, rgb(102, 110, 113) 99%), url([see linked raster assets])",
+        "background-size": "100% 47.73px, 400px auto",
+        "background-position": "0px 4px, 35% 45%",
+        "color": "rgba(0, 0, 0, 0)",
+        "font-family": "BodegaGeometric, \"Calibri Light\", Calibri, Carlito, sans-serif",
+        "font-size": "43px",
+        "font-style": "normal",
+        "font-weight": "450",
+        "line-height": "47.73px",
+        "text-align": "left",
+        "letter-spacing": "-1.161px",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "p",
+      "text": "Notifications in 10 days.",
+      "box": [
+        23.03,
+        226.77,
+        174,
+        26
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(33, 39, 45)",
+        "font-family": "BodegaGeometric, \"Calibri Light\", Calibri, Carlito, sans-serif",
+        "font-size": "17.63px",
+        "font-style": "normal",
+        "font-weight": "500",
+        "line-height": "21.156px",
+        "text-align": "left",
+        "letter-spacing": "normal",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "text",
+      "text": "12",
+      "box": [
+        272.8,
+        463.29,
+        5.61,
+        6
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(22, 26, 30)",
+        "font-family": "Georgia, serif",
+        "font-size": "10px",
+        "font-style": "normal",
+        "font-weight": "500",
+        "line-height": "normal",
+        "text-align": "start",
+        "letter-spacing": "normal",
+        "white-space": "nowrap",
+        "fill": "rgb(92, 83, 71)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": true
+    },
+    {
+      "layer": "text",
+      "text": "1",
+      "box": [
+        290.51,
+        467.66,
+        2.81,
+        6
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(22, 26, 30)",
+        "font-family": "Georgia, serif",
+        "font-size": "10px",
+        "font-style": "normal",
+        "font-weight": "500",
+        "line-height": "normal",
+        "text-align": "start",
+        "letter-spacing": "normal",
+        "white-space": "nowrap",
+        "fill": "rgb(92, 83, 71)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": true
+    },
+    {
+      "layer": "text",
+      "text": "2",
+      "box": [
+        302.44,
+        479.6,
+        2.81,
+        6
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(22, 26, 30)",
+        "font-family": "Georgia, serif",
+        "font-size": "10px",
+        "font-style": "normal",
+        "font-weight": "500",
+        "line-height": "normal",
+        "text-align": "start",
+        "letter-spacing": "normal",
+        "white-space": "nowrap",
+        "fill": "rgb(92, 83, 71)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": true
+    },
+    {
+      "layer": "text",
+      "text": "3",
+      "box": [
+        306.81,
+        495.91,
+        2.81,
+        6
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(22, 26, 30)",
+        "font-family": "Georgia, serif",
+        "font-size": "10px",
+        "font-style": "normal",
+        "font-weight": "500",
+        "line-height": "normal",
+        "text-align": "start",
+        "letter-spacing": "normal",
+        "white-space": "nowrap",
+        "fill": "rgb(92, 83, 71)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": true
+    },
+    {
+      "layer": "text",
+      "text": "4",
+      "box": [
+        302.44,
+        512.21,
+        2.81,
+        6
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(22, 26, 30)",
+        "font-family": "Georgia, serif",
+        "font-size": "10px",
+        "font-style": "normal",
+        "font-weight": "500",
+        "line-height": "normal",
+        "text-align": "start",
+        "letter-spacing": "normal",
+        "white-space": "nowrap",
+        "fill": "rgb(92, 83, 71)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": true
+    },
+    {
+      "layer": "text",
+      "text": "5",
+      "box": [
+        290.51,
+        524.15,
+        2.81,
+        6
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(22, 26, 30)",
+        "font-family": "Georgia, serif",
+        "font-size": "10px",
+        "font-style": "normal",
+        "font-weight": "500",
+        "line-height": "normal",
+        "text-align": "start",
+        "letter-spacing": "normal",
+        "white-space": "nowrap",
+        "fill": "rgb(92, 83, 71)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": true
+    },
+    {
+      "layer": "text",
+      "text": "6",
+      "box": [
+        274.2,
+        528.52,
+        2.81,
+        6
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(22, 26, 30)",
+        "font-family": "Georgia, serif",
+        "font-size": "10px",
+        "font-style": "normal",
+        "font-weight": "500",
+        "line-height": "normal",
+        "text-align": "start",
+        "letter-spacing": "normal",
+        "white-space": "nowrap",
+        "fill": "rgb(92, 83, 71)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": true
+    },
+    {
+      "layer": "text",
+      "text": "7",
+      "box": [
+        257.89,
+        524.15,
+        2.81,
+        6
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(22, 26, 30)",
+        "font-family": "Georgia, serif",
+        "font-size": "10px",
+        "font-style": "normal",
+        "font-weight": "500",
+        "line-height": "normal",
+        "text-align": "start",
+        "letter-spacing": "normal",
+        "white-space": "nowrap",
+        "fill": "rgb(92, 83, 71)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": true
+    },
+    {
+      "layer": "text",
+      "text": "8",
+      "box": [
+        245.95,
+        512.21,
+        2.81,
+        6
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(22, 26, 30)",
+        "font-family": "Georgia, serif",
+        "font-size": "10px",
+        "font-style": "normal",
+        "font-weight": "500",
+        "line-height": "normal",
+        "text-align": "start",
+        "letter-spacing": "normal",
+        "white-space": "nowrap",
+        "fill": "rgb(92, 83, 71)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": true
+    },
+    {
+      "layer": "text",
+      "text": "9",
+      "box": [
+        241.58,
+        495.91,
+        2.81,
+        6
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(22, 26, 30)",
+        "font-family": "Georgia, serif",
+        "font-size": "10px",
+        "font-style": "normal",
+        "font-weight": "500",
+        "line-height": "normal",
+        "text-align": "start",
+        "letter-spacing": "normal",
+        "white-space": "nowrap",
+        "fill": "rgb(92, 83, 71)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": true
+    },
+    {
+      "layer": "text",
+      "text": "10",
+      "box": [
+        244.55,
+        479.6,
+        5.61,
+        6
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(22, 26, 30)",
+        "font-family": "Georgia, serif",
+        "font-size": "10px",
+        "font-style": "normal",
+        "font-weight": "500",
+        "line-height": "normal",
+        "text-align": "start",
+        "letter-spacing": "normal",
+        "white-space": "nowrap",
+        "fill": "rgb(92, 83, 71)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": true
+    },
+    {
+      "layer": "text",
+      "text": "11",
+      "box": [
+        256.59,
+        467.66,
+        5.41,
+        6
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(22, 26, 30)",
+        "font-family": "Georgia, serif",
+        "font-size": "10px",
+        "font-style": "normal",
+        "font-weight": "500",
+        "line-height": "normal",
+        "text-align": "start",
+        "letter-spacing": "normal",
+        "white-space": "nowrap",
+        "fill": "rgb(92, 83, 71)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": true
+    },
+    {
+      "layer": "text",
+      "text": "2,260",
+      "box": [
+        252.1,
+        486.78,
+        47,
+        26
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(22, 26, 30)",
+        "font-family": "Pixelta, Georgia, serif",
+        "font-size": "43px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "normal",
+        "text-align": "start",
+        "letter-spacing": "normal",
+        "white-space": "nowrap",
+        "fill": "rgb(58, 53, 50)",
+        "stroke": "rgb(249, 237, 210)",
+        "stroke-width": "0.55px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": true
+    },
+    {
+      "layer": "footer",
+      "text": "10-day sample window",
+      "box": [
+        13,
+        655.03,
+        105.55,
+        13
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(16, 20, 24)",
+        "font-family": "\"Calibri Light\", Calibri, Carlito, sans-serif",
+        "font-size": "11px",
+        "font-style": "normal",
+        "font-weight": "700",
+        "line-height": "14.08px",
+        "text-align": "start",
+        "letter-spacing": "normal",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "review-change-stamp",
+      "text": "CHANGES",
+      "box": [
+        106.7,
+        302.45,
+        170.57,
+        87.69
+      ],
+      "style": {
+        "background-color": "rgba(37, 32, 30, 0.85)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(255, 241, 218)",
+        "font-family": "system-ui",
+        "font-size": "30.1px",
+        "font-style": "normal",
+        "font-weight": "850",
+        "line-height": "33.11px",
+        "text-align": "start",
+        "letter-spacing": "3.311px",
+        "white-space": "nowrap",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "matrix(0.956305, -0.292372, 0.292372, 0.956305, -96.9453, -23.9531)",
+        "border-radius": "4px"
+      },
+      "svg": false
+    }
+  ],
+  "raster": [
+    {
+      "layer": "screen-bg",
+      "box": [
+        0,
+        0,
+        384,
+        679.11
+      ],
+      "file": "01-screen-bg-2ae2d.webp"
+    },
+    {
+      "layer": "h2-bg",
+      "box": [
+        23.03,
+        121.67,
+        188.17,
+        103.09
+      ],
+      "file": "02-h2-bg-2ae2d.webp"
+    },
+    {
+      "layer": "image",
+      "box": [
+        186.06,
+        -10.18,
+        134.48,
+        348.51
+      ],
+      "file": "03-image-79027.webp"
+    },
+    {
+      "layer": "image",
+      "box": [
+        150.76,
+        326.7,
+        228.88,
+        246.31
+      ],
+      "file": "04-image-cacce.webp"
+    }
+  ],
+  "svgs": [
+    {
+      "layer": "svg",
+      "box": [
+        0,
+        0,
+        384,
+        679.11
+      ],
+      "viewBox": "0 0 716 1268",
+      "containsRaster": true,
+      "vectorText": [
+        "12",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "2,260"
+      ],
+      "file": "vector-01-svg.svg"
+    }
+  ],
+  "hasApprovedImage": false,
+  "title": "What kept buzzing.",
+  "hasDraftStamp": true,
+  "reference": "../approved-references/13-unpinned-render.png",
+  "number": 13,
+  "status": "see current-approved-layers.json for native rebuild",
+  "exactApprovedReference": "../approved-references/13-exact-approved-art.jpg"
+}

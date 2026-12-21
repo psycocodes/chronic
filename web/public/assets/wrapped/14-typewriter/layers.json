@@ -1,0 +1,331 @@
+{
+  "key": "outbox",
+  "width": 384,
+  "height": 679.109375,
+  "cardStyle": {
+    "background-color": "rgb(171, 182, 1)",
+    "background-image": "url([see linked raster assets])",
+    "background-size": "100% auto",
+    "background-position": "50% 0px",
+    "color": "rgb(32, 37, 3)",
+    "font-family": "\"Calibri Light\", Calibri, Carlito, sans-serif",
+    "font-size": "16px",
+    "font-style": "normal",
+    "font-weight": "400",
+    "line-height": "22.4px",
+    "text-align": "start",
+    "letter-spacing": "normal",
+    "white-space": "normal",
+    "fill": "rgb(0, 0, 0)",
+    "stroke": "none",
+    "stroke-width": "1px",
+    "opacity": "1",
+    "transform": "none",
+    "border-radius": "0px"
+  },
+  "text": [
+    {
+      "layer": "span",
+      "text": "14 / SHARES",
+      "box": [
+        13,
+        21,
+        70.83,
+        13
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(32, 37, 3)",
+        "font-family": "\"Calibri Light\", Calibri, Carlito, sans-serif",
+        "font-size": "11px",
+        "font-style": "normal",
+        "font-weight": "800",
+        "line-height": "normal",
+        "text-align": "start",
+        "letter-spacing": "1.32px",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "span",
+      "text": "SAMPLE",
+      "box": [
+        319.86,
+        21,
+        45.14,
+        13
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(32, 37, 3)",
+        "font-family": "\"Calibri Light\", Calibri, Carlito, sans-serif",
+        "font-size": "11px",
+        "font-style": "normal",
+        "font-weight": "800",
+        "line-height": "normal",
+        "text-align": "start",
+        "letter-spacing": "1.32px",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    },
+    {
+      "layer": "text",
+      "text": "What you sent out",
+      "box": [
+        107.88,
+        160.32,
+        135.17,
+        18.18
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(32, 37, 3)",
+        "font-family": "ChronicTypewriter, \"Courier New\", monospace",
+        "font-size": "32px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "44.8px",
+        "text-align": "start",
+        "letter-spacing": "-0.8px",
+        "white-space": "nowrap",
+        "fill": "rgb(22, 21, 18)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": true
+    },
+    {
+      "layer": "text",
+      "text": "52",
+      "box": [
+        107.18,
+        198.06,
+        50.38,
+        46.43
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(32, 37, 3)",
+        "font-family": "ChronicTypewriter, \"Courier New\", monospace",
+        "font-size": "90px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "126px",
+        "text-align": "start",
+        "letter-spacing": "-1px",
+        "white-space": "nowrap",
+        "fill": "rgb(22, 21, 18)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": true
+    },
+    {
+      "layer": "text",
+      "text": "Shares counted across",
+      "box": [
+        108.67,
+        250.17,
+        121.95,
+        12.06
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(32, 37, 3)",
+        "font-family": "ChronicTypewriter, \"Courier New\", monospace",
+        "font-size": "21px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "29.4px",
+        "text-align": "start",
+        "letter-spacing": "-0.2px",
+        "white-space": "nowrap",
+        "fill": "rgb(22, 21, 18)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": true
+    },
+    {
+      "layer": "text",
+      "text": "the observed window.",
+      "box": [
+        108.8,
+        265.11,
+        117.04,
+        12.02
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(32, 37, 3)",
+        "font-family": "ChronicTypewriter, \"Courier New\", monospace",
+        "font-size": "21px",
+        "font-style": "normal",
+        "font-weight": "400",
+        "line-height": "29.4px",
+        "text-align": "start",
+        "letter-spacing": "-0.2px",
+        "white-space": "nowrap",
+        "fill": "rgb(22, 21, 18)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": true
+    },
+    {
+      "layer": "footer",
+      "text": "7-day sample window",
+      "box": [
+        13,
+        655.03,
+        99.97,
+        13
+      ],
+      "style": {
+        "background-color": "rgba(0, 0, 0, 0)",
+        "background-image": "none",
+        "background-size": "auto",
+        "background-position": "0% 0%",
+        "color": "rgb(32, 37, 3)",
+        "font-family": "\"Calibri Light\", Calibri, Carlito, sans-serif",
+        "font-size": "11px",
+        "font-style": "normal",
+        "font-weight": "700",
+        "line-height": "14.08px",
+        "text-align": "start",
+        "letter-spacing": "normal",
+        "white-space": "normal",
+        "fill": "rgb(0, 0, 0)",
+        "stroke": "none",
+        "stroke-width": "1px",
+        "opacity": "1",
+        "transform": "none",
+        "border-radius": "0px"
+      },
+      "svg": false
+    }
+  ],
+  "raster": [
+    {
+      "layer": "screen-bg",
+      "box": [
+        0,
+        0,
+        384,
+        679.11
+      ],
+      "file": "01-screen-bg-bea6d.svg"
+    },
+    {
+      "layer": "image",
+      "box": [
+        3.05,
+        60.87,
+        377.9,
+        566.85
+      ],
+      "file": "02-image-2209b.webp"
+    },
+    {
+      "layer": "image",
+      "box": [
+        3.05,
+        60.87,
+        377.9,
+        566.85
+      ],
+      "file": "03-image-2209b.webp"
+    },
+    {
+      "layer": "image",
+      "box": [
+        3.05,
+        60.87,
+        377.9,
+        566.85
+      ],
+      "file": "04-image-2209b.webp"
+    },
+    {
+      "layer": "image",
+      "box": [
+        3.05,
+        60.87,
+        377.9,
+        566.85
+      ],
+      "file": "05-image-2209b.webp"
+    }
+  ],
+  "svgs": [
+    {
+      "layer": "svg",
+      "box": [
+        7.67,
+        67.91,
+        368.66,
+        556.88
+      ],
+      "viewBox": "9 91 718 930",
+      "containsRaster": true,
+      "vectorText": [
+        "What you sent out",
+        "52",
+        "Shares counted across",
+        "the observed window."
+      ],
+      "file": "vector-01-svg.svg"
+    }
+  ],
+  "hasApprovedImage": false,
+  "title": "52",
+  "hasDraftStamp": false,
+  "reference": "../approved-references/14-unpinned-render.png",
+  "number": 14,
+  "status": "underlying DOM remains a partial match; use separately stored exact approved reference for fidelity checks",
+  "exactApprovedReference": "../approved-references/14-exact-approved-art.jpg"
+}
