@@ -1,0 +1,11 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="18dp"
+    android:height="18dp"
+    android:viewportWidth="16"
+    android:viewportHeight="16">
+    <!-- Crisp pixel mini-printer + receipt icon for Reprint -->
+    <path android:fillColor="#FFFFFF" android:pathData="M4,2h8v3h-2v-1h-4v1h-2z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M2,5h12v5h-2v-1h-8v1h-2z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M4,9h8v5h-1.5v-1h-1.5v1h-2v-1h-1.5v1h-1.5z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M6,10.5h4v1h-4z" />
+</vector>

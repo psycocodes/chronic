@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="22dp"
+    android:height="22dp"
+    android:viewportWidth="16"
+    android:viewportHeight="16">
+    <!-- Pixel circle frame -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M5,1h6v1h-6z M3,2h2v1h-2z M11,2h2v1h-2z M2,3h1v2h-1z M13,3h1v2h-1z M1,5h1v6h-1z M14,5h1v6h-1z M2,11h1v2h-1z M13,11h1v2h-1z M3,13h2v1h-2z M11,13h2v1h-2z M5,14h6v1h-6z" />
+    <!-- Pixel i -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M7,4h2v2h-2z M7,7h2v5h-2z" />
+</vector>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="16"
+    android:viewportHeight="16">
+    <!-- Pixel receipt body -->
+    <path
+        android:fillColor="#251B4B"
+        android:pathData="M3,1h10v13h-1v1h-1v-1h-2v1h-1v-1h-2v1h-1v-1h-2z" />
+    <path
+        android:fillColor="#FFFDF3"
+        android:pathData="M4,2h8v11h-1v-1h-1v1h-1v-1h-1v1h-1v-1h-1v1h-2z" />
+    <!-- Receipt ink lines -->
+    <path
+        android:fillColor="#3041B6"
+        android:pathData="M5,4h6v1h-6z M5,6h4v1h-4z M5,8h6v1h-6z" />
+    <!-- Cobalt Chronic starburst badge -->
+    <path
+        android:fillColor="#3041B6"
+        android:pathData="M12,10h1v2h2v1h-2v2h-1v-2h-2v-1h2z" />
+</vector>

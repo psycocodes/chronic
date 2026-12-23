@@ -1,0 +1,24 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Hard pixel offset shadow -->
+    <path
+        android:fillColor="#1A1338"
+        android:pathData="M36,28h40v52l-5,-4l-5,4l-5,-4l-5,4l-5,-4l-5,4l-5,-4l-5,4z" />
+    <!-- Simple cream receipt card with crisp serrated bottom teeth -->
+    <path
+        android:fillColor="#FCF9F0"
+        android:pathData="M33,25h40v52l-5,-4l-5,4l-5,-4l-5,4l-5,-4l-5,4l-5,-4l-5,4z" />
+    <!-- Three clean redacted ink bars -->
+    <path
+        android:fillColor="#251B4B"
+        android:pathData="M41,36h24v5h-24z" />
+    <path
+        android:fillColor="#251B4B"
+        android:pathData="M41,47h16v5h-16z" />
+    <path
+        android:fillColor="#251B4B"
+        android:pathData="M41,58h20v5h-20z" />
+</vector>

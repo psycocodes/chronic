@@ -14,15 +14,24 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Base64
 import java.util.TreeMap
+import java.util.concurrent.CancellationException
 
-/** One-shot collector: last 7 complete local days of raw events (exact) + rolling yearly bucket (≈). */
+/** One-shot collector: recent activity reconstructed from events and longer-term Android totals. */
 class WrapCollector(private val context: Context) {
     private val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
     private val pm = context.packageManager
 
-    data class Result(val payload: JSONObject, val days: Int, val dailyAvgMs: Long, val top: List<Pair<String, Long>>)
+    data class Result(
+        val payload: JSONObject,
+        val recordedDates: List<String>,
+        val dailyAvgMs: Long,
+        val top: List<Pair<String, Long>>,
+    ) {
+        val isEmpty get() = recordedDates.isEmpty() && !payload.has("year")
+    }
 
     fun collect(windowDays: Int = 7): Result {
+        checkInterrupted()
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(zone)
         val start = today.minusDays(windowDays.toLong()).atStartOfDay(zone).toInstant().toEpochMilli()
@@ -33,12 +42,13 @@ class WrapCollector(private val context: Context) {
         val iter = usm.queryEvents(start, end)
         val e = UsageEvents.Event()
         var i = 0
-        while (iter.hasNextEvent()) {
+        while (iter != null && iter.hasNextEvent()) {
+            checkInterrupted()
             iter.getNextEvent(e)
             events += RawUsageEventItem(i++, e.timeStamp, e.eventType, e.eventType.toString(), e.packageName ?: "", e.className, null, null, null, emptyMap())
         }
         val replay = SessionReplayEngine.replay(events, excluded, zone, end)
-        val measuredDays = replay.dailySummaries.filter { it.unionDeviceScreenTimeMs > 0 }
+        val measuredDays = replay.dailySummaries.filter { it.unionDeviceScreenTimeMs > 0 }.sortedBy { it.localDate }
         val days = measuredDays.size.coerceAtLeast(1)
 
         val perApp = HashMap<String, Long>()
@@ -59,15 +69,16 @@ class WrapCollector(private val context: Context) {
             .put("v", 1).put("src", "android").put("days", days)
             .put("device", "${Build.MANUFACTURER} ${Build.MODEL}")
             .put("apps", apps)
-            .put("daily", JSONArray(measuredDays.sortedBy { it.localDate }.map { it.unionDeviceScreenTimeMs / 1000 }))
+            .put("daily", JSONArray(measuredDays.map { it.unionDeviceScreenTimeMs / 1000 }))
             .put("hourly", JSONArray(hourly.toList()))
             .put("unlocks", measuredDays.sumOf { it.unlockCount })
             .put("notifs", measuredDays.sumOf { it.notificationInterruptionCount })
         if (longest != null) payload.put("longest", JSONObject().put("n", label(longest.packageName)).put("s", longest.durationMs / 1000))
+        checkInterrupted()
         yearly(excluded)?.let { payload.put("year", it) }
 
         val avg = measuredDays.sumOf { it.unionDeviceScreenTimeMs } / days
-        return Result(payload, days, avg, top.take(5).map { label(it.key) to it.value / days })
+        return Result(payload, measuredDays.map { it.localDate }, avg, top.take(5).map { label(it.key) to it.value / days })
     }
 
     /**
@@ -100,12 +111,15 @@ class WrapCollector(private val context: Context) {
         val year = JSONObject().put("from", date(from)).put("to", date(to)).put("days", days).put("s", total / 1000).put("top", top)
 
         // One entry per rolling ~30-day bucket, oldest first.
+        checkInterrupted()
         val months = TreeMap<Long, LongArray>() // start -> [end, totalMs]
         usm.queryUsageStats(UsageStatsManager.INTERVAL_MONTHLY, start, now)
             ?.filter { it.packageName !in excluded }
             ?.forEach { b ->
-                val slot = months.getOrPut(b.firstTimeStamp) { longArrayOf(b.lastTimeStamp, 0) }
-                slot[0] = maxOf(slot[0], b.lastTimeStamp); slot[1] += b.totalTimeInForeground
+                val clampedEnd = b.lastTimeStamp.coerceAtMost(now)
+                if (clampedEnd <= b.firstTimeStamp) return@forEach
+                val slot = months.getOrPut(b.firstTimeStamp) { longArrayOf(clampedEnd, 0) }
+                slot[0] = maxOf(slot[0], clampedEnd); slot[1] += b.totalTimeInForeground
             }
         if (months.isNotEmpty()) {
             year.put("months", JSONArray(months.map { (st, v) ->
@@ -113,15 +127,22 @@ class WrapCollector(private val context: Context) {
             }))
         }
 
+        checkInterrupted()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) runCatching {
             val ev = usm.queryEventStats(UsageStatsManager.INTERVAL_YEARLY, start, now).orEmpty()
             val unlocks = ev.filter { it.eventType == UsageEvents.Event.KEYGUARD_HIDDEN }
             if (unlocks.isNotEmpty()) {
-                val uDays = ((unlocks.maxOf { it.lastTimeStamp } - unlocks.minOf { it.firstTimeStamp }) / DAY_MS).coerceAtLeast(1)
+                val uEnd = unlocks.maxOf { it.lastTimeStamp }.coerceAtMost(now)
+                val uStart = unlocks.minOf { it.firstTimeStamp }
+                val uDays = ((uEnd - uStart) / DAY_MS).coerceAtLeast(1)
                 year.put("unlocks", JSONObject().put("n", unlocks.sumOf { it.count }).put("days", uDays))
             }
         }
         return year
+    }
+
+    private fun checkInterrupted() {
+        if (Thread.currentThread().isInterrupted) throw CancellationException()
     }
 
     private fun excludedPackages(): Set<String> {
