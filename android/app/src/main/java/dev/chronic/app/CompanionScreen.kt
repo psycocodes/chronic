@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
@@ -50,6 +51,14 @@ internal class CompanionScreen(
     private val sendToComputer: () -> Unit,
     private val onPaletteChanged: (ChronicPalette) -> Unit,
 ) {
+    /** What happened to a wrap on its way to a computer. */
+    sealed interface Send {
+        data object Busy : Send
+        /** [typed] is the code to type there, or null when the computer's own QR code was scanned. */
+        data class Done(val typed: String?) : Send
+        data object Failed : Send
+    }
+
     private val prefs = context.getSharedPreferences(ChronicPalette.PREFS, Context.MODE_PRIVATE)
     private val config = context.resources.configuration
     private val isLandscape = config.orientation == Configuration.ORIENTATION_LANDSCAPE || config.screenWidthDp >= 640
@@ -82,6 +91,7 @@ internal class CompanionScreen(
     }
     private val error = errorText()
     private val helpError = errorText()
+    private val sendPanel = panel().apply { visibility = View.GONE }
     private var renderedState: RecapRead.State? = null
     private var renderedHelp = false
     private var animatedPanel: View? = null
@@ -202,6 +212,36 @@ internal class CompanionScreen(
         error.visibility = if (message != null && !inHelp) View.VISIBLE else View.GONE
         helpError.text = if (inHelp) message.orEmpty() else ""
         helpError.visibility = if (message != null && inHelp) View.VISIBLE else View.GONE
+    }
+
+    fun showSend(send: Send) {
+        sendPanel.removeAllViews()
+        sendPanel.visibility = View.VISIBLE
+        val site = MainActivity.SITE.removePrefix("https://")
+        when (send) {
+            Send.Busy -> sendPanel.addView(text("Locking your wrap and sending it…", 14f, dmBold))
+            Send.Failed -> {
+                sendPanel.addView(text("It didn’t go through.", 14f, dmBold))
+                sendPanel.addView(text("Check your internet connection, then tap Send to my computer again.", 13f, dmSans, palette.mutedInk), spaced(top = 3))
+            }
+            is Send.Done -> if (send.typed == null) {
+                sendPanel.addView(text("Sent. Look at your computer.", 14f, dmBold))
+                sendPanel.addView(text("Your wrap opens there by itself while the page with the code is open. If it doesn’t, tap Send to my computer again for a code to type.", 13f, dmSans, palette.mutedInk), spaced(top = 3))
+            } else {
+                sendPanel.addView(text("Type this on your computer", 14f, dmBold))
+                sendPanel.addView(text(send.typed, 38f, mono, palette.accent).apply {
+                    letterSpacing = 0.14f
+                    contentDescription = send.typed.toList().joinToString(" ")
+                }, spaced(top = 4))
+                sendPanel.addView(text("Open $site/pc there, or tap Make my wrap. The code works once, for 30 minutes. Anyone with it can open your wrap.", 13f, dmSans, palette.mutedInk), spaced(top = 4))
+            }
+        }
+        sendPanel.announce()
+    }
+
+    private fun View.announce() {
+        accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        post { requestRectangleOnScreen(Rect(0, 0, width, height)) }
     }
 
     fun cancelAnimation() {
@@ -372,7 +412,9 @@ internal class CompanionScreen(
                 sounds.playTap()
                 sendToComputer()
             }, spaced(top = 8))
-            addView(text("Your browser shows a short code to type on your computer. Scanned your computer’s code already? It goes straight there.", 12.5f, dmSans, palette.mutedInk), spaced(top = 6))
+            detachFromParent(sendPanel)
+            sendPanel.visibility = View.GONE
+            addView(sendPanel, spaced(top = 8))
             detachFromParent(error)
             addView(error, spaced(top = 8))
             addView(LinearLayout(context).apply {
@@ -550,7 +592,7 @@ internal class CompanionScreen(
                 addView(column().apply {
                     infoSection("COLLECTED", "• Last 7 complete days of UsageEvents (sessions, screen on/off, unlocks, quick checks, notification and share counts, longest binge).\n• Rolling yearly & monthly OS buckets (uninstalled apps are wiped by Android).\n• Yearly unlock counts via queryEventStats (API 28+).\n• Mobile and Wi-Fi data totals, and which app used the most mobile data. Amounts only, never what was sent.\n• App names, OS categories & your oldest app’s install date via PackageManager.")
                     infoSection("NEVER READ", "Messages, photos, contacts, URLs, passwords, location, call audio, or keystrokes.")
-                    infoSection("ZERO INTERNET", "This APK has no INTERNET permission and disables cloud backup. Open on this phone passes data to your browser in a URL #fragment, which never reaches a server. Send to my computer has your browser lock it first, then pass it through our server. Only your computer can unlock it. Joining a room uploads a summary.")
+                    infoSection("INTERNET", "The app goes online for one thing: Send to my computer. It locks your wrap on this phone first, and only the code you type or scanned can unlock it. That code never reaches us, and the locked copy is deleted on arrival or after 30 minutes. Open on this phone passes data to your browser in a URL #fragment, which never reaches a server. Joining a room uploads a summary. Cloud backup is off.")
                     infoSection("RESTRICTED SETTINGS", "Android 13+ hides App info → ⋮ → Allow restricted settings until you FIRST try toggling Usage Access ON and tap OK on the warning. Android 15+ ECM also skips it for Play Store/ADB installs and can block changes during calls.")
                 })
             }, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = px(8) })

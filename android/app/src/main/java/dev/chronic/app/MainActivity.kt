@@ -24,7 +24,7 @@ import java.util.concurrent.CancellationException
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 
-/** Reads usage on-device and passes the summary to the browser only on request. */
+/** Reads usage on-device and passes the summary to the browser, or to a computer, only on request. */
 class MainActivity : Activity() {
     private lateinit var screen: CompanionScreen
     private val ops by lazy { getSystemService(AppOpsManager::class.java) }
@@ -38,6 +38,7 @@ class MainActivity : Activity() {
     private var room: String? = null
     private var computer: String? = null
     private var triedSettings = false
+    private var sending = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installCrashRecorder()
@@ -51,8 +52,8 @@ class MainActivity : Activity() {
             ::openUsageAccess,
             ::openAppInfo,
             { syncAccess(refresh = true) },
-            { openWrap(toComputer = false) },
-            { openWrap(toComputer = true) },
+            ::openWrap,
+            ::sendToComputer,
             ::applySystemBars,
         )
         screen.setRoom(room)
@@ -118,9 +119,9 @@ class MainActivity : Activity() {
         ) return
         val code = uri.getQueryParameters("room").singleOrNull()?.uppercase(Locale.ROOT)
         if (code != null && ROOM_RE.matches(code)) room = code
-        // The computer whose QR code started this. Only the browser uses it, to lock the wrap for that computer.
+        // The computer whose QR code started this. A wrap locked with its code opens there by itself.
         val pc = uri.getQueryParameters("pc").singleOrNull()
-        if (pc != null && COMPUTER_RE.matches(pc)) computer = pc
+        if (pc != null && ComputerLink.CODE_RE.matches(pc)) computer = pc
     }
 
     private fun syncAccess(refresh: Boolean = false) {
@@ -178,17 +179,42 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun openWrap(toComputer: Boolean) {
+    private fun openWrap() {
         if (!hasUsageAccess()) {
             syncAccess()
             return
         }
         val ready = recap.state as? RecapRead.Ready ?: return
         val payload = WrapCollector.encode(ready.result.payload)
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(importUrl(payload, room, computer, toComputer)))
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(importUrl(payload, room, computer)))
             .addCategory(Intent.CATEGORY_BROWSABLE)
         if (!launch(intent)) {
             screen.showError("Your browser didn’t open. Enable a browser in Android Settings, then try again.")
+        }
+    }
+
+    private fun sendToComputer() {
+        if (sending) return
+        if (!hasUsageAccess()) {
+            syncAccess()
+            return
+        }
+        val ready = recap.state as? RecapRead.Ready ?: return
+        val text = ready.result.payload.toString()
+        val scanned = computer
+        sending = true
+        screen.showSend(CompanionScreen.Send.Busy)
+        io.submit {
+            val typed = if (scanned == null) ComputerLink.newTypedCode() else null
+            val outcome = runCatching {
+                ComputerLink.send(SITE, scanned ?: ComputerLink.fullCode(typed!!), text)
+            }
+            postToScreen {
+                sending = false
+                // One scan is good for one wrap; after that a typed code always works.
+                if (outcome.isSuccess && computer == scanned) computer = null
+                screen.showSend(if (outcome.isSuccess) CompanionScreen.Send.Done(typed) else CompanionScreen.Send.Failed)
+            }
         }
     }
 
@@ -275,12 +301,11 @@ class MainActivity : Activity() {
     companion object {
         const val SITE = "https://chronicallyonline.vercel.app"
 
-        internal fun importUrl(payload: String, room: String?, computer: String?, toComputer: Boolean) =
+        internal fun importUrl(payload: String, room: String?, computer: String?) =
             "$SITE/import#d=$payload" + (room?.let { "&room=$it" } ?: "") +
-                (computer?.let { "&pc=$it" } ?: "") + if (toComputer) "&to=pc" else ""
+                (computer?.let { "&pc=$it" } ?: "")
 
         private val ROOM_RE = Regex("^[A-Z2-9]{6}$")
-        internal val COMPUTER_RE = Regex("^[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]{22}$")
         private const val CRASH_FILE = "last_crash.txt"
     }
 }
