@@ -1,52 +1,41 @@
-import { useEffect, useState } from 'react';
-import { Link, QR, store, androidConnect, iosRun, platform } from './ui.jsx';
-import { blendCards, Story } from './cards.jsx';
-import { group } from './lib/compare.js';
-import { normalize, redact, parseIosText, fmt } from './lib/payload.js';
-import { CATS } from './lib/categories.js';
-import { DEMO_ANDROID, DEMO_IOS_TEXT } from './lib/demo.js';
-import { CreateRoom } from './App.jsx';
-import { ChronFor } from './mascot.jsx';
+import { useEffect, useMemo, useState } from 'react';
+import { Avatar, Hand, Link, QR, store } from './ui.jsx';
+import { CreateRoom, Window } from './App.jsx';
 import { ReferenceNav } from './reference-home.jsx';
-import { RoomRecap } from './reference-room.jsx';
+import { DeckPlayer } from './reference-player.jsx';
+import { roomScenes } from './room-art.jsx';
+import { Scenery } from './scenery.jsx';
+import { avatarOf } from './lib/avatars.js';
+import { demoRoom } from './lib/demo.js';
+import { fmt, redact } from './lib/payload.js';
+import { leaderboard, roomAwards, roomDeck } from './lib/room-deck.js';
 import { sanitizeMember } from './lib/sanitize.js';
-
-function demoRoom() {
-  const a = redact({ ...normalize(DEMO_ANDROID, 'You'), dailySecs: 32100, cats: { messaging: 43, social: 22, video: 19, other: 16 }, hourly: [50, 1500, ...Array(22).fill(50)], emoji: '✳' });
-  const b = redact({ ...normalize({ src: 'ios', days: 7, apps: parseIosText(DEMO_IOS_TEXT) }, 'Mika'), dailySecs: 27720, cats: { messaging: 38, video: 25, social: 14, other: 23 }, hourly: [...Array(23).fill(50), 1500], emoji: '✿' });
-  return [{ ...a, id: 'demo000001' }, { ...b, id: 'demo000002' }];
-}
 
 export default function Room({ code }) {
   const isDemo = code === 'DEMO22';
-  const [state, setState] = useState({ loading: true });
+  const [state, setState] = useState(() => (isDemo ? { members: demoRoom() } : { loading: true }));
   const [tick, setTick] = useState(0);
-  const [story, setStory] = useState(null);
   const [status, setStatus] = useState('');
   const [joining, setJoining] = useState(false);
-  const [vsId, setVsId] = useState(null);
   const myId = isDemo ? 'demo000001' : store.rooms()[code]?.publicId;
   const me = store.me();
   const link = `${location.origin}/r/${code}`;
 
   useEffect(() => {
-    if (isDemo) return setState({ members: demoRoom() });
-    setState((s) => ({ ...s, loading: true }));
+    if (isDemo) return;
     const controller = new AbortController();
     fetch(`/api/room?code=${code}`, { signal: controller.signal }).then(async (response) => {
       const result = await response.json();
       if (!controller.signal.aborted) setState(response.ok ? { members: result.members } : {
-        error: response.status === 404 ? 'We couldn’t find this room. Check the code.' : result.error,
+        error: response.status === 404 ? 'There’s no room with this code. Check it with whoever sent it.' : 'The room couldn’t be loaded. Try refreshing.',
       });
-    }).catch(() => { if (!controller.signal.aborted) setState({ error: 'The room couldn’t be loaded. Try refreshing.' }); });
+    }).catch(() => { if (!controller.signal.aborted) setState({ error: 'The room couldn’t be loaded. Check your connection and refresh.' }); });
     return () => controller.abort();
   }, [code, tick, isDemo]);
 
-  const members = state.members || [];
+  const members = useMemo(() => state.members || [], [state.members]);
   const mine = members.find((m) => m.id === myId);
-  const others = members.filter((m) => m.id !== myId);
-  const vs = others.find((m) => m.id === vsId) || others[0];
-  const g = !isDemo && members.length >= 2 ? group(members) : null;
+  const compare = mine && members.length > 1;
 
   const join = async () => {
     setJoining(true);
@@ -56,107 +45,90 @@ export default function Room({ code }) {
         code, memberId: store.rooms()[code]?.memberId, member: sanitizeMember(redact(me)),
       }) });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error);
+      if (!response.ok) throw new Error(result.error === 'room is full' ? 'This room is full.' : 'Joining didn’t work. Try again.');
       store.setRoom(code, result.memberId, result.publicId);
       store.setPending(null);
       setTick((t) => t + 1);
-    } catch (error) { setStatus(error.message); }
+    } catch (error) { setStatus(error instanceof TypeError ? 'Joining didn’t work. Check your connection.' : error.message); }
     finally { setJoining(false); }
   };
   const share = async () => {
     try {
-      await navigator.clipboard.writeText(link);
-      setStatus(isDemo ? 'Preview link copied.' : 'Invite link copied.');
-    } catch { setStatus(link); }
+      if (navigator.share && /android|iphone|ipad/i.test(navigator.userAgent)) await navigator.share({ title: 'How chronically online are we?', url: link });
+      else { await navigator.clipboard.writeText(link); setStatus('Link copied.'); }
+    } catch (error) { if (error.name !== 'AbortError') setStatus(link); }
   };
 
-  if (story) return <Story cards={story} name={`blend-${code}`} onClose={() => setStory(null)} />;
-  return (
-    <div className="ref-site ref-room">
-      <ReferenceNav><a href="/#room">← Room entry</a>{mine && vs && <a href="#room-recap">Shared wrap ↓</a>}</ReferenceNav>
-      <main className="ref-room-content">
-      <div className="ref-room-hero">
+  return <div className="ref-site site-page ref-room">
+    <Scenery clouds />
+    <ReferenceNav>{compare && <><a href="#slides">Slides</a><a href="#awards">Awards</a><a href="#leaderboard">Leaderboard</a></>}</ReferenceNav>
+    <main className="room-main">
+      <div className="room-hero">
         <div>
-          <p className="ref-room-meta">✳ CHRONIC TOGETHER</p>
-          <h1>You’re <em>online</em><br />together.</h1>
-          <p>Compare your wraps and see where your screen time lines up.</p>
+          <h1>{compare || !state.members ? <>You’re <em>online</em><br />together.</> : mine ? <>So far, it’s<br />just <em>you</em>.</> : <>You’ve been<br /><em>invited</em>.<Hand id="invite" className="beside" /></>}</h1>
+          <p>{compare ? 'Five slides, a few awards, and one very honest leaderboard.' : mine ? 'Send the link to your friends. The slides appear when the second person joins.' : 'Add your screen time to see how you compare.'}</p>
+          {compare && <a className="btn" href="#slides">Play our wrap</a>}
         </div>
-        <div className="ref-room-window">
-          <p className="ref-room-meta">CHRONIC ROOM</p>
-          <div className="ref-room-code"><div><p>Room code</p><b>{code}</b></div>{members.length > 0 && <span>{members.length} {members.length === 1 ? 'member' : 'members'}</span>}</div>
-          <ul className="ref-roster" aria-label="Room members">{members.map((m) => <li key={m.id}><b aria-hidden="true">{m.emoji}</b><span>{m.name}<small>{m.id === myId ? 'You' : `${fmt(m.dailySecs)}/day`}</small></span></li>)}</ul>
-          <div className="ref-room-links">
-            <button type="button" onClick={share}>{isDemo ? 'Copy preview link' : 'Copy invite'} ↗</button>
-            {!isDemo && <button type="button" disabled={state.loading} onClick={() => setTick((t) => t + 1)}>Refresh room</button>}
-          </div>
-          <p className="ref-room-status" role="status">{status}</p>
-          {!isDemo && !state.error && <details className="ref-room-qr"><summary>Show invite QR code</summary><QR text={link} label="Scan to join this room" /></details>}
-        </div>
+        <Window title={isDemo ? 'demo_room.exe' : 'room.exe'} className="room-window">
+          <p className="room-code"><span>Room code</span><b>{code}</b></p>
+          {state.loading && <p>Loading the room…</p>}
+          {state.error && <p role="alert">{state.error}</p>}
+          <ul className="room-roster" aria-label="In this room">{members.map((m, i) => <li key={m.id} style={{ '--i': i }}><Avatar name={avatarOf(m)} size={54} /><b>{m.name}{m.id === myId && m.name !== 'You' ? ' (you)' : ''}</b></li>)}</ul>
+          {isDemo ? <p className="room-links"><Link className="btn" to="/start">Make a real one</Link></p>
+            : !state.error && <><p className="room-links"><button className="btn" onClick={share}>Invite friends</button><button className="link" onClick={() => setTick((t) => t + 1)}>Refresh</button></p>
+              <details><summary>Show a QR code</summary><QR text={link} label="Scan to join" /></details></>}
+          <p className="room-status" role="status">{status}</p>
+        </Window>
       </div>
 
-      {state.loading && <p className="note section">loading the room…</p>}
-      {state.error && <p className="warn section">{state.error} <Link to="/">home</Link></p>}
+      {state.members && !mine && <Window title="join.exe" className="room-join">
+        {me ? <><Avatar name={avatarOf(me)} size={110} /><div><h2>Jump in, {me.name}.</h2>
+          <p>The room will see your daily average ({fmt(me.dailySecs)}), your categories, and the app names you chose to show. <Link to="/me">Change what’s shown</Link></p>
+          <button className="btn" onClick={join} disabled={joining}>{joining ? 'Joining…' : 'Join the room'}</button></div></>
+          : <div><h2>First, your numbers.</h2><p>Connect your phone, watch your own wrap, and you’ll land right back here.</p><Link className="btn" to={`/start?room=${code}`}>Make my wrap</Link></div>}
+      </Window>}
 
-      {!state.loading && !state.error && !mine && (
-        <section className="section panel">
-          <h2>you're <em>not in</em> yet.</h2>
-          {me ? (
-            <>
-              <p className="sub">you'll share your redacted card ({fmt(me.dailySecs)}/day, categories, top apps — masked ones stay masked). <Link to="/me">edit what's shown</Link></p>
-              <div className="row" style={{ marginTop: 16 }}><button className="btn pink" onClick={join} disabled={joining}>add me as {me.emoji} {me.name} →</button></div>
-            </>
-          ) : (
-            <>
-              <p className="sub">connect your phone first — you'll land right back here.</p>
-              <div className="row" style={{ marginTop: 16 }} onClick={() => store.setPending(code)}>
-                {platform() !== 'ios' && (platform() === 'android' ? <a className="btn lime" href={androidConnect(code)}>🤖 connect android</a> : <Link to={`/connect/android?room=${code}`} className="btn lime">🤖 connect android</Link>)}
-                {platform() !== 'android' && <Link to={`/connect/ios?room=${code}`} className="btn pink">🍎 connect iphone</Link>}
-                {platform() === 'ios' && <a className="btn ghost" href={iosRun(code)}>already have the shortcut? run it</a>}
-                <Link to="/connect/manual" className="btn ghost">⌨️ type it in</Link>
-              </div>
-            </>
-          )}
-        </section>
-      )}
+      {compare && <Together members={members} myId={myId} />}
+      {isDemo ? <div className="room-end"><h2>Your friends are worse.</h2><p>Probably. Make your wrap, start a room, and find out.</p><Link className="btn" to="/start">Make my wrap</Link></div>
+        : mine && me && <div className="room-end"><h2>New numbers?</h2><p>Your card here is a snapshot. Connect your phone again whenever you like, then update it.</p>
+          <p className="room-links"><button className="btn" onClick={join} disabled={joining}>{joining ? 'Updating…' : 'Update my card'}</button><CreateRoom p={me} label="Start another room" className="link" /></p></div>}
+    </main>
+  </div>;
+}
 
-      {mine && others.length === 0 && (
-        <section className="section panel" style={{ textAlign: 'center' }}>
-          <h2>it's just you <em>in here.</em></h2>
-          <p className="sub" style={{ margin: '10px auto 0' }}>send the link or let friends scan the QR. you'll get a blend with each person who joins.</p>
-        </section>
-      )}
+function Together({ members, myId }) {
+  const cards = useMemo(() => roomDeck(members).map((card) => ({ ...card, Scene: roomScenes[card.id] })), [members]);
+  const { awards, champions } = useMemo(() => roomAwards(members), [members]);
+  const board = useMemo(() => leaderboard(members), [members]);
+  const inView = useReveal();
+  return <>
+    <section id="slides" className="room-slides" aria-label="Room slides"><DeckPlayer cards={cards} name="chronic-room" flow exit={<a className="btn" href="#awards">On to the awards</a>} /></section>
 
-      {mine && vs && <>
-        {others.length > 1 && <label className="ref-slide-picker">Compare with <select value={vs.id} onChange={(e) => setVsId(e.target.value)}>{others.map((o) => <option key={o.id} value={o.id}>{o.emoji} {o.name}</option>)}</select></label>}
-        <RoomRecap key={vs.id} mine={mine} other={vs} action={isDemo ? <Link to="/debug">Open the solo wrap ↗</Link>
-          : <button type="button" onClick={() => setStory(blendCards(mine, vs))}>Play the full blend ↗</button>} />
-      </>}
+    <section id="awards" className="room-awards" ref={inView}>
+      <h2>And the awards<br />go to…<Hand id="awards" className="beside" /></h2>
+      <ul className="award-grid">{awards.map((award, i) => <li key={award.id} style={{ '--i': i }}>
+        <Avatar name={award.who.avatar} size={104} />
+        <div><h3>{award.title}</h3><b>{award.who.name}</b><strong>{award.value}</strong><p>{award.line}{award.of && ` Judged between the ${award.of} phones that share it.`}</p></div>
+      </li>)}</ul>
+      {champions.length > 0 && <><h3 className="champ-title">Champions by category</h3>
+        <ul className="champs">{champions.map((c, i) => <li key={c.cat} style={{ '--i': i, '--c': c.color }}><Avatar name={c.who.avatar} size={64} /><span>{c.label}</span><b>{c.who.name}</b><small>{c.time} a day</small></li>)}</ul></>}
+    </section>
 
-      {g && !isDemo && (
-        <section className="section grid2">
-          <div className="panel">
-            <h2 style={{ fontSize: 34 }}>most <em>cooked</em> leaderboard</h2>
-            <div className="board">{g.board.map((m, i) => <div className={`b ${i === 0 ? 'top' : ''}`} key={m.id} style={{ '--i': i }}><span className="pos">{i === 0 ? '👑' : `#${i + 1}`}</span><span className="av"><ChronFor p={m} size={i === 0 ? 56 : 44} delay={0.1 + i * 0.1} /></span><b>{m.emoji} {m.name}</b><span className="t">{fmt(m.dailySecs)}/day</span></div>)}</div>
-            <p className="note" style={{ marginTop: 12 }}>Daily averages let you compare different recording windows.</p>
-          </div>
-          <div className="panel">
-            <h2 style={{ fontSize: 34 }}>group <em>awards</em></h2>
-            <div className="board">
-              {g.champions.map((c) => <div className="b aw" key={c.cat} style={{ background: '#ffffff0a', color: 'inherit' }}><span className="av">{CATS[c.cat].emoji}</span><span className="av">{c.who.emoji}</span><div><b>{CATS[c.cat].label} champ</b><span className="t">{c.who.name} · {fmt(c.secs)}</span></div></div>)}
-            </div>
-            {g.pairs.length > 1 && <div style={{ marginTop: 16, display: 'grid', gap: 8 }}>
-              <p>🫶 <b>most synced duo:</b> {g.bestDuo.a.name} × {g.bestDuo.b.name} — {g.bestDuo.score}% ({g.bestDuo.verdict})</p>
-              <p>🙃 <b>opposite universes:</b> {g.oddPair.a.name} × {g.oddPair.b.name} — {g.oddPair.score}%</p>
-              <p className="note">room blend: {g.avgScore}% average compatibility.</p>
-            </div>}
-          </div>
-        </section>
-      )}
+    <section id="leaderboard" className="room-board" ref={inView}>
+      <h2>Most chronically<br /><em>online</em>.<Hand id="board" className="beside" /></h2>
+      <Window title="leaderboard.exe"><ol>{board.map((m, i) => <li key={m.id} className={m.id === myId ? 'is-me' : ''} style={{ '--i': i, '--w': m.width }}>
+        <span className="board-place">{i + 1}</span><Avatar name={m.avatar} size={i ? 58 : 86} />
+        <div><b>{m.name}</b>{m.app && <small>Mostly {m.app}</small>}<i /></div><strong>{m.time}</strong>
+      </li>)}</ol>
+      <p>Ranked by average time per day, so a 7-day iPhone and a 10-day Android compete fairly.</p></Window>
+    </section>
+  </>;
+}
 
-      {mine && !isDemo && me && (
-        <p className="note section">your card here is a snapshot. got new stats? <button className="chip" onClick={join} disabled={joining}>update my card</button> · or <CreateRoom p={me} className="chip" label="start another room" /></p>
-      )}
-      </main>
-    </div>
-  );
+function useReveal() {
+  const [observer] = useState(() => new IntersectionObserver((entries) => entries.forEach((entry) => {
+    if (entry.isIntersecting) { entry.target.classList.add('is-in'); observer.unobserve(entry.target); }
+  }), { threshold: .12 }));
+  useEffect(() => () => observer.disconnect(), [observer]);
+  return (node) => { if (node && !node.classList.contains('is-in')) observer.observe(node); };
 }

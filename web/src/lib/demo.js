@@ -1,4 +1,6 @@
 // Fixture payloads in the exact wire formats the Android app and iOS Shortcut produce.
+import { normalize, redact } from './payload.js';
+
 const H = 3600, M = 60;
 export const DEMO_ANDROID = {
   v: 1, src: 'android', days: 7, device: 'Nothing Phone (demo)',
@@ -47,3 +49,29 @@ export const DEMO_IOS_TEXT = [
   'Netflix::' + 7 * (31 * M),
   'Pinterest::' + 7 * (16 * M),
 ].join('\n');
+
+const members = [
+  { id: 'demo000001', name: 'You', avatar: 'hero', raw: { ...DEMO_ANDROID } },
+  { id: 'demo000002', name: 'Mika', avatar: 'royal', raw: { src: 'ios', days: 7, apps: [
+    ['TikTok', 2.7], ['Instagram', 1.6], ['Messages', .9], ['Snapchat', .7], ['Spotify', .8], ['Netflix', .6], ['Pinterest', .4], ['Safari', .3],
+  ].map(([n, h]) => ({ n, s: Math.round(7 * h * H) })) } },
+  { id: 'demo000003', name: 'Zoya', avatar: 'night-owl', raw: { src: 'android', days: 7, unlocks: 7 * 61, notifs: 7 * 318,
+    apps: [['YouTube', 2.4], ['Instagram', 1.3], ['Wattpad', 1.1], ['WhatsApp', .8], ['Chrome', .5], ['Spotify', .4]].map(([n, h]) => ({ n, s: Math.round(7 * h * H) })),
+    hourly: [58, 57, 49, 31, 12, 2, 1, 3, 6, 9, 11, 12, 14, 12, 10, 9, 13, 17, 21, 24, 27, 33, 41, 52].map((m) => m * M * 7) } },
+  { id: 'demo000004', name: 'Kabir', avatar: 'scroller', raw: { src: 'ios', days: 7, apps: [
+    ['Clash Royale', 1.5], ['Discord', 1.1], ['YouTube', .9], ['Chess', .5], ['Reddit', .4], ['WhatsApp', .3],
+  ].map(([n, h]) => ({ n, s: Math.round(7 * h * H) })) } },
+];
+export const demoRoom = () => members.map(({ id, name, avatar, raw }) => ({ ...redact(normalize(raw, name)), id, avatar }));
+
+const yearApps = [['Instagram', 612], ['WhatsApp', 498], ['YouTube', 431], ['Chrome', 274], ['Hinge', 164], ['Spotify', 141], ['Snapchat', 126], ['Discord', 98], ['Pinterest', 83], ['Reddit', 62]];
+export const sampleProfile = {
+  ...normalize({
+    src: 'demo', days: 10, peakDate: '2026-10-27',
+    apps: [{ n: 'WhatsApp', s: 43000 }, { n: 'Instagram', s: 52000 }, { n: 'YouTube', s: 39000 }, { n: 'Chrome', s: 12000 }, { n: 'Docs', s: 4000 }],
+    hourly: [5, 27, 6, 1, 0, 1, 2, 8, 9, 8, 8, 8, 7, 2, 8, 6, 13, 11, 9, 11, 13, 10, 8, 17].map((x) => x * 900),
+    unlocks: 670, checks: 400, shares: 52, notifs: 2260, mobileMB: 41800, wifiMB: 96400, downloadMB: 118000, uploadMB: 9400,
+    topDataApp: { name: 'Snapchat', mb: 14200 }, oldestApp: { name: 'WhatsApp', date: '2021-05-18' },
+    year: { from: '2025-12-09', to: '2026-12-08', days: 365, s: 2489 * H, unlocks: { n: 36605, days: 365 }, top: yearApps.map(([n, hours]) => ({ n, s: hours * H })) },
+  }, 'Sample'),
+};

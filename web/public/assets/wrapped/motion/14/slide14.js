@@ -1,36 +1,37 @@
-import { cleanPlate } from '../print-art.js';
 const asset = (n) => new URL('./assets/'+n,import.meta.url).href;
 const stylesheet = new URL('./slide14.css',import.meta.url).href;
 const fonts=new WeakMap();
 const controlsSvg = `<figure class="frame">
 <svg viewBox="0 0 768 1360" class="stage" role="img" xmlns="http://www.w3.org/2000/svg">
-<defs>
-  <clipPath id="paper-slot"><rect x="0" y="0" width="768" height="641"/></clipPath>
-  <filter id="cast" x="-10%" y="-10%" width="140%" height="130%"><feDropShadow dx="8" dy="4" stdDeviation="5" flood-color="#413b0e" flood-opacity=".28"/></filter>
-</defs>
-<image class="body" width="768" height="1360"/>
-<g clip-path="url(#paper-slot)">
- <g class="paper-mover">
-  <image class="paper" x="166" y="251" width="447" height="397" filter="url(#cast)"/>
-  <g class="ink" pointer-events="none">
-    <text class="title" x="217" y="347" transform="rotate(-.4 217 347)"></text>
-    <text class="value" x="214" y="463" transform="rotate(-.4 214 463)"></text>
-    <text class="detail a" x="217" y="520" transform="rotate(-.4 217 520)"></text>
-    <text class="detail b" x="217" y="550" transform="rotate(-.4 217 550)"></text>
-  </g>
+<defs><radialGradient id="ground"><stop stop-color="#262a00" stop-opacity=".62"/><stop offset="1" stop-color="#262a00" stop-opacity="0"/></radialGradient></defs>
+<image class="wall" width="768" height="830" preserveAspectRatio="none"/>
+<image class="wall" width="768" height="830" preserveAspectRatio="none" transform="matrix(1 0 0 -1 0 1658)"/>
+<ellipse cx="384" cy="1122" rx="400" ry="42" fill="url(#ground)"/>
+<g class="slide"><image class="carriage" x="2" y="536.8" width="765.44" height="166.4"/></g>
+<g class="paper-mover">
+ <image class="paper" x="169" y="251" width="449" height="646" preserveAspectRatio="none"/>
+ <g class="ink" pointer-events="none">
+  <text class="title" x="217" y="347"></text>
+  <text class="value" x="214" y="463"></text>
+  <text class="detail a" x="217" y="520"></text>
+  <text class="detail b" x="217" y="550"></text>
  </g>
 </g>
-<image class="carriage" x="20" y="535" width="718" height="153"/>
-<svg class="key" display="none" overflow="hidden" width="22" height="23"><image class="key-image" width="545" height="136"/></svg>
+<g class="slide"><image class="bail" x="2" y="606.5" width="765.44" height="31.2"/></g>
+<image class="body" x="2" y="620" width="765.44" height="520"/>
+<svg class="key" display="none" overflow="hidden" width="33" height="37"><image class="body" x="2" y="620" width="765.44" height="520"/></svg>
 </svg>
 <div class="controls">
 <button type="button" class="replay">Replay typing</button>
 <button type="button" class="sound" aria-pressed="false">Sound off</button>
 </div>
 </figure>`;
-const keyCaps=[402,418,437].flatMap((y,row)=>Array.from({length:11},(_,col)=>[
- Math.round((61+col*21+(row===2?-1:0))*2.1333),Math.round(y*2.145)
-]));
+// Left edge and top of each letter key on the stage.
+const keyCaps=[
+ [770,[138,182,226,269,312.5,355.5,401,445,489,532,576]],
+ [810,[145,190.5,235,279,322.5,367,410,454,499,543,586]],
+ [851,[163,207.5,252.5,296,341,385,435,477,521.5,566.5]],
+].flatMap(([y,xs])=>xs.map(x=>[2+x*1.04,100+y*1.04]));
 function loadFont(doc) {
  if (!fonts.has(doc)) {
   const face = new doc.defaultView.FontFace('ChronicTypewriter14',`url("${asset('typewriter.woff2')}")`);
@@ -88,21 +89,17 @@ export function mount(host,data={}) {
  const link=doc.createElement('link');link.rel='stylesheet';link.href=stylesheet;
  const temp=doc.createElement('template');
  const id='chronic-14-'+(++mountSerial)+'-';
- temp.innerHTML=controlsSvg.replaceAll('paper-slot',id+'paper-slot').replaceAll('id="cast"','id="'+id+'cast"').replaceAll('url(#cast)','url(#'+id+'cast)');
+ temp.innerHTML=controlsSvg.replace('id="ground"',`id="${id}ground"`).replace('url(#ground)',`url(#${id}ground)`);
  root.append(link,temp.content.cloneNode(true));
  const $=(s)=>root.querySelector(s);
- const svg=$('.stage'),stage=$('.paper-mover'),carriage=$('.carriage'),key=$('.key'),replayBtn=$('.replay'),soundBtn=$('.sound');
+ const svg=$('.stage'),stage=$('.paper-mover'),sliding=root.querySelectorAll('.slide'),key=$('.key'),replayBtn=$('.replay'),soundBtn=$('.sound');
  const notes=Array.from(root.querySelectorAll('.ink text'));
- const files={body:'body.webp',paper:'paper.png',carriage:'carriage.png','key-image':'key-strip.webp'};
- for(const [cls,path] of Object.entries(files)) $('.'+cls).setAttribute('href',asset(path));
- if(data.guides===false){
-  const body=$('.body');
-  body.after(cleanPlate(body,768,1360,[[23,92,722,7,0,-7],[623,33,123,43,0,-41],[23,1290,722,7,0,-8],[23,1309,216,28,0,26]]));
- }
+ const files={wall:'wall.webp',carriage:'carriage.webp',paper:'paper.webp',bail:'bail.webp',body:'body.webp'};
+ for(const [cls,path] of Object.entries(files)) for(const image of root.querySelectorAll('.'+cls)) image.setAttribute('href',asset(path));
  const mq=w.matchMedia('(prefers-reduced-motion: reduce)');
  let raf=0,ctx,muted=true,soundBusy=false,disposed=false,ready=false,renderedFinal=true, values, schedule, mode, endTime;
  function final(){
-  cancel(); stage.removeAttribute('transform');carriage.removeAttribute('transform'); key.setAttribute('display','none');
+  cancel(); stage.removeAttribute('transform');sliding.forEach(g=>g.removeAttribute('transform')); key.setAttribute('display','none');
   values.forEach((t,i)=>notes[i].textContent=t);
   renderedFinal=true; fitting();
  }
@@ -111,8 +108,8 @@ export function mount(host,data={}) {
    const n=notes[i];n.removeAttribute('textLength');n.removeAttribute('lengthAdjust');
    n.style.fontSize='';
    const width=n.getComputedTextLength();
-   if(width>365){
-    n.style.fontSize=((i===0?32:i===1?86:24)*365/width).toFixed(2)+'px';
+   if(width>350){
+    n.style.fontSize=((i===0?32:i===1?86:24)*350/width).toFixed(2)+'px';
    }
   });
  }
@@ -120,19 +117,19 @@ export function mount(host,data={}) {
  function update(next={}) {
   mode={...data,...next};data=mode;
   values=normalize(mode);schedule=timeline(values);endTime=schedule.at(-1).until;
-  svg.setAttribute('aria-label',mode.ariaLabel||`14 / Shares. ${values.filter(Boolean).join('. ')}`);
+  svg.setAttribute('aria-label',mode.ariaLabel||`Shares. ${values.filter(Boolean).join('. ')}`);
   $('.controls').hidden=mode.controls===false;
   final();
  }
  function draw(ms, previous) {
-  const offsets=[275,159,102,72];let dx=0,dy=332,last=null;
+  const offsets=[295,179,122,92];let dx=0,dy=352,last=null;
   for(let i=0;i<schedule.length;i++){
    const row=schedule[i],chars=Array.from(values[i]);
    const hits=row.events.filter(e=>e.at<=ms);
    notes[i].textContent=chars.slice(0,hits.length).join('');
    for(const e of hits) if(e.sound&&e.at>previous&&e.at>ms-100){last=e;if(!muted)click(ctx);}
   }
-  if(ms<schedule[0].start){dy=blend(332,offsets[0],ms/schedule[0].start)}
+  if(ms<schedule[0].start){dy=blend(352,offsets[0],ms/schedule[0].start)}
   else {
    const i=schedule.findLastIndex(r=>ms>=r.start);
    const row=schedule[i];
@@ -148,12 +145,12 @@ export function mount(host,data={}) {
    }
   }
   stage.setAttribute('transform',`translate(${dx.toFixed(1)} ${dy.toFixed(1)})`);
-  carriage.setAttribute('transform',`translate(${dx.toFixed(1)} 0)`);
+  sliding.forEach(g=>g.setAttribute('transform',`translate(${dx.toFixed(1)} 0)`));
   if(last){
    const [kx,ky]=keyCaps[(last.key*7+last.key*last.key)%keyCaps.length];
    key.setAttribute('display','block');
-   key.setAttribute('x',kx+2);key.setAttribute('y',ky+3);
-   key.setAttribute('viewBox',`${kx+2-115} ${ky-845} 22 23`);
+   key.setAttribute('x',kx-1);key.setAttribute('y',ky-1);
+   key.setAttribute('viewBox',`${kx-1} ${ky-5} 33 37`);
   }else{key.setAttribute('display','none');}
  }
  function replay(){

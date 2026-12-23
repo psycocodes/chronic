@@ -16,6 +16,8 @@ local.properties
 
 # Packaged binaries & archives
 *.apk
+# The site's own download; Vercel builds from git.
+!web/public/downloads/chronic.apk
 *.aab
 *.ap_
 *.zip

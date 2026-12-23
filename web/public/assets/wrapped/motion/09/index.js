@@ -1,9 +1,8 @@
-import { cleanPlate } from '../print-art.js';
 const A=n=>new URL('./assets/'+n,import.meta.url).href;
 const ns='http://www.w3.org/2000/svg',duration=4200;
 let seq=0;
 const styleText='@font-face{font-family:CdrPixel;src:url('+A('pixelta.ttf')+') format("truetype");font-display:swap}'+
-'.cdr9{margin:0 auto;width:min(100%,460px);container-type:inline-size;display:grid;gap:10px;justify-items:center}.cdr9>.art{position:relative;isolation:isolate;overflow:hidden;width:100%;aspect-ratio:768/1360;background:#43392c}.cdr9 .art img,.cdr9 .art svg{display:block;position:absolute;left:0;width:100%;pointer-events:none;user-select:none}.cdr9 .ground,.cdr9 .desktop,.cdr9 .drawer>img,.cdr9 .drawer>svg{top:0}.cdr9 .footer{bottom:0}.cdr9 .opening{position:absolute;inset:13.01470588% 0 0;overflow:hidden}.cdr9 .drawer{position:absolute;inset:0 0 auto;aspect-ratio:768/1065;filter:drop-shadow(1.44cqw 2.48cqw 2.05cqw #110809a8) drop-shadow(.65cqw .91cqw .61cqw #11080965)}.cdr9 .ink{fill:#181c19;font:760 12px "Calibri Light",Calibri,Carlito,"Arial Narrow",Arial,sans-serif}.cdr9 .mult{font:400 63px CdrPixel,Georgia,serif;letter-spacing:-.045em}.cdr9 button{font:600 14px system-ui;min-height:40px;padding:4px 16px;border:1px solid #bdca9c;border-radius:4px;color:#1a2d22;background:#e1edc9;cursor:pointer}.cdr9 button:focus-visible{outline:3px solid #6e9b56;outline-offset:2px}.cdr9 button[hidden]{display:none}';
+'.cdr9{margin:0 auto;width:min(100%,460px);container-type:inline-size;display:grid;gap:10px;justify-items:center}.cdr9>.art{position:relative;isolation:isolate;overflow:hidden;width:100%;aspect-ratio:768/1360;background:#43392c}.cdr9 .art img,.cdr9 .art svg{display:block;position:absolute;left:0;width:100%;pointer-events:none;user-select:none}.cdr9 .ground,.cdr9 .desktop,.cdr9 .drawer>img,.cdr9 .drawer>svg{top:0}.cdr9 .footer{bottom:0}.cdr9 .opening{position:absolute;inset:13.01470588% 0 0;overflow:hidden}.cdr9 .drawer{position:absolute;inset:0 0 auto;aspect-ratio:768/1065;filter:drop-shadow(1.44cqw 2.48cqw 2.05cqw #110809a8) drop-shadow(.65cqw .91cqw .61cqw #11080965)}.cdr9 .ink{fill:#181c19;font:760 12px "DM Sans",Carlito,Arial,sans-serif}.cdr9 .mult{font:400 63px CdrPixel,Georgia,serif;letter-spacing:-.045em}.cdr9 button{font:600 14px system-ui;min-height:40px;padding:4px 16px;border:1px solid #bdca9c;border-radius:4px;color:#1a2d22;background:#e1edc9;cursor:pointer}.cdr9 button:focus-visible{outline:3px solid #6e9b56;outline-offset:2px}.cdr9 button[hidden]{display:none}';
 const el=(n,c)=>{const e=document.createElement(n);if(c)e.className=c;return e;};
 const sv=(n,p={},t)=>{const e=document.createElementNS(ns,n);for(const[k,v]of Object.entries(p))e.setAttribute(k,v);if(t!==undefined)e.textContent=t;return e;};
 const img=(name,cls)=>{const e=el('img',cls);e.src=A(name);e.alt='';e.decoding='async';e.draggable=false;return e;};
@@ -32,13 +31,9 @@ export function mount(host,data={}){
  report.append(defs,ink);drawer.append(img('drawer.webp','shell'),report);opening.append(drawer);
  const foot=img('footer.webp','footer'),customFoot=sv('svg',{viewBox:'0 0 768 78',class:'footer','aria-hidden':'true'});
  if(info.guides!==false)customFoot.append(sv('path',{d:'M26 10H742',fill:'none',stroke:'#faf7ee','stroke-width':2,'stroke-dasharray':'7 5'}));
- const footText=txt('',26,44,{fill:'#faf7ee','font-size':19,'font-family':'system-ui',lengthAdjust:'spacingAndGlyphs'});customFoot.append(footText);
+ const footText=txt('',26,44,{fill:'#faf7ee','font-size':19,'font-family':'DM Sans,system-ui',lengthAdjust:'spacingAndGlyphs'});customFoot.append(footText);
  const desktop=img('top.webp','desktop');
  art.append(img('floor.webp','ground'),opening,desktop);
- if(info.guides===false){
-  const clean=cleanPlate(desktop,768,196,[[24,93,720,5,0,-5],[631,42,103,25,0,-25]]);
-  clean.classList.add('desktop');clean.style.height='auto';art.append(clean);
- }
  art.append(foot,customFoot);
  button.type='button';button.textContent='Replay drawer';wrap.append(art,button);host.append(sty,wrap);
  const media=matchMedia('(prefers-reduced-motion: reduce)');let raf=null,alive=true,played=false;

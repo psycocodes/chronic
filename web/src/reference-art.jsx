@@ -1,5 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { Hand } from './ui.jsx';
+import { Keepsake } from './keepsake-art.jsx';
+import { noteFor } from './lib/hand.js';
 import { clock, number } from './lib/reference-deck.js';
+import { mountCat } from './cat-stage.js';
+import { drawPillow } from './lib/pillow.js';
 import { drawGlobe } from './reference-globe.js';
 
 export const reference = (name) => '/assets/reference/' + name;
@@ -10,36 +16,47 @@ function Plate({ src, className = '', style }) {
   return <img className={`ref-plate ${className}`} src={src} alt="" draggable="false" style={style} />;
 }
 
-function Trim({ card }) {
-  return <>
-    <header className="ref-card-label">{String(card.id).padStart(2, '0')} / {card.label}</header>
-    {card.data.period && <footer className="ref-card-period">{card.data.period}</footer>}
-  </>;
+function useCount(target, animate, ms = 1500) {
+  const [value, setValue] = useState(animate ? 0 : target);
+  useEffect(() => {
+    if (!animate || matchMedia('(prefers-reduced-motion: reduce)').matches) { setValue(target); return; }
+    let frame;
+    const start = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / ms);
+      setValue(Math.round(target * (1 - (1 - t) ** 3)));
+      if (t < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [target, animate, ms]);
+  return value;
 }
 
-function ScreenTime({ data }) {
+function ScreenTime({ data, animate }) {
   const { total, gridYear, dayCount, approximate } = data;
+  const shown = useCount(dayCount, animate);
   const days = total / 86400;
   const cells = 365 + Number(gridYear % 4 === 0 && (gridYear % 100 !== 0 || gridYear % 400 === 0));
   return <>
     <Plate src={wrapped('01-screen-time/approved/background.png')} className="ref-full" />
     <svg viewBox="0 0 736 1308" className="ref-full ref-time-art" aria-hidden="true">
       <text x="40" y="123" fontSize="31" fontWeight="700">The hours added up.</text>
-      <text x="34" y="288" className="ref-pixel" fontSize="218" letterSpacing="-9" fill="#ff3381">{number(dayCount)}</text>
+      <text x="34" y="288" className="ref-pixel" fontSize="218" letterSpacing="-9" fill="#ff3381">{number(shown)}</text>
       <text x="43" y="343" className="ref-pixel" fontSize="43">{dayCount === 1 ? 'day' : 'days'} of screen time.</text>
-      <text x="44" y="381" fontSize="22">{approximate ? '(Approximate · full 24-hour days)' : '(Equivalent full 24-hour days)'}</text>
+      <text x="44" y="381" fontSize="22">{approximate ? 'Roughly. And that’s full, 24-hour days.' : 'That’s full, 24-hour days.'}</text>
       {Array.from({ length: cells }, (_, i) => {
         const x = 40 + i % 21 * 31.45;
         const y = 421 + Math.floor(i / 21) * 31.45;
         const fill = Math.min(1, days - i);
         return <g key={i}>
           <rect x={x} y={y} width="26.1" height="26.1" rx="2.9" fill="#f9eadc" fillOpacity=".11" stroke="#11110f" strokeOpacity=".92" strokeWidth="1.45" />
-          {fill > 0 && <rect className="ref-day-fill" style={{ '--wait': `${Math.round(500 * i / Math.min(cells, days))}ms` }} x={x} y={y} width={26.1 * fill} height="26.1" rx="2.5" fill="#ff3381" stroke="#61162e" strokeWidth="1.3" />}
+          {fill > 0 && <rect className={i === Math.ceil(days) - 1 ? 'ref-day-fill ref-day-now' : 'ref-day-fill'} style={{ '--wait': `${Math.round(1500 * i / Math.min(cells, days))}ms` }} x={x} y={y} width={26.1 * fill} height="26.1" rx="2.5" fill="#ff3381" stroke="#61162e" strokeWidth="1.3" />}
         </g>;
       })}
-      <text x="42" y="1067" fontSize="25" fontWeight="700">Each square represents one day of the year.</text>
-      <text x="42" y="1110" fontSize="25">Pink shows what your {number(total / 3600)} hours add up to</text>
-      <text x="42" y="1144" fontSize="25">back-to-back across your recorded window.</text>
+      <text x="42" y="1067" fontSize="25" fontWeight="700">Each square is one day of the year.</text>
+      <text x="42" y="1110" fontSize="25">Pink is your {number(total / 3600)} hours,</text>
+      <text x="42" y="1144" fontSize="25">laid end to end.</text>
     </svg>
   </>;
 }
@@ -47,7 +64,7 @@ function ScreenTime({ data }) {
 function Receipt({ data }) {
   const prefix = '03-top-apps/';
   const stars = [
-    [2, 76.4, 74.8, 21.8], [3, 72.5, 85.6, 14.1], [4, 84.8, 88.0, 12.5],
+    [2, 77.6, 79.4, 19.4], [3, 69.5, 87.6, 13.2], [4, 85.4, 90, 11.6],
     [9, 82.7, 12.7, 11.7], [10, 89.6, 20.3, 6.8],
   ];
   return <>
@@ -62,8 +79,8 @@ function Receipt({ data }) {
       </div>
       <div className="ref-barcode" aria-hidden="true" />
     </div>
-    <Plate src={wrapped(prefix + 'vector-01-svg.svg')} style={at(4.1, 4, 23.7, 15.4)} />
-    {stars.map(([id, x, y, w]) => <Plate key={id} className="ref-star" src={wrapped(prefix + `vector-${String(id).padStart(2, '0')}-svg.svg`)} style={at(x, y, w)} />)}
+    <Plate className="ref-clip" src={wrapped(prefix + 'vector-01-svg.svg')} style={at(4.1, 4, 23.7, 15.4)} />
+    {stars.map(([id, x, y, w], i) => <Plate key={id} className="ref-star" src={wrapped(prefix + `vector-${String(id).padStart(2, '0')}-svg.svg`)} style={{ ...at(x, y, w), '--i': i }} />)}
   </>;
 }
 
@@ -75,18 +92,17 @@ const balloonSlots = [
   [597, 920, 67, 84, 19, 5, 8],
 ];
 const balloonArt = [
-  ['red', 5, 390, 398, 432, 205, 804],
-  ['coral', 348, 477, 381, 412, 546, 877],
-  ['green', 4, 744, 266, 296, 125, 1020],
-  ['orange', 223, 786, 269, 301, 355, 1060],
-  ['yellow', 461, 789, 266, 314, 588, 1080],
+  ['red', 5, 390, 398, 432, 219, 775],
+  ['coral', 348, 477, 381, 412, 525, 852],
+  ['green', 4, 744, 266, 296, 150, 1006],
+  ['orange', 223, 786, 269, 301, 356, 1055],
+  ['yellow', 461, 789, 266, 314, 553, 1060],
 ];
 const balloonLayers = balloonArt.map(([color]) => wrapped(`04-categories/balloon-${color}-generated.png`));
 const emptySky = wrapped('04-categories/sky-empty-generated.png');
-const hotAirBalloon = wrapped('05-unlocks/hot-air-balloon-generated.png');
 
 function useEntranceAssets(animate, assets) {
-  const [ready, setReady] = useState(false);
+  const [state, setState] = useState('wait');
   useEffect(() => {
     if (!animate) return;
     let active = true;
@@ -94,62 +110,58 @@ function useEntranceAssets(animate, assets) {
       const img = new Image();
       img.src = src;
       await img.decode();
-    })).then(() => { if (active) setReady(true); }).catch(() => {});
+    })).then(() => { if (active) setState('ready'); }).catch(() => { if (active) setState('still'); });
     return () => { active = false; };
   }, [animate, assets]);
-  return animate && ready;
+  return animate ? state : 'still';
 }
 
 const balloonEntrance = [emptySky, ...balloonLayers];
-const keyholeEntrance = [hotAirBalloon];
 
 function Balloons({ data, animate }) {
   const uid = useId();
-  const enter = useEntranceAssets(animate, balloonEntrance);
+  const state = useEntranceAssets(animate, balloonEntrance);
+  const ink = ({ label, percent }, i) => {
+    const [x, y, size, w, labelSize, angle, curve] = balloonSlots[i];
+    const id = uid + i;
+    return <g key={label} transform={`translate(${x} ${y}) rotate(${angle}) scale(1 .94)`} fill="#fff9e9">
+      <defs>
+        <path id={id + 'amount'} d={`M${-w} 1 Q0 ${-curve * 2.12} ${w} 0`} />
+        <path id={id + 'label'} d={`M${-w} ${labelSize + 13} Q0 ${labelSize + 13 - curve * 1.55} ${w} ${labelSize + 12}`} />
+      </defs>
+      <text className="ref-pixel" fontSize={size}><textPath href={'#' + id + 'amount'} startOffset="50%" textAnchor="middle">{percent}%</textPath></text>
+      <text fontWeight="700" fontSize={Math.min(labelSize, Math.floor(2 * w / (1 + .61 * label.length)))}><textPath href={'#' + id + 'label'} startOffset="50%" textAnchor="middle">{label}</textPath></text>
+    </g>;
+  };
   return <svg className="ref-full" viewBox="0 0 736 1308" aria-hidden="true">
-    <image href={wrapped('04-categories/approved/translucent-bunch.png')} width="736" height="1308" />
-    {enter && <g className="ref-balloon-entrance">
-      <image href={emptySky} width="736" height="1308" />
-      <g className="ref-balloon-lift">
-        {balloonArt.map(([color, , , , , endX, endY]) => <path key={color} d={`M${endX} ${endY} Q${(endX + 350) / 2} 1220 350 1298`} fill="none" stroke="#ded8b2" strokeWidth="2.2" />)}
-        {balloonArt.map(([color, x, y, width, height], i) => <image key={color} href={balloonLayers[i]} {...{ x, y, width, height }} />)}
-      </g>
-    </g>}
+    <image href={state === 'still' ? wrapped('04-categories/approved/translucent-bunch.png') : emptySky} width="736" height="1308" />
+    {state === 'ready' && [4, 3, 2, 1, 0].map((i) => {
+      const [color, x, y, width, height, endX, endY] = balloonArt[i];
+      return <g key={color} className="ref-balloon" style={{ '--i': i }}><g className="ref-balloon-sway" style={{ '--i': i }}>
+        <path d={`M${endX} ${endY} Q${(endX + 350) / 2} 1220 350 1298`} fill="none" stroke="#ded8b2" strokeWidth="2.2" />
+        <image href={balloonLayers[i]} {...{ x, y, width, height }} />
+        {data.categories[i] && ink(data.categories[i], i)}
+      </g></g>;
+    })}
     <g className="ref-balloon-title" fill="#fff7df">
-      <text x="39" y="152" className="ref-small-svg">CATEGORY SPLIT</text>
-      <text x="32" y="254" className="ref-pixel" fontSize="115" letterSpacing="-4">Pure yapping</text>
-      <text x="41" y="311" fontSize="27">Where your categorized screen time went.</text>
+      <text x="39" y="152" className="ref-small-svg">TOP CATEGORY</text>
+      <text x="32" y="254" className="ref-pixel" fontSize={Math.min(115, Math.floor(1420 / data.headline.length))} letterSpacing="-4">{data.headline}</text>
+      <text x="41" y="311" fontSize="27">Where your screen time went.</text>
     </g>
-    <g className={enter ? 'ref-balloon-lift' : undefined}>{data.categories.map(({ label, percent }, i) => {
-      const [x, y, size, w, labelSize, angle, curve] = balloonSlots[i];
-      const id = uid + i;
-      return <g key={label} transform={`translate(${x} ${y}) rotate(${angle}) scale(1 .94)`} className="ref-balloon-ink" fill="#fff9e9">
-        <defs>
-          <path id={id + 'amount'} d={`M${-w} 1 Q0 ${-curve * 2.12} ${w} 0`} />
-          <path id={id + 'label'} d={`M${-w} ${labelSize + 13} Q0 ${labelSize + 13 - curve * 1.55} ${w} ${labelSize + 12}`} />
-        </defs>
-        <text className="ref-pixel" fontSize={size}><textPath href={'#' + id + 'amount'} startOffset="50%" textAnchor="middle">{percent}%</textPath></text>
-        <text fontWeight="700" fontSize={Math.min(labelSize, Math.floor(2 * w / (1 + .61 * label.length)))}><textPath href={'#' + id + 'label'} startOffset="50%" textAnchor="middle">{label}</textPath></text>
-      </g>;
-    })}</g>
+    {state === 'still' && data.categories.map(ink)}
   </svg>;
 }
 
 function Unlocks({ data, animate }) {
-  const road = wrapped('05-unlocks/road-keyhole-cutout.png');
-  const enter = useEntranceAssets(animate, keyholeEntrance);
+  const shown = useCount(data.total ?? data.daily, animate, 2600);
   return <>
-    <Plate src={wrapped('05-unlocks/bronze-escutcheon-only.jpg')} className="ref-full" />
-    <Plate src={road} style={at(28.77, 21.37, 44.83, 61.36)} />
-    {enter && <svg className="ref-full ref-keyhole-entrance" viewBox="0 0 716 1268" aria-hidden="true">
-      <svg x="337" y="652" width="59" height="49" viewBox="337 652 59 49" overflow="hidden">
-        <image href={road} x="206" y="322" width="321" height="778" />
-      </svg>
-      <image className="ref-hot-air" href={hotAirBalloon} x="347" y="657" width="36" height="45" />
-    </svg>}
+    <div className="ref-full ref-dolly">
+      <Plate src={wrapped('05-unlocks/bronze-escutcheon-only.jpg')} className="ref-full" />
+      <Plate src={wrapped('05-unlocks/road-keyhole.webp')} style={at(28.77, 21.37, 44.83, 61.36)} />
+    </div>
     <div className="ref-copy"><span>UNLOCK COUNTER</span><h2>Unlocked</h2></div>
-    <div className="ref-lock-stat">{number(data.total ?? data.daily)}<small>{data.total == null ? 'unlocks per day' : <>times you unlocked<br />your phone</>}</small></div>
-    {data.total != null && <p className="ref-lock-daily">{number(data.daily)} unlocks per day on average</p>}
+    <div className="ref-lock-stat">{number(shown)}<small>{data.total == null ? 'unlocks per day' : <>times you unlocked<br />your phone</>}</small></div>
+    {data.total != null && <p className="ref-lock-daily">That’s {number(data.daily)} a day.</p>}
   </>;
 }
 
@@ -174,7 +186,7 @@ function Globe({ data, animate }) {
   }, [animate]);
   return <>
     <Plate src={wrapped('06-mobile-data/01-globe-paper-d0ffe.webp')} className="ref-full" />
-    <div className="ref-copy"><span>How much data moved</span><h2>{data.usage}</h2><p>Mobile data used in the recorded window.</p></div>
+    <div className="ref-copy"><span>How much data moved</span><h2>{data.usage}</h2><p>of mobile data, out and about.</p></div>
     <canvas ref={ref} className="ref-globe" width="640" height="640" />
   </>;
 }
@@ -208,45 +220,62 @@ function LcdText({ value, x, y, size }) {
 function Nokia({ data }) {
   const uid = useId();
   const { mobile } = data;
+  const screen = <>
+    <LcdText x={221} y={589} size={63} value="11:11" />
+    <path d="M809 629h13v-18h-13zm22 0h13v-31h-13zm22 0h13v-44h-13z M886 601 q35 -31 70 0l-7 8q-27 -24 -57 0zm10 12q25-22 48 0l-7 8q-18-16-34 0zm10 12q15-14 28 0l-14 15z" />
+    <path fill="none" stroke="currentColor" strokeWidth="4" d="M962 591h37v36h-37z" /><path d="M999 600h7v19h-7zm-33-5h23v28h-23z" />
+    <LcdText x={237} y={792} size={65} value="Mobile data usage" /><LcdText x={261} y={858} size={95} value={number(mobile) + '%'} />
+    <LcdText x={237} y={1030} size={65} value="Wi-Fi usage" /><LcdText x={261} y={1101} size={95} value={number(100 - mobile) + '%'} />
+  </>;
   return <>
     <Plate src={wrapped('07-mobile-share/01-nokia-fabric-735ba.webp')} className="ref-full" />
-    <div className="ref-copy"><span>Off the Wi-Fi</span><h2>{number(mobile)}%</h2><p>of the recorded traffic used mobile data.</p></div>
+    <div className="ref-copy"><span>Off the Wi-Fi</span><h2>{number(mobile)}%</h2><p>of your internet was mobile data.</p></div>
     <svg viewBox="0 0 1200 1600" className="ref-nokia" aria-hidden="true">
       <defs>
         <clipPath id={uid + 'shell'}><path d="M7 1600 Q-2 1350 16 885 Q27 542 85 269 Q105 172 143 132 Q213 76 404 54 Q608 28 816 56 Q1018 80 1090 132 Q1121 157 1149 268 Q1185 451 1196 802 L1200 1600Z" /></clipPath>
         <clipPath id={uid + 'display'}><path d="M200 589 Q207 568 261 565 Q669 547 983 567 Q1006 569 1011 610 Q1031 935 1012 1308 Q1010 1340 976 1348 Q604 1375 236 1353 Q197 1349 193 1322 Q174 969 188 667 Q190 612 200 589Z" /></clipPath>
         <linearGradient id={uid + 'glass'} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#a0aaa4" /><stop offset=".35" stopColor="#bac8bc" /><stop offset="1" stopColor="#8d9a92" /></linearGradient>
-        <pattern id={uid + 'lines'} width="8" height="11" patternUnits="userSpaceOnUse"><path d="M0 10H8" stroke="#36413d" strokeOpacity=".19" /></pattern>
+        <pattern id={uid + 'lines'} width="8" height="10" patternUnits="userSpaceOnUse"><path d="M0 8H8" stroke="#1c2a26" strokeOpacity=".3" strokeWidth="4" /></pattern>
+        <linearGradient id={uid + 'roll'} x2="0" y2="1"><stop stopColor="#f4fff2" stopOpacity="0" /><stop offset=".8" stopColor="#f4fff2" stopOpacity=".42" /><stop offset="1" stopColor="#f4fff2" stopOpacity="0" /></linearGradient>
+        <radialGradient id={uid + 'curve'} cx=".5" cy=".5" r=".72"><stop offset=".55" stopColor="#0b1a16" stopOpacity="0" /><stop offset="1" stopColor="#0b1a16" stopOpacity=".62" /></radialGradient>
       </defs>
       <g clipPath={`url(#${uid}shell)`}>
         <image href={wrapped('07-mobile-share/02-image-88b89.webp')} width="1200" height="1600" />
         <g clipPath={`url(#${uid}display)`}>
           <rect x="175" y="550" width="865" height="820" fill={`url(#${uid}glass)`} />
-          <g fill="#222a24" fontFamily="monospace">
-            <g className="ref-lcd-row"><LcdText x={221} y={589} size={63} value="11:11" />
-              <path d="M809 629h13v-18h-13zm22 0h13v-31h-13zm22 0h13v-44h-13z M886 601 q35 -31 70 0l-7 8q-27 -24 -57 0zm10 12q25-22 48 0l-7 8q-18-16-34 0zm10 12q15-14 28 0l-14 15z" />
-              <path fill="none" stroke="#222a24" strokeWidth="4" d="M962 591h37v36h-37z" /><path d="M999 600h7v19h-7zm-33-5h23v28h-23z" />
-            </g>
-            <g className="ref-lcd-row" style={{ '--wait': '70ms' }}><LcdText x={237} y={792} size={65} value="Mobile data usage" /><LcdText x={261} y={858} size={95} value={number(mobile) + "%"} /></g>
-            <g className="ref-lcd-row" style={{ '--wait': '140ms' }}><LcdText x={237} y={1030} size={65} value="Wi-Fi usage" /><LcdText x={261} y={1101} size={95} value={number(100 - mobile) + "%"} /></g>
+          <g className="ref-tube">
+            {[['#c4244f', -6, .5], ['#0b6fa8', 6, .5], ['#1d251f', 0, 1]].map(([color, shift, opacity]) =>
+              <g key={color} transform={`translate(${shift} 0)`} color={color} fill="currentColor" opacity={opacity}>{screen}</g>)}
           </g>
           <rect x="175" y="550" width="865" height="820" fill={`url(#${uid}lines)`} />
+          <rect className="ref-roll" style={{ '--from': '-260px', '--to': '860px' }} x="175" y="550" width="865" height="230" fill={`url(#${uid}roll)`} />
+          <rect x="175" y="550" width="865" height="820" fill={`url(#${uid}curve)`} />
+          <path d="M215 600Q600 566 990 596Q1000 690 994 760Q600 640 208 830Q202 700 215 600Z" fill="#fff" opacity=".13" />
         </g>
       </g>
     </svg>
   </>;
 }
 
+const crtGlass = [[499, 216, 207, 176, 12], [300, 512, 428, 334, 26], [243, 1026, 420, 308, 20]];
+
 function Crt({ data }) {
   const max = Math.max(...data.hourly);
   const dots = data.hourly.map((value, i) => [278 + i * 348 / 23, 1245 - value * 151 / max]);
+  const uid = useId();
   return <>
-    <Plate src={reference('crt-stack.svg')} className="ref-full" />
+    <Plate src={reference('crt-room.svg')} className="ref-full" />
+    <Plate src={reference('crt-sets.svg')} className="ref-full ref-tvs" />
     <svg viewBox="0 0 340 650" preserveAspectRatio="none" className="ref-full ref-crt" aria-hidden="true">
-      <text x="13" y="79" fontSize="17">When you were last most online</text>
+      <text x="13" y="79" fontSize="17">When you’re the most online</text>
+      <defs><linearGradient id={uid + 'roll'} x2="0" y2="1"><stop stopColor="#ffd9e8" stopOpacity="0" /><stop offset=".8" stopColor="#ffd9e8" stopOpacity=".22" /><stop offset="1" stopColor="#ffd9e8" stopOpacity="0" /></linearGradient></defs>
       <g transform="translate(-48 34) scale(.424)">
+        {crtGlass.map(([x, y, width, height, r], i) => <g key={y} clipPath={`url(#${uid + i})`}>
+          <clipPath id={uid + i}><rect {...{ x, y, width, height }} rx={r} /></clipPath>
+          <rect className="ref-roll" style={{ '--from': '-120px', '--to': height + 20 + 'px', '--late': -i * 1.7 + 's' }} x={x} y={y} width={width} height="100" fill={`url(#${uid}roll)`} />
+        </g>)}
         <text className="ref-crt-screen ref-pixel" x="603" y="341" fontSize="83" textAnchor="middle">{clock(data.hour)}</text>
-        <text className="ref-crt-screen" style={{ '--wait': '90ms' }} x="517" y="647" fontSize="47" textAnchor="middle">Your peak hour<tspan x="517" dy="55" fontSize="39">by recorded screen time</tspan></text>
+        <text className="ref-crt-screen" style={{ '--wait': '90ms' }} x="517" y="647" fontSize="47" textAnchor="middle">Your peak hour<tspan x="517" dy="55" fontSize="39">on a normal day</tspan></text>
         <polyline className="ref-crt-plot" points={dots.map((xy) => xy.join(',')).join(' ')} pathLength="1" fill="none" stroke="#ff96b7" strokeWidth="5" strokeLinejoin="round" />
       </g>
     </svg>
@@ -275,30 +304,47 @@ function QuickChecks({ data }) {
     <Plate src={wrapped('12-quick-checks/01-screen-bg-18122.webp')} className="ref-full" />
     <div className="ref-copy"><span>BRIEF PAUSE</span><h2>Little moments<br />add up.</h2><p>Brief phone checks per day,<br />on average.</p></div>
     <Plate src={reference('led-clouds.svg')} style={at(0, 34, 100, 61)} />
+    {[[58, 27, 46, 34, 0], [-14, 47, 38, 46, 11], [66, 88, 52, 40, 5]].map(([x, y, w, s, late]) => <Plate key={y} className="ref-drift" src={reference('led-front-cloud.svg')} style={{ ...at(x, y, w), '--s': s + 's', '--late': -late + 's' }} />)}
     <svg className="ref-led" viewBox="145 153 491 747" preserveAspectRatio="none" aria-hidden="true">
+      <svg x="355" y="884" width="100" height="90" viewBox="355 860 100 30" preserveAspectRatio="none"><image href={reference('led-signs.svg')} x="145" y="153" width="491" height="747" /></svg>
       <image href={reference('led-signs.svg')} x="145" y="153" width="491" height="747" preserveAspectRatio="none" />
-      <g fill="#ffbddb"><LedLine className="ref-led-on" value={String(data.count)} center={301} y={384} pixel={6} />
+      <g color="#ffbddb" fill="currentColor"><LedLine className="ref-led-on" value={String(data.count)} center={301} y={384} pixel={6} />
         <LedLine className="ref-led-on" value="PER DAY" center={301} y={440} pixel={2.65} /></g>
-      <g fill="#e4f49c"><LedLine className="ref-led-on" delay="160ms" value={data.count >= 25 ? 'THAT’S' : 'QUICK'} center={508} y={663} pixel={3} />
+      <g color="#e4f49c" fill="currentColor"><LedLine className="ref-led-on" delay="160ms" value={data.count >= 25 ? 'THAT’S' : 'QUICK'} center={508} y={663} pixel={3} />
         <LedLine className="ref-led-on" delay="160ms" value={data.count >= 25 ? 'A LOT' : 'CHECKS'} center={508} y={694} pixel={3} /></g>
     </svg>
-    <Plate src={reference('led-front-cloud.svg')} style={at(15, 79.6, 40.8, 9.3)} />
+    <Plate className="ref-drift" src={reference('led-front-cloud.svg')} style={{ ...at(15, 79.6, 40.8, 9.3), '--s': '26s', '--late': '-13s' }} />
   </>;
 }
 
-function Personality({ data }) {
-  const uid = useId();
+const cats = {
+  Checker: ['checker', [[.61, .365, .1, .07], [.55, .6, .15, .08]]],
+  'Night Owl': ['night-owl', [[.385, .377, .09, .07], [.24, .585, .1, .07]]],
+  Pacer: ['pacer', [[.51, .383, .1, .07], [.43, .644, .17, .15]]],
+};
+
+function Personality({ data, animate, onReady }) {
+  const canvas = useRef(null);
+  const [flat, setFlat] = useState(false);
+  const [name, bumps] = cats[data.type];
+  useEffect(() => {
+    let stop, alive = true;
+    mountCat(canvas.current, { src: `/assets/room/cat-${name}.webp`, ufoSrc: '/assets/room/ufo.webp', bumps, stage: true, animate })
+      .then((end) => { if (alive) stop = end; else end(); })
+      .catch((error) => { console.warn('Showing the flat cat instead.', error); if (alive) setFlat(true); })
+      .finally(() => { if (alive) onReady?.(); });
+    return () => { alive = false; stop?.(); };
+  }, [animate]);
   return <>
-    <svg className="ref-full" viewBox="0 0 736 1308" aria-hidden="true">
-      <defs><filter id={uid + 'beam'} colorInterpolationFilters="sRGB"><feColorMatrix type="matrix" values=".52 .53 -.05 0 0 .85 -.62 .77 0 0 .74 -.63 .89 0 0 0 0 0 1 0" /></filter></defs>
-      <image className="ref-ufo-sky" href={wrapped('15-personality/01-ufo-profile-beam-29137.webp')} x="143" y="71" width="620" height="1120" filter={`url(#${uid}beam)`} />
-    </svg>
-    <Plate className={'ref-cat ' + data.type.toLowerCase().replace(' ', '-')} src={wrapped('15-personality/cats/Red Beam/' + encodeURIComponent(data.type) + '.png')} />
+    <canvas ref={canvas} className="ref-full" />
+    {flat && <Plate className={'ref-cat ' + name} src={`/assets/room/cat-${name}.webp`} />}
     <div className="ref-type"><span>YOUR CHRONIC<br />TYPE</span><h2>The<br />{data.type}</h2><p>{data.line}</p></div>
   </>;
 }
 
-const scenes = { 1: ScreenTime, 3: Receipt, 4: Balloons, 5: Unlocks, 6: Globe, 7: Nokia, 11: Crt, 12: QuickChecks, 15: Personality };
+const scenes = { 1: ScreenTime, 3: Receipt, 4: Balloons, 5: Unlocks, 6: Globe, 7: Nokia, 11: Crt, 12: QuickChecks, 15: Personality, 16: Keepsake };
+// These slides letter their own footer.
+const ownFooter = [2, 8, 9];
 const modulePaths = { 2: '02', 8: '08', 9: '09', 10: '10', 14: '14' };
 let puzzleArt;
 
@@ -317,6 +363,12 @@ async function mountPuzzle(host, data) {
     if (data.count >= 10000) total.setAttribute('font-size', '48');
   }
   daily.textContent = number(data.daily);
+  // The captions were drawn too small to read on a phone.
+  for (const [value, y, size, words] of [[total, 684, 23, 'notifications'], [daily, 186, 23, 'every day']]) {
+    const caption = value.nextElementSibling;
+    caption.textContent = words;
+    for (const [key, v] of Object.entries({ y, 'font-size': size, 'font-family': 'DM Sans', 'font-weight': 700, stroke: 'none' })) caption.setAttribute(key, v);
+  }
   host.replaceChildren(art);
   return { destroy: () => art.remove() };
 }
@@ -338,12 +390,13 @@ function SourceArt({ card, animate, onReady }) {
         const module = await import(/* @vite-ignore */ source.href);
         if (!alive) return;
         mounted = module.mount(node, {
-          ...card.data, autoplay: animate, reducedMotion: !animate, controls: false, showReplay: false,
+          ...card.data, pillow: drawPillow, autoplay: animate, reducedMotion: !animate, controls: false, showReplay: false,
         });
       }
       if (!alive) { mounted.destroy(); return; }
       await mounted.ready;
-      if (alive) { setReady(true); onReady?.(); }
+      // Committed first, or a busy page can export the fallback.
+      if (alive) { flushSync(() => setReady(true)); onReady?.(); }
     }
     start().catch(() => { if (alive) { mounted?.destroy(); onReady?.(); } });
     return () => {
@@ -360,12 +413,14 @@ function SourceArt({ card, animate, onReady }) {
 }
 
 export function ReferenceArt({ card, animate = false, onReady }) {
-  const Scene = scenes[card.id];
-  const liveFooter = [10, 13, 14].includes(card.id);
-  useEffect(() => { if (Scene) onReady?.(); }, [Scene, onReady]);
+  const Scene = card.Scene || scenes[card.id];
+  const period = !ownFooter.includes(card.id) && (card.data.period || card.data.footer);
+  const waits = card.id === 15;
+  const note = noteFor(card);
+  useEffect(() => { if (Scene && !waits) onReady?.(); }, [Scene, waits, onReady]);
   return <article className={`ref-art ref-art-${card.id}${animate ? ' ref-playing' : ''}`} style={{ backgroundColor: card.color }} role="img" aria-label={card.alt}>
-    {Scene ? <Scene data={card.data} animate={animate} /> : <SourceArt card={card} animate={animate} onReady={onReady} />}
-    {Scene && <Trim card={card} />}
-    {liveFooter && <footer className="ref-card-period">{card.data.period || card.data.footer}</footer>}
+    {Scene ? <Scene data={card.data} animate={animate} onReady={onReady} /> : <SourceArt card={card} animate={animate} onReady={onReady} />}
+    {note && <Hand {...note} />}
+    {period && <footer className="ref-card-period">{period}</footer>}
   </article>;
 }

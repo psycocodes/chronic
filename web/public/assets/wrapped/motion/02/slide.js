@@ -16,9 +16,9 @@ function loadAssets(){
 function loadFonts(){
  if(!document.fonts||typeof FontFace==='undefined')return Promise.resolve();
  return fonts??=Promise.all([
-  ['Chronic Calendar Pixel','Pixelta.otf','400'],['Chronic Calendar Sans','Carlito_400Regular.ttf','400'],
-  ['Chronic Calendar Sans','Carlito_700Bold.ttf','700'],['Chronic Calendar Mono','DMMono_400Regular.ttf','400'],
- ].map(async ([family,url,weight])=>{try{const font=await new FontFace(family,'url("'+art(url).href+'")',{weight}).load();document.fonts.add(font);}catch {}}));
+  ['Chronic Calendar Pixel','Pixelta.otf','400'],['Chronic Calendar Sans','../../../../fonts/dm-sans-400.woff2','400','93%'],
+  ['Chronic Calendar Sans','../../../../fonts/dm-sans-700.woff2','700','90%'],['Chronic Calendar Mono','../../../../fonts/share-tech-mono.woff2','400','106%'],
+ ].map(async ([family,url,weight,sizeAdjust='100%'])=>{try{const font=await new FontFace(family,'url("'+art(url).href+'")',{weight,sizeAdjust}).load();document.fonts.add(font);}catch {}}));
 }
 function surface(width,height){const v=document.createElement('canvas');v.width=width;v.height=height;return v;}
 function photoPlane(q,u,v){
@@ -143,7 +143,6 @@ function text(ctx,value,x,y,size,font,color,align='left',base='top',bold=400){
 const SAN='Chronic Calendar Sans',PIX='Chronic Calendar Pixel',MON='Chronic Calendar Mono';
 function typography(c,d,season,idx,peak,year,isSample){
  const month=months[idx-1],color=d.chromeColor||season.chrome;
- text(c,d.label??'02 / PEAK MONTH',27,45,20,MON,color);text(c,d.badge??(isSample?'SAMPLE':'YOUR WRAP'),658,45,19,MON,color,'right');
  if(d.guides!==false){c.strokeStyle=color;c.lineWidth=1;c.beginPath();c.moveTo(26,95.5);c.lineTo(688,95.5);c.stroke();}
  text(c,d.eyebrow??'PEAK MONTH',43,139,20,MON,color);
  const headline=String(d.headline??month);let size=94;
@@ -189,7 +188,7 @@ function params(d){
 export function mount(host,data={}){
  let cfg={...data},version=0,removed=false,raf=0,curr=1,loaded=null,staticCache=new Map(),printCache=new Map(),playing=false,stage='loading';
  const shell=document.createElement('div'),canvas=surface(W,H),controls=document.createElement('div'),button=document.createElement('button'),snd=document.createElement('button');
- shell.className='chronic-peak-calendar';shell.style.cssText='width:100%;max-width:716px;margin:auto;color:#271824';
+ shell.className='chronic-peak-calendar';shell.style.cssText='width:100%;color:#271824';
  canvas.style.cssText='display:block;width:100%;height:auto;aspect-ratio:716/1268;background:#592947';canvas.role='img';
  controls.style.cssText='display:flex;gap:8px;padding:8px;justify-content:center;flex-wrap:wrap';
  button.type=snd.type='button';button.textContent='Replay';snd.textContent='Play with sound';

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { domToPng } from 'modern-screenshot';
+import { CardBack, saveFile } from './ui.jsx';
 import { ReferenceArt } from './reference-art.jsx';
 import { sound, useSound } from './sound.js';
 
@@ -70,19 +71,14 @@ async function saveScene(card, name) {
     await Promise.all([...host.querySelectorAll('img')].map((img) => img.decode().catch(() => {})));
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     const image = await domToPng(host.firstElementChild, { width: 1080, height: 1920, scale: 1 });
-    const file = new File([await (await fetch(image)).blob()], `${name}-${position(card.id)}.png`, { type: 'image/png' });
-    if (navigator.canShare?.({ files: [file] }) && /android|iphone|ipad/i.test(navigator.userAgent)) {
-      try { await navigator.share({ files: [file], title: 'Chronic Wrapped' }); return; }
-      catch (error) { if (error.name === 'AbortError') return; }
-    }
-    Object.assign(document.createElement('a'), { download: file.name, href: image }).click();
+    await saveFile(new File([await (await fetch(image)).blob()], `${name}-${position(card.id)}.png`, { type: 'image/png' }));
   } finally {
     root.unmount();
     host.remove();
   }
 }
 
-export function DeckPlayer({ cards, name, closing = false, onClose, exit, debug = false }) {
+export function DeckPlayer({ cards, name, closing = false, onClose, exit, flow = false, debug = false }) {
   const [visit, setVisit] = useState({ index: 0, run: true, key: 0, wipe: null });
   const [paused, setPaused] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -169,8 +165,10 @@ export function DeckPlayer({ cards, name, closing = false, onClose, exit, debug 
       <progress aria-label="Wrap progress" value={visit.index + 1} max={cards.length} />
       {onClose && <button type="button" className="ref-x" onClick={onClose} aria-label="Close wrap">×</button>}
     </div>
-    <div className={debug && card.note ? 'ref-stage-with-note' : undefined}>
-      <div className="ref-frame">
+    <div className={debug && card.note ? 'ref-stage-with-note' : flow ? 'ref-flow' : undefined}>
+      {flow && [-2, -1, 1, 2].map((step) => cards[visit.index + step] && <div key={cards[visit.index + step].id} className="ref-flow-side" style={{ '--step': step, '--far': Math.abs(step) }}
+        aria-hidden="true" onClick={() => gestureMove(visit.index + step)}>{visited.current.has(cards[visit.index + step].id) ? <ReferenceArt card={cards[visit.index + step]} /> : <CardBack n={visit.index + step} />}</div>)}
+      <div className="ref-frame" onClick={(event) => { const box = event.currentTarget.getBoundingClientRect(); gestureMove(visit.index + (event.clientX < box.left + box.width / 3 ? -1 : 1)); }}>
         <ReferenceArt key={card.id + '-' + visit.key + '-' + animate} card={card} animate={animate} />
         {visit.wipe && !reduce && !paused && !closing && <i aria-hidden="true" key={visit.key} className="ref-wipe" style={{ backgroundColor: visit.wipe.color, '--wipe-direction': `${visit.wipe.direction * 102}%` }} />}
       </div>
@@ -188,7 +186,7 @@ export function DeckPlayer({ cards, name, closing = false, onClose, exit, debug 
       <button type="button" onClick={pause} disabled={reduce}>{paused ? 'Resume motion' : 'Pause motion'}</button>
       <button type="button" onClick={() => { sound.set(!soundOn); if (!soundOn) sound.play('tap', 30); }} aria-pressed={soundOn}>{soundOn ? 'Mute' : 'Sound off'}</button>
       <button type="button" onClick={save} disabled={saving}>{saving ? 'Saving…' : 'Save card'}</button>
-      {visit.index < cards.length - 1 && <button type="button" onClick={() => gestureMove(cards.length - 1)}>Skip to my type</button>}
+      {visit.index < cards.length - 1 && <button type="button" onClick={() => gestureMove(cards.length - 1)}>Skip to the end</button>}
     </div>
     {error && <p role="alert">{error}</p>}
     {visit.index === cards.length - 1 && exit && <div className="ref-player-exit">{exit}</div>}

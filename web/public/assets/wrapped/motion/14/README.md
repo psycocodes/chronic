@@ -17,6 +17,6 @@ Defaults: sample title, 52 shares, the standard caption. Use numeric `shares` or
 
 Serve `demo.html` and this folder over HTTP (e.g. `python -m http.server`); browser modules generally do not work over `file://`. Preserve relative files and the `assets/` folder. No CDN calls. Multiple mounts may coexist. The mount uses a shadow root so it will not overwrite site styles; size the host as needed.
 
-Layers: `body.webp` is the approved sharpened brick and fixed machine, stripped of sheet and moving assembly. `paper.png` is the extracted blank paper with its source texture and shaded feed tail. `carriage.png` is the cropped foreground machine assembly with the opaque roller. `key-strip.webp` contains the actual photographic keycaps. Live SVG type is clipped from beneath the paper bail; both sheet and carriage step left on strikes and return right as the paper advances at line changes.
+Layers, back to front: `wall.webp` (brick tile, stacked with its mirror), `carriage.webp`, `paper.webp` (aged brown paper), live SVG type, `bail.webp` (the rod and rollers that hold the sheet) and `body.webp`. All machine parts are cut from the single photo `14-typewriter/01-image-2209b.webp`, so they line up. The carriage and bail step left on strikes and return right at line changes; a pressed key is a crop of the body.
 
 The original background and other art are supplied project assets. The bundled typewriter face is [Special Elite](https://github.com/google/fonts/tree/main/apache/specialelite), distributed under the adjacent Apache 2.0 license file.

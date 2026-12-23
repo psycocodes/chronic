@@ -1,5 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import QRCode from 'qrcode';
+import { AVATARS } from './lib/avatars.js';
+import { NOTES } from './lib/hand.js';
 
 // ---------- tiny router ----------
 const listeners = new Set();
@@ -21,12 +23,26 @@ const KEY = 'chronic.me';
 export const store = {
   me: () => JSON.parse(localStorage.getItem(KEY) || 'null'),
   setMe: (p) => localStorage.setItem(KEY, JSON.stringify(p)),
-  clearMe: () => localStorage.removeItem(KEY),
+  // Name and avatar chosen before the phone's numbers arrive.
+  draft: () => JSON.parse(localStorage.getItem('chronic.draft') || 'null'),
+  setDraft: (d) => localStorage.setItem('chronic.draft', JSON.stringify(d)),
   rooms: () => JSON.parse(localStorage.getItem('chronic.rooms') || '{}'),
   setRoom: (code, memberId, publicId) => localStorage.setItem('chronic.rooms', JSON.stringify({ ...store.rooms(), [code]: { memberId, publicId } })),
   pending: () => sessionStorage.getItem('chronic.pending') || localStorage.getItem('chronic.pending'),
   setPending: (c) => { if (c) { sessionStorage.setItem('chronic.pending', c); localStorage.setItem('chronic.pending', c); } else { sessionStorage.removeItem('chronic.pending'); localStorage.removeItem('chronic.pending'); } },
 };
+
+// ---------- saving ----------
+/** Opens the share sheet on a phone and downloads the file everywhere else. */
+export async function saveFile(file) {
+  if (navigator.canShare?.({ files: [file] }) && /android|iphone|ipad/i.test(navigator.userAgent)) {
+    try { await navigator.share({ files: [file], title: 'Chronic Wrapped' }); return; }
+    catch (error) { if (error.name === 'AbortError') return; }
+  }
+  const href = URL.createObjectURL(file);
+  Object.assign(document.createElement('a'), { download: file.name, href }).click();
+  setTimeout(() => URL.revokeObjectURL(href), 10000);
+}
 
 // ---------- links ----------
 export const SHORTCUT_NAME = 'Chronic Wrap';
@@ -41,7 +57,7 @@ export const iosRun = (room) => `shortcuts://run-shortcut?name=${encodeURICompon
 export const platform = () => (/android/i.test(navigator.userAgent) ? 'android' : /iphone|ipad|ipod/i.test(navigator.userAgent) ? 'ios' : 'desktop');
 
 // ---------- QR ----------
-export function QR({ text, label, dark = '#0d0a14' }) {
+export function QR({ text, label, dark = '#251b4b' }) {
   const [svg, setSvg] = useState('');
   useEffect(() => { QRCode.toString(text, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark, light: '#0000' } }).then(setSvg); }, [text, dark]);
   return (
@@ -52,17 +68,18 @@ export function QR({ text, label, dark = '#0d0a14' }) {
   );
 }
 
-export function Nav() {
-  const me = store.me();
-  return (
-    <nav className="nav">
-      <Link to="/" className="logo"><b>chronic</b><span className="hide-sm">ally online</span></Link>
-      <div className="navlinks">
-        {me && <Link to="/wrap" className="chip">my wrap ▶</Link>}
-        <Link to="/downloads" className="chip">get the app</Link>
-      </div>
-    </nav>
-  );
+// ---------- avatars ----------
+const discs = ['#f8ed9e', '#c7d3ff', '#efc0ec', '#ffcf9f', '#bfe6d0', '#ffb3b8', '#bfe9f5', '#dfe99a'];
+export function Avatar({ name, size }) {
+  return <span className="avatar" style={{ '--avatar': discs[AVATARS.indexOf(name)], ...(size ? { '--size': `${size}px` } : {}) }}>
+    <img src={`/assets/room/avatar-${name}.webp`} alt="" draggable="false" />
+  </span>;
 }
 
-export const EMOJIS = ['🫠', '💀', '🤡', '😈', '🧃', '🐸', '👽', '🦋', '🍓', '🔥', '🧠', '🛸', '🐈', '🪩', '🥀', '🫧'];
+export const Hand = ({ id, className = '', style }) => <span className={`hand ${className}`} style={style} aria-hidden="true">{NOTES[id]}</span>;
+
+// The face-down side of a card, so nothing is given away early.
+const backs = ['#ff9fd0', '#d9ff58', '#9db0ff', '#ffb873', '#a5e8d4', '#d3bcff'];
+export const CardBack = ({ n = 0, children, className = '', style }) => <span className={`card-back ${className}`} style={{ '--c': backs[n % backs.length], ...style }}>
+  <span>{children && <b>{children}</b>}<img src={`/assets/room/avatar-${n % 2 ? 'red-fish' : 'goldfish'}.webp`} alt="" /><small>Chronic✳</small></span>
+</span>;

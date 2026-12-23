@@ -1,3 +1,4 @@
+import { AVATARS } from './avatars.js';
 import { CATS } from './categories.js';
 
 // Server-side trust boundary: rebuild a room member from whitelisted, bounded fields only.
@@ -19,7 +20,7 @@ export function sanitizeMember(m) {
   for (const k of Object.keys(CATS)) { const v = num(m.cats?.[k], 0, DAY); if (v) cats[k] = v; }
   const out = {
     name,
-    emoji: str(m.emoji, 8) || '🫠',
+    ...(AVATARS.includes(m.avatar) ? { avatar: m.avatar } : {}),
     src: ['android', 'ios', 'manual', 'demo'].includes(m.src) ? m.src : 'manual',
     days: num(m.days, 1, 400) ?? 1,
     dailySecs: num(m.dailySecs, 0, DAY) ?? 0,

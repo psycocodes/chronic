@@ -15,14 +15,19 @@ const months = new Intl.DateTimeFormat('en-US', { month: 'long', timeZone: 'UTC'
 export const dateLabel = (iso) => dates.format(new Date(iso));
 const windowLabel = ({ from, to, days }, approximate = false) => {
   if (isoDate(from)) return `${approximate ? 'Approx. · ' : ''}${dateLabel(from)}${isoDate(to) ? ` – ${dateLabel(to)}` : ''}`;
-  return `${approximate ? 'Approx. · ' : ''}${days}-day window`;
+  return `${approximate ? 'About the last' : 'Last'} ${days} days`;
 };
 
 const labels = { messaging: 'Chat', social: 'Doomscroll', shortvid: 'Short video', video: 'Video', productivity: 'Productivity' };
+const headlines = {
+  messaging: 'Pure yapping', social: 'Doomscrolling', shortvid: 'One more reel', video: 'Still watching', music: 'On repeat',
+  games: 'One more round', browser: '47 open tabs', gallery: 'Photo dump', ai: 'Asked the bot', productivity: 'All business',
+  shopping: 'Add to cart', dating: 'Swipe era', finance: 'Money moves', maps: 'Going places', reading: 'Well read', tools: 'Tinkering',
+};
 const palette = [
   '#87977b', '#602238', '#702126', '#216985', '#291e14',
   '#1b1d14', '#60ad9e', '#f1f0e6', '#243e31', '#302536',
-  '#362242', '#778d99', '#431c29', '#a3ae0c', '#191517',
+  '#362242', '#778d99', '#431c29', '#a3ae0c', '#191517', '#f7e2ab',
 ];
 
 export function categorySplit(cats) {
@@ -33,7 +38,7 @@ export function categorySplit(cats) {
   const other = total - named.reduce((sum, [, value]) => sum + value, 0);
   return [...named, ...(other > 0 ? [['other', other]] : [])]
     .sort((a, b) => b[1] - a[1])
-    .map(([key, value]) => ({ label: labels[key] || CATS[key].label, percent: Math.round(100 * value / total) }));
+    .map(([key, value]) => ({ key, label: labels[key] || CATS[key].label, percent: Math.round(100 * value / total) }));
 }
 
 // Prefer multi-month buckets when present (no fake peak-day star). Otherwise show the exact Peak date.
@@ -46,7 +51,7 @@ function peakSlide(p, recorded, recent) {
       day: null,
       label: 'Peak month',
       headline: months.format(new Date(bestMonth.from)),
-      subtitle: 'Highest daily average in your available monthly buckets.',
+      subtitle: 'The month your screen saw you most.',
       footer: recorded,
       approximate: true,
       note: `Ranked by daily average across ${available.length} rolling monthly buckets (${recorded}). No per-day history exists inside those buckets.`,
@@ -59,7 +64,7 @@ function peakSlide(p, recorded, recent) {
       day: +date.slice(8, 10),
       label: 'Peak date',
       headline: dateLabel(date),
-      subtitle: 'Your highest recorded day in this window.',
+      subtitle: 'The day your screen saw you most.',
       footer: `${dateLabel(date)} · peak day`,
       approximate: false,
       note: `Exact peak day from the ${recent} window. Multi-month buckets aren't available on this profile.`,
@@ -86,8 +91,8 @@ export function referenceDeck(p) {
   const gridYear = +(year?.to || p.to || p.peakDate || '').slice(0, 4) || new Date().getFullYear();
   const dayCount = Math.round(total / DAY);
   add(
-    1, 'Screen time', `${number(total / 3600)} recorded hours, about ${dayCount} full days`,
-    { total, gridYear, dayCount, period: recorded, approximate: !!year },
+    1, 'Screen time', `${number(total / 3600)} hours of screen time, about ${dayCount} full days`,
+    { total, gridYear, dayCount, daily: p.dailySecs, period: recorded, approximate: !!year },
     year
       ? `Rolling yearly UsageStats buckets (${recorded}). Excludes uninstalled apps; approximate total.`
       : `Exact total from ${recent}.`,
@@ -97,7 +102,7 @@ export function referenceDeck(p) {
   if (peak) {
     add(2, peak.label, `${peak.headline}, ${peak.label.toLowerCase()}${peak.day ? ` · day ${peak.day}` : ''}`, {
       month: +peak.iso.slice(5, 7), year: +peak.iso.slice(0, 4), peakDay: peak.day, headline: peak.headline,
-      subtitle: peak.subtitle, footer: peak.footer, sample: false, badge: '', guides: false,
+      subtitle: peak.subtitle, footer: peak.footer, sample: false, guides: false, eyebrow: peak.label.toUpperCase(),
     }, peak.note);
   }
 
@@ -116,10 +121,10 @@ export function referenceDeck(p) {
   const useYearCats = Boolean(year?.cats && Object.keys(year.cats).length);
   const categories = categorySplit(useYearCats ? year.cats : p.cats);
   if (categories.length) {
-    const catPeriod = useYearCats ? `${recorded} · top ${year.top.length} apps` : recent;
+    const catPeriod = useYearCats ? recorded : recent;
     add(
       4, 'Top category', categories.map(({ label, percent }) => `${label} ${percent}%`).join(', '),
-      { categories, period: catPeriod },
+      { categories, headline: headlines[categories[0].key] || 'A bit of it all', period: catPeriod },
       useYearCats
         ? `Category split from yearly top ${year.top.length} apps (${recorded}). Approximate because OS buckets exclude uninstalled apps.`
         : `Category split from the ${recent} app list.`,
@@ -130,7 +135,7 @@ export function referenceDeck(p) {
   const unlockTotal = yearUnlocks ? year.unlocksTotal : p.unlocksTotal;
   const unlockDaily = yearUnlocks ? year.unlocksPerDay : (p.unlocks ?? year?.unlocksPerDay);
   if (unlockDaily != null) {
-    const period = yearUnlocks || p.unlocks == null ? `Approx. · ${year.unlockDays || year.days}-day unlock window` : recent;
+    const period = yearUnlocks || p.unlocks == null ? `About the last ${year.unlockDays || year.days} days` : recent;
     add(
       5, 'Unlocks', `${number(unlockDaily)} unlocks per day${unlockTotal != null ? `, ${number(unlockTotal)} total` : ''}`,
       { total: unlockTotal, daily: unlockDaily, period },
@@ -149,25 +154,26 @@ export function referenceDeck(p) {
     add(7, 'Mobile share', `${number(mobile)}% mobile data and ${number(100 - mobile)}% Wi-Fi`, { mobile, period: networkPeriod }, netNote);
   }
   if (p.topDataApp) add(8, 'Most data', `${p.topDataApp.name} used ${traffic(p.topDataApp.mb)} of mobile data`, {
-    app: p.topDataApp.name, usage: traffic(p.topDataApp.mb), label: '', footer: networkPeriod, guides: false,
+    app: p.topDataApp.name, usage: traffic(p.topDataApp.mb), footer: networkPeriod,
+    pile: [...(year?.top ?? []), ...p.apps].map((app) => app.name).filter((name, i, all) => all.indexOf(name) === i).slice(0, 12),
   }, hasNetworkRange ? `Top mobile-data UID from NetworkStats (${networkPeriod}).` : netNote);
   if (p.downloadMB != null && p.uploadMB != null) add(9, 'Down / up', `Downloaded ${traffic(p.downloadMB)} and uploaded ${traffic(p.uploadMB)}`, {
     downloadMB: p.downloadMB, uploadMB: p.uploadMB, windowLabel: networkPeriod, guides: false,
   }, hasNetworkRange ? `Device RX vs. TX bytes from NetworkStats (${networkPeriod}).` : netNote);
-  if (p.oldestApp) add(10, 'Oldest app', `Earliest recorded install: ${p.oldestApp.name}, ${dateLabel(p.oldestApp.date)}`, {
-    app: p.oldestApp.name, year: p.oldestApp.date.slice(0, 4), footer: dateLabel(p.oldestApp.date), guides: false,
+  if (p.oldestApp) add(10, 'Oldest app', `Your oldest app: ${p.oldestApp.name}, since ${dateLabel(p.oldestApp.date)}`, {
+    app: p.oldestApp.name, year: p.oldestApp.date.slice(0, 4), footer: dateLabel(p.oldestApp.date),
   }, 'Oldest surviving launchable user app install date (PackageManager firstInstallTime).');
   if (p.hourly?.some((seconds) => seconds > 0)) {
     const hour = peakHour(p);
-    add(11, 'Peak hour', `${clock(hour)}, the busiest hour by recorded screen time`, { hour, hourly: p.hourly, period: recent },
+    add(11, 'Peak hour', `${clock(hour)}, your busiest hour`, { hour, hourly: p.hourly, period: recent },
       `Exact ${recent} raw UsageEvents only. Android doesn't retain hourly history for the full year.`);
   }
   if (p.checks != null) add(12, 'Quick checks', `${number(p.checks)} brief phone checks per day`, { count: p.checks, period: recent },
     `Estimated from ${recent}.`);
   if (p.notifs != null) add(13, 'Notifications', `${number(p.notifs)} notifications per day${p.notifsTotal != null ? `, ${number(p.notifsTotal)} total` : ''}`, { count: p.notifsTotal, daily: p.notifs, period: recent },
     `Type-12 NOTIFICATION_INTERRUPTION events from ${recent} only. Android doesn't retain notifications for the year.`);
-  if (p.sharesTotal != null) add(14, 'Shares', `${number(p.sharesTotal)} shares in the observed window`, {
-    shares: p.sharesTotal, footer: recent, label: '', guides: false,
+  if (p.sharesTotal != null) add(14, 'Shares', `${number(p.sharesTotal)} things shared`, {
+    shares: p.sharesTotal, caption: 'Links, photos and posts you just had to pass along.', footer: recent,
   }, `CHOOSER_ACTION events from ${recent} only. Android doesn't retain share-sheet history for the year.`);
 
   const [type, line] = nightShare(p) > NIGHT_OWL
@@ -177,5 +183,27 @@ export function referenceDeck(p) {
       : ['Pacer', 'A little screen time, a little breathing room.'];
   add(15, 'Your type', `The ${type}. ${line}`, { type, line },
     `Derived from ${recent} hourly night share and unlock frequency.`);
+
+  const stat = (id) => cards.find((card) => card.id === id)?.data;
+  const apps = stat(3)?.rows.filter((row) => !row.masked) ?? [];
+  const pillow = ({ name, time }) => ({ app: name, value: time, label: name });
+  const items = [
+    apps[0] && pillow(apps[0]),
+    stat(4) && { art: 'balloon', value: stat(4).categories[0].percent + '%', label: stat(4).categories[0].label },
+    stat(5) && { art: 'keyhole', value: number(stat(5).total ?? stat(5).daily), label: stat(5).total == null ? 'unlocks a day' : 'unlocks' },
+    stat(11) && { art: 'crt', value: clock(stat(11).hour), label: 'peak hour' },
+    stat(6) && { art: 'nokia', value: stat(6).usage, label: 'mobile data' },
+    stat(13) && { art: 'puzzle', value: number(stat(13).daily), label: 'pings a day' },
+    stat(14) && { art: 'typewriter', value: number(stat(14).shares), label: 'things shared' },
+    stat(10) && { art: 'envelope', value: 'Since ' + stat(10).year, label: stat(10).app },
+    stat(12) && { art: 'sign', value: number(stat(12).count), label: 'quick checks a day' },
+  ].filter(Boolean);
+  // A phone that shares fewer stats still gets a full fridge.
+  items.push(...apps.slice(1, 1 + Math.max(0, 10 - items.length)).map(pillow));
+  add(16, 'Keepsake', `Your fridge of stats. ${items.map((item) => `${item.label}: ${item.value}`).join(', ')}`, {
+    items, type, title: year ? 'YOUR YEAR IN A FRIDGE' : `YOUR LAST ${p.days} DAYS`,
+    amount: total >= 2 * DAY ? `${dayCount} days` : `${number(Math.round(total / 3600))} hours`,
+    line: year ? 'online this year' : `online in ${p.days} days`, period: recorded,
+  }, `Collects the figures from the earlier slides.`);
   return cards;
 }

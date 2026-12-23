@@ -1,146 +1,189 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Link, QR, go, usePath, store, APK, androidConnect, iosRun, platform, SHORTCUT_ICLOUD, SHORTCUT_NAME, EMOJIS } from './ui.jsx';
-import { rawFromHash, normalize, redact, fmt } from './lib/payload.js';
-import { CATS, SENSITIVE } from './lib/categories.js';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { Link, QR, go, usePath, store, Avatar, Hand, APK, androidConnect, iosRun, platform, SHORTCUT_ICLOUD, SHORTCUT_NAME } from './ui.jsx';
+import { rawFromHash, normalize, redact, fmt, textToB64url, b64ToText } from './lib/payload.js';
+import { SENSITIVE, CATS } from './lib/categories.js';
+import { AVATARS, AVATAR_NAMES, avatarOf, randomAvatar } from './lib/avatars.js';
 import { ROOM_RE, sanitizeMember } from './lib/sanitize.js';
 import { referenceDeck } from './lib/reference-deck.js';
-import { Debug, ReferenceHome, ReferenceNav } from './reference-home.jsx';
+import { ReferenceHome, ReferenceNav } from './reference-home.jsx';
 import { ReferenceStory } from './reference-player.jsx';
-import { Manual } from './reference-import.jsx';
 import Room from './Room.jsx';
-import { Chron, chronOf } from './mascot.jsx';
+import { Scenery } from './scenery.jsx';
 import { Stepper, AndroidScreens, IosScreens, Action } from './onboard.jsx';
+
+const Studio = lazy(() => import('./keepsake.jsx'));
+const Debug = import.meta.env.DEV ? lazy(() => import('./debug.jsx')) : null;
 
 export default function App() {
   const path = usePath();
   const room = path.match(/^\/r\/([A-Za-z2-9]{6})$/)?.[1]?.toUpperCase();
   if (room) return <Room key={room} code={room} />;
-  if (path === '/' || path === '/connect/manual') return <ReferenceHome>
-    {path === '/connect/manual' && <Manual onImport={finishImport} />}
-  </ReferenceHome>;
-  const pages = { '/connect/android': ConnectAndroid, '/connect/ios': ConnectIos, '/import': Import, '/me': Me, '/wrap': Wrap, '/downloads': Downloads, '/demo': Debug, '/debug': Debug };
+  if (path === '/debug' && Debug) return <Suspense><Debug /></Suspense>;
+  const pages = { '/': ReferenceHome, '/start': Start, '/connect/android': ConnectAndroid, '/connect/ios': ConnectIos, '/import': Import, '/me': Me, '/wrap': Wrap, '/keepsake': Keepsake, '/downloads': ConnectAndroid, '/demo': DemoRoom };
   const Page = pages[path] || NotFound;
   return <Page />;
 }
 
-function Shell({ children }) {
-  return <div className="ref-site ref-setup-page">
-    <ReferenceNav><a href="/#setup">Setup</a><Link to="/debug">Design preview</Link></ReferenceNav>
-    <main className="page ref-setup-content">{children}</main>
+function DemoRoom() {
+  useEffect(() => go('/r/DEMO22', true), []);
+  return null;
+}
+
+const STEPS = ['You', 'Your phone', 'Your wrap', 'Your friends'];
+
+function Shell({ step, children }) {
+  return <div className="ref-site site-page">
+    <Scenery />
+    <ReferenceNav />
+    <main className="site-main">
+      {step != null && <ol className="site-steps" aria-label="Progress">{STEPS.map((label, i) =>
+        <li key={label} className={i < step ? 'done' : i === step ? 'on' : ''} aria-current={i === step ? 'step' : undefined}><b>{i < step ? '✓' : i + 1}</b>{label}</li>)}</ol>}
+      {children}
+    </main>
   </div>;
 }
 
-function ConnectAndroid() {
-  const q = new URLSearchParams(location.search);
-  const room = q.get('room') || store.pending();
-  const missing = q.get('missing');
-  const onAndroid = platform() === 'android';
-  const openApp = onAndroid && <a className="btn pink" href={androidConnect(room)}>open chronic →</a>;
-  const steps = [
-    { title: 'get the chronic app', short: 'get app', next: onAndroid ? 'installed' : 'scanned & installed',
-      body: <>
-        <p>{onAndroid ? 'download it (≈1 MB, no internet permission).' : 'scan the QR with your android phone to download it (≈1 MB, no internet permission).'}</p>
-        <p>android will warn about installing from your browser — that's normal. tap <b>settings</b> → turn on <b>allow from this source</b> → go back → <b>install</b>.</p>
-        {!onAndroid && <div style={{ marginTop: 14 }}><QR text={`${location.origin}${APK.app}`} label="scan to download chronic.apk" /></div>}
-      </>,
-      action: onAndroid && <a className="btn lime" href={APK.app} download>download chronic.apk</a>,
-      phones: <><AndroidScreens.download /><AndroidScreens.allowSource /></> },
-    { title: 'open chronic, tap "open usage access →"', short: 'usage access',
-      body: <p>open the app. it jumps you to the right settings page — find <b>Chronic</b> in the list if it isn't already open.</p>,
-      action: openApp, phones: AndroidScreens.chronic('usage') },
-    { title: 'flip "Permit usage access" on', short: 'flip switch',
-      body: <>
-        <p>turn on <b>Permit usage access</b> / <b>Allow usage tracking</b>. android will warn you — that's how every screen-time app works.</p>
-        <p className="warn" style={{ marginTop: 12 }}><b>switch greyed out / "restricted setting"? 🔒</b> android 13+ blocks this for apps installed from a browser. in chronic tap <b>open app info →</b> → <b>⋮</b> (top-right) → <b>Allow restricted settings</b> → confirm with your PIN. then flip the switch again.</p>
-      </>,
-      phones: <><AndroidScreens.usage /><AndroidScreens.restricted /></> },
-    { title: 'press back, tap "see my wrap →"', short: 'see wrap',
-      body: <>
-        <p>back in chronic the screen updates by itself. tap <b>see my wrap →</b> — it opens this site with your stats tucked inside the link (the app never uploads anything).</p>
-        <p className="note" style={{ marginTop: 10 }}>why a whole year? android keeps ≈ rolling yearly buckets per app (approximate, uninstalled apps missing), but the exact per-day detail only goes back ~7–10 days. you get both.</p>
-      </>,
-      action: openApp, phones: AndroidScreens.chronic('wrap') },
-  ];
-  return (
-    <Shell>
-      <div className="connect-head">
-        <div>
-          <span className="sticker lime">android · 4 steps · ~2 min</span>
-          <h2 className="page-h">connect your<br /><span style={{ color: 'var(--lime)' }}>android.</span></h2>
+export function Window({ title, className = '', children }) {
+  return <section className={`win ${className}`}><header aria-hidden="true"><span>{title}</span><i /><i /><i /></header><div className="win-body">{children}</div></section>;
+}
+
+export function AvatarPicker({ value, onChange }) {
+  return <fieldset className="avatar-picker"><legend>Pick your face</legend>
+    <div>{AVATARS.map((name) => <button key={name} type="button" aria-pressed={value === name} aria-label={AVATAR_NAMES[name]} title={AVATAR_NAMES[name]} onClick={() => onChange(name)}><Avatar name={name} /></button>)}</div>
+  </fieldset>;
+}
+
+function Start() {
+  const room = new URLSearchParams(location.search).get('room');
+  const saved = store.draft() || store.me();
+  const [name, setName] = useState(saved?.name && saved.name !== 'you' ? saved.name : '');
+  const [avatar, setAvatar] = useState(() => (saved ? avatarOf(saved) : randomAvatar()));
+  const device = platform();
+  const next = (event) => {
+    event.preventDefault();
+    const phone = event.nativeEvent.submitter.value;
+    store.setDraft({ name: name.trim(), avatar });
+    if (ROOM_RE.test(room || '')) store.setPending(room);
+    go(`/connect/${phone}`);
+  };
+  const phones = [['android', 'Android', 'android-phone.png'], ['ios', 'iPhone', 'iphone.webp']];
+  if (device === 'ios') phones.reverse();
+  return <Shell step={0}>
+    <h1>Who’s been<br /><em>online</em>?<Hand id="start" className="beside" /></h1>
+    <Window title="hello.exe" className="start-window">
+      <form className="start-form" onSubmit={next}>
+        <div className="start-face"><Avatar key={avatar} name={avatar} size={148} /><button type="button" className="link" onClick={() => setAvatar(randomAvatar(avatar))}>Shuffle</button></div>
+        <div className="start-fields">
+          <label className="field">Your name<input required maxLength={24} autoComplete="given-name" autoFocus={device === 'desktop'} value={name} onChange={(e) => setName(e.target.value)} pattern=".*\S.*" title="Type a name" placeholder="What your friends call you" /></label>
+          <AvatarPicker value={avatar} onChange={setAvatar} />
+          <p className="field">Which phone do you have?</p>
+          <div className="start-phones">{phones.map(([value, label, art]) => <button key={value} className="phone-choice" value={value}><img src={`/assets/reference/${art}`} alt="" /><b>{label}</b></button>)}</div>
         </div>
-        <Chron cat="plain" level={2} pose="cheer" dark size={110} label="Chron, the mascot, cheering you on" />
-      </div>
-      {missing && <p className="warn" style={{ marginTop: 18 }}>looks like the chronic app isn't installed yet. do step 1, then come back and tap "open chronic".</p>}
-      {onAndroid && !missing && <p className="note" style={{ marginTop: 10 }}>already installed? <a href={androidConnect(room)}>open chronic →</a></p>}
-      {room && <p className="note" style={{ marginTop: 10 }}>you'll land in room <b>{room}</b> afterwards ✓</p>}
-      <Stepper steps={steps} label="Connect Android in 4 steps" />
-      <div className="panel section">
-        <b>no android?</b>
-        <p className="sub" style={{ fontSize: 15 }}><Link to="/connect/ios">iphone shortcut</Link> · <Link to="/connect/manual">type it in by hand</Link> · <Link to="/demo">see a demo</Link></p>
-      </div>
-    </Shell>
-  );
+      </form>
+    </Window>
+  </Shell>;
+}
+
+// The name typed on a laptop rides along in the QR code's #fragment, which is never sent to a server.
+const handoff = (draft) => (draft ? `#me=${textToB64url(JSON.stringify([draft.name, draft.avatar]))}` : '');
+function useHandoff() {
+  useState(() => {
+    const code = location.hash.match(/^#me=([\w-]+)$/)?.[1];
+    if (!code) return;
+    try {
+      const [name, avatar] = JSON.parse(b64ToText(code));
+      store.setDraft({ name: String(name).slice(0, 24), avatar: avatarOf({ avatar, name }) });
+    } catch { /* a mangled code just means typing the name again */ }
+    history.replaceState(null, '', location.pathname + location.search);
+  });
+}
+
+function usePending() {
+  const [room] = useState(() => {
+    const code = new URLSearchParams(location.search).get('room')?.toUpperCase();
+    if (ROOM_RE.test(code || '')) store.setPending(code);
+    return store.pending();
+  });
+  return room;
+}
+
+function ConnectHead({ phone, other, room }) {
+  const draft = store.draft();
+  return <div className="connect-head">
+    <h1>{draft?.name ? <>{draft.name}, connect<br />your <em>{phone}</em>.</> : <>Connect your<br /><em>{phone}</em>.</>}</h1>
+    <p>{room && <>You’ll land in room <b>{room}</b> when you’re done. </>}Not on {phone}? <Link to={other}>Switch to {phone === 'iPhone' ? 'Android' : 'iPhone'}</Link></p>
+  </div>;
+}
+
+function OnPhone({ path, room, phone }) {
+  return <div className="on-phone"><QR text={`${location.origin}${path}${room ? `?room=${room}` : ''}${handoff(store.draft())}`} label={`Scan with your ${phone}`} />
+    <p>Your numbers live on your phone, so the rest happens there. Scan this and carry on.</p></div>;
+}
+
+function ConnectAndroid() {
+  useHandoff();
+  const room = usePending();
+  const missing = new URLSearchParams(location.search).has('missing');
+  const here = platform() === 'android';
+  const openApp = here && <a className="btn" href={androidConnect(room)}>Open Chronic</a>;
+  const steps = [
+    { title: 'Get the Chronic app', short: 'Install', next: 'It’s installed',
+      body: <>{!here && <OnPhone path="/connect/android" room={room} phone="Android phone" />}
+        <p>Android asks before it installs an app from your browser. Tap <b>Settings</b>, turn on <b>Allow from this source</b>, go back, and tap <b>Install</b>.</p></>,
+      action: here && <a className="btn" href={APK.app} download>Download the app</a>,
+      phones: <><AndroidScreens.Download /><AndroidScreens.AllowSource /></> },
+    { title: 'Let it read your screen time', short: 'Allow', next: 'It’s on',
+      body: <><p>Open Chronic and tap <b>Open Usage Access</b>. Find <b>Chronic</b> in the list and turn on <b>Permit usage access</b>.</p>
+        <details><summary>Is the switch greyed out?</summary><p>Try the switch once and tap <b>OK</b> on the warning. Then go back to Chronic, tap <b>Open App info</b>, tap <b>⋮</b> at the top right, and choose <b>Allow restricted settings</b>. The switch will work now.</p></details></>,
+      action: openApp, phones: <><AndroidScreens.Usage /><AndroidScreens.Restricted /></> },
+    { title: 'Print the receipt, open your wrap', short: 'Print',
+      body: <p>Go back to Chronic. Your receipt prints by itself. Tap <b>Open my wrap</b> and it brings your numbers here.</p>,
+      action: openApp, phones: <AndroidScreens.Ready /> },
+  ];
+  return <Shell step={1}>
+    <ConnectHead phone="Android" other="/connect/ios" room={room} />
+    {missing && <p className="notice">Chronic isn’t on this phone yet. Install it first, then tap Open Chronic.</p>}
+    <Stepper steps={steps} label="Connect Android" />
+  </Shell>;
 }
 
 function ConnectIos() {
-  const room = new URLSearchParams(location.search).get('room') || store.pending();
+  useHandoff();
+  const room = usePending();
   const site = location.origin;
-  const onIos = platform() === 'ios';
-  const recipe = (
-    <ol className="sc-list" id="recipe">
-      <Action icon="⚙︎" color="#8e8e93" title={<>new shortcut → name it <code>{SHORTCUT_NAME}</code></>}>open <b>Shortcuts</b> → <b>+</b>. tap ⓘ → <b>Receive: Text</b>, <b>If there's no input: Continue</b> (this carries your room code).</Action>
-      <Action icon="⏳" color="#5e5ce6" title="Get App & Website Data">Screen Time · range <b>Last 7 Days</b> · type <b>Apps</b>. allow access when asked.</Action>
-      <Action icon="🔁" color="#8e8e93" title="Repeat with Each">item in <b>Screen Time data</b></Action>
-      <Action icon="📝" color="#ff9f0a" title="Text (inside the repeat)"><code>[Repeat Item › App]::[Repeat Item › Duration]</code><br />pick the app name and the duration in seconds from the variable menu.</Action>
-      <Action icon="🧩" color="#ff9f0a" title="Combine Text">Repeat Results · separator <b>New Lines</b></Action>
-      <Action icon="🔗" color="#0a84ff" title="URL Encode">the Combined Text</Action>
-      <Action icon="📝" color="#ff9f0a" title="Text"><code>{site}/import#days=7&room=[Shortcut Input]&ios=[URL Encoded Text]</code></Action>
-      <Action icon="🧭" color="#0a84ff" title="Open URLs">done — run it. 🎉</Action>
-    </ol>
-  );
+  const here = platform() === 'ios';
+  const recipe = <ol className="sc-list">
+    <Action icon="＋" title={<>New shortcut, named <code>{SHORTCUT_NAME}</code></>}>Tap ⓘ. Under Receive choose <b>Text</b>, and set “If there’s no input” to <b>Continue</b>.</Action>
+    <Action icon="⏳" title="Get App & Website Data">Range <b>Last 7 Days</b>, type <b>Apps</b>.</Action>
+    <Action icon="↻" title="Repeat with Each">Item in <b>Screen Time data</b>.</Action>
+    <Action icon="T" title="Text, inside the repeat"><code>[Repeat Item › App]::[Repeat Item › Duration]</code></Action>
+    <Action icon="≡" title="Combine Text">Repeat Results, separated by <b>New Lines</b>.</Action>
+    <Action icon="%" title="URL Encode">The combined text.</Action>
+    <Action icon="T" title="Text"><code>{site}/import#days=7&room=[Shortcut Input]&ios=[URL Encoded Text]</code></Action>
+    <Action icon="↗" title="Open URLs">The text above.</Action>
+  </ol>;
   const steps = [
-    { title: SHORTCUT_ICLOUD ? 'add the shortcut' : 'build the shortcut (once, ~2 min)', short: 'shortcut',
-      body: SHORTCUT_ICLOUD ? <p>one tap adds <b>{SHORTCUT_NAME}</b> to your Shortcuts app. apple doesn't let websites or apps export screen time — but a Shortcut can.</p>
-        : <><p>apple doesn't let websites or apps export screen time — but a Shortcut can. build these 8 actions in the Shortcuts app:</p>{recipe}</>,
-      action: SHORTCUT_ICLOUD ? <a className="btn pink" href={SHORTCUT_ICLOUD}>add the shortcut</a> : null,
-      next: SHORTCUT_ICLOUD ? 'added' : 'built it',
-      phones: IosScreens.library(SHORTCUT_NAME) },
-    { title: 'run it, tap Allow', short: 'run it',
-      body: <><p>it reads your last 7 days and opens this site with the numbers in the link (never sent to a server). the first time, iOS asks for Screen Time access — tap <b>Allow</b>.</p>
-        {!onIos && <div style={{ marginTop: 14 }}><QR text={`${site}/connect/ios${room ? `?room=${room}` : ''}`} label="open this page on your iphone" /></div>}</>,
-      action: <a className="btn pink" href={iosRun(room)}>run it →</a>,
-      phones: IosScreens.allow(SHORTCUT_NAME) },
-    { title: 'your wrap opens', short: 'wrap',
-      body: <><p>safari opens with your stats. pick a name + face, choose what friends can see, hit play.</p>
-        <p className="note" style={{ marginTop: 10 }}>durations can be seconds or "1h 12m" — we parse both. older iOS? use <Link to="/connect/manual">type it in</Link>.</p></>,
-      action: onIos && <a className="btn lime" href={iosRun(room)}>run it again →</a>,
-      phones: IosScreens.wrap() },
+    { title: SHORTCUT_ICLOUD ? 'Add the shortcut' : 'Make the shortcut', short: 'Shortcut', next: SHORTCUT_ICLOUD ? 'It’s added' : 'It’s made',
+      body: <>{!here && <OnPhone path="/connect/ios" room={room} phone="iPhone" />}
+        <p>Apple only lets Shortcuts read Screen Time, so that’s how your numbers get here. You need iOS 26 or later.</p>
+        {SHORTCUT_ICLOUD ? <details><summary>Build it yourself instead</summary>{recipe}</details> : <><p>In the Shortcuts app, tap <b>+</b> and add these actions in order. You only do this once.</p>{recipe}</>}</>,
+      action: SHORTCUT_ICLOUD && <a className="btn" href={SHORTCUT_ICLOUD}>Add the shortcut</a>,
+      phones: <IosScreens.Library name={SHORTCUT_NAME} /> },
+    { title: 'Run it and tap Allow', short: 'Run',
+      body: <p>The shortcut reads your last 7 days and opens your wrap in Safari. iPhone asks for Screen Time access the first time.</p>,
+      action: here && <a className="btn" href={iosRun(room)}>Run the shortcut</a>,
+      phones: <><IosScreens.Allow name={SHORTCUT_NAME} /><IosScreens.Ready /></> },
   ];
-  return (
-    <Shell>
-      <div className="connect-head">
-        <div>
-          <span className="sticker">iphone · ios 26+ · 3 steps</span>
-          <h2 className="page-h">connect your<br /><span style={{ color: 'var(--pink)' }}>iphone.</span></h2>
-        </div>
-        <Chron cat="plain" level={2} pose="cheer" dark size={110} label="Chron, the mascot, cheering you on" />
-      </div>
-      {room && <p className="note" style={{ marginTop: 10 }}>you'll land in room <b>{room}</b> afterwards ✓</p>}
-      <Stepper steps={steps} label="Connect iPhone in 3 steps" />
-      <div className="panel section">
-        <b>what the link looks like</b>
-        <p className="note" style={{ marginTop: 8, wordBreak: 'break-all' }}>{site}/import#days=7&ios=Instagram%3A%3A27300%0ATikTok%3A%3A…</p>
-        <Link className="btn sm ghost" style={{ marginTop: 10 }} to="/debug?profile=ios">Preview iPhone cards</Link>
-        {SHORTCUT_ICLOUD && <details style={{ marginTop: 12 }}><summary className="note">rather build it yourself? the recipe</summary>{recipe}</details>}
-      </div>
-    </Shell>
-  );
+  return <Shell step={1}>
+    <ConnectHead phone="iPhone" other="/connect/android" room={room} />
+    <Stepper steps={steps} label="Connect iPhone" />
+  </Shell>;
 }
 
 function finishImport(raw, room) {
-  const prev = store.me();
-  const p = normalize(raw, prev?.name || 'you');
-  p.emoji = prev?.emoji || '🫠';
+  const known = store.draft() || store.me();
+  const p = normalize(raw, known?.name || 'you');
+  p.avatar = known ? avatarOf(known) : randomAvatar();
   store.setMe(p);
   if (ROOM_RE.test(room) && room !== 'DEMO22') store.setPending(room);
   go('/me', true);
@@ -153,20 +196,26 @@ function Import() {
     try {
       history.replaceState(null, '', '/import');
       const r = rawFromHash(hash);
-      if (!r) throw new Error('No data in this link.');
-      if (!r.raw.apps?.length) throw new Error('The data came through empty. Check that Screen Time access is allowed.');
+      if (!r) throw new Error('This link has no screen time in it. Open it again from the app or the shortcut.');
+      if (!r.raw.apps?.length) throw new Error('Your phone sent an empty list. Check that Screen Time access is allowed, then try again.');
       finishImport(r.raw, r.room);
-    } catch (e) { setErr(e.message); }
+    } catch (e) { setErr(e instanceof SyntaxError || e.name === 'InvalidCharacterError' ? 'This link was cut short. Open it again from your phone.' : e.message); }
   }, [hash]);
-  return <Shell>{err ? <div className="warn">couldn't read that link: {err} <Link to="/">go home</Link></div> : <h2>reading your data…</h2>}</Shell>;
+  return <Shell step={1}>{err ? <Window title="oops.exe"><h1>That didn’t open.</h1><p>{err}</p><Link className="btn" to="/start">Start again</Link></Window> : <h1>Reading your receipt…</h1>}</Shell>;
 }
+
+const MODES = { show: 'Show', cat: 'Category', hide: 'Hide' };
 
 function Me() {
   const [p, setP] = useState(store.me);
-  const pending = store.pending();
-  useEffect(() => { if (!p) go('/', true); }, [p]);
+  useEffect(() => { if (!p) go('/start', true); }, [p]);
   if (!p) return null;
-  const update = (patch) => { const n = { ...p, ...patch }; setP(n); store.setMe(n); };
+  const update = (patch) => {
+    const n = { ...p, ...patch };
+    setP(n);
+    store.setMe(n);
+    if ('name' in patch || 'avatar' in patch) store.setDraft({ name: n.name, avatar: avatarOf(n) });
+  };
   // One visibility choice per app name, applied to both the 7-day list and the year list.
   const setMode = (name, mode) => update({
     apps: p.apps.map((a) => (a.name === name ? { ...a, mode } : a)),
@@ -174,54 +223,37 @@ function Me() {
     ...(p.oldestApp?.name === name ? { oldestApp: { ...p.oldestApp, mode } } : {}),
     ...(p.year ? { year: { ...p.year, top: p.year.top.map((t) => (t.name === name ? { ...t, mode } : t)) } } : {}),
   });
-  const longest = redact(p).longest;
   const rows = [...p.apps.slice(0, 15), ...(p.year?.top || []).filter((t) => !p.apps.some((a) => a.name === t.name))];
   for (const app of [p.topDataApp, p.oldestApp]) {
     if (app && !rows.some((row) => row.name === app.name)) rows.push({ ...app, mode: app.mode || (SENSITIVE.has(app.cat) ? 'cat' : 'show') });
   }
-  return (
-    <Shell>
-      <ol className="progress" aria-label="Progress">
-        <li className="done"><b>✓</b>phone connected</li>
-        <li className="on" aria-current="step"><b>2</b>vibe check</li>
-        <li><b>3</b>play your wrap</li>
-        <li><b>4</b>drag friends in</li>
-      </ol>
-      <div className="connect-head">
-        <div>
-          <span className="sticker cyan">{p.src} · {p.days} day{p.days > 1 ? 's' : ''} · {fmt(p.dailySecs)}/day{p.year ? ' · ≈ year too' : ''}</span>
-          <h2 className="page-h">got it. <span style={{ color: 'var(--lime)' }}>quick vibe check</span> before the reveal.</h2>
-        </div>
-        <figure className="me-chron"><Chron cat="plain" level={chronOf(p).level} night={chronOf(p).night} dark size={120} label="Your Chron, waiting to get dressed" /><figcaption className="note">your chron is getting dressed…<br />(archetype revealed in the wrap)</figcaption></figure>
-      </div>
-      <div className="grid2" style={{ marginTop: 26 }}>
-        <div className="panel" style={{ display: 'grid', gap: 16, alignContent: 'start' }}>
-          <label className="field"><span>what should your friends call you?</span><input className="input" maxLength={24} value={p.name} onChange={(e) => update({ name: e.target.value })} /></label>
-          <div className="field"><span>pick your face</span><div className="emojis">{EMOJIS.map((e) => <button key={e} aria-pressed={p.emoji === e} onClick={() => update({ emoji: e })} aria-label={`Emoji ${e}`}>{e}</button>)}</div></div>
-          {longest && <p className="note">Longest recorded session: {longest.name} · {fmt(longest.secs)}</p>}
-          <div className="row" style={{ marginTop: 6 }}>
-            <Link to="/wrap" className="btn lime big-cta">▶ play my wrap</Link>
-            {pending ? <Link to={`/r/${pending}`} className="btn pink">join room {pending} →</Link> : <CreateRoom p={p} />}
-          </div>
-        </div>
-        <div className="panel">
-          <b style={{ fontSize: 20 }}>what's on your card</b>
-          <p className="note" style={{ margin: '6px 0 14px' }}>show the name, swap it for its category ("a dating app"), or hide it from shared cards. hidden time still counts in your total. dating & money apps start masked.</p>
-          <div className="applist">
-            {rows.map((a) => (
-              <div className="approw" key={a.name}>
-                <div className="nm"><span className="dot" style={{ background: CATS[a.cat].color }} /><b>{a.name}</b><span className="note">{a.daily == null ? ' · recorded' : fmt(a.daily) + (p.apps.includes(a) ? '' : ' · yearly bucket')}</span></div>
-                <div className="seg" role="group" aria-label={`Visibility for ${a.name}`}>{['show', 'cat', 'hide'].map((m) => <button key={m} aria-pressed={a.mode === m} onClick={() => setMode(a.name, m)}>{m === 'cat' ? 'category' : m}</button>)}</div>
-              </div>
-            ))}
-          </div>
+  const named = p.name.trim() && p.name !== 'you';
+  return <Shell step={2}>
+    <h1>{named ? <>{p.name}, it’s<br /><em>wrapped</em>.</> : <>It’s all<br /><em>wrapped</em>.</>}<Hand id="ready" className="beside" /></h1>
+    <Window title="your_wrap.exe" className="ready-window">
+      <div className="ready">
+        <Link to="/wrap" className="ready-play" aria-label="Play my wrap"><img className="ready-closed" src="/assets/reference/folder-closed.png" alt="" /><img className="ready-open" src="/assets/reference/open-wrap-fish.png" alt="" /><span>{referenceDeck(redact(p)).length} slides</span></Link>
+        <div className="ready-copy">
+          <p>Your numbers are in, and they’re only in this browser. Ready to see what they add up to?</p>
+          <Link to="/wrap" className="btn">Play my wrap</Link>
         </div>
       </div>
-    </Shell>
-  );
+      <details open={!named}><summary>Change my name or face</summary>
+        <div className="me-edit"><label className="field">Your name<input maxLength={24} value={p.name === 'you' ? '' : p.name} placeholder="What your friends call you" onChange={(e) => update({ name: e.target.value || 'you' })} /></label>
+          <AvatarPicker value={avatarOf(p)} onChange={(avatar) => update({ avatar })} /></div>
+      </details>
+      <details><summary>Choose what your cards say</summary>
+        <p>Show an app’s name, swap it for its category, or hide it. Hidden time still counts in your total. Dating and money apps start as a category.</p>
+        <ul className="app-list">{rows.map((a) => <li key={a.name}><i style={{ background: CATS[a.cat].color }} /><b>{a.name}</b><span>{a.daily == null ? '' : `${fmt(a.daily)} a day`}</span>
+          <div role="group" aria-label={a.name}>{Object.entries(MODES).map(([mode, label]) => <button key={mode} aria-pressed={a.mode === mode} onClick={() => setMode(a.name, mode)}>{label}</button>)}</div></li>)}</ul>
+      </details>
+    </Window>
+    <div className="after-wrap"><h2>Then compare with friends.</h2>
+      <Friends p={p} label="Start a room" /></div>
+  </Shell>;
 }
 
-export function CreateRoom({ p, label = 'start a room →', className = 'btn pink' }) {
+export function CreateRoom({ p, label = 'Start a room', className = 'btn alt' }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
   const create = async () => {
@@ -229,42 +261,36 @@ export function CreateRoom({ p, label = 'start a room →', className = 'btn pin
     try {
       const res = await fetch('/api/room', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ member: sanitizeMember(redact(p)) }) });
       const j = await res.json();
-      if (!res.ok) throw new Error(j.error);
+      if (!res.ok) throw new Error();
       store.setRoom(j.code, j.memberId, j.publicId);
       go(`/r/${j.code}`);
-    } catch (e) { setErr(e.message); setBusy(false); }
+    } catch { setErr('The room couldn’t be made. Check your connection and try again.'); setBusy(false); }
   };
-  return <>{<button className={className} disabled={busy} onClick={create}>{busy ? 'making it…' : label}</button>}{err && <span className="note" style={{ color: 'var(--orange)' }}>{err}</span>}</>;
+  return <><button className={className} disabled={busy} onClick={create}>{busy ? 'Making the room…' : label}</button>{err && <span role="alert" className="form-error">{err}</span>}</>;
 }
 
 function Wrap() {
   const [p] = useState(store.me);
   const cards = useMemo(() => (p ? referenceDeck(redact(p)) : []), [p]);
-  useEffect(() => { if (!p) go('/', true); }, [p]);
+  useEffect(() => { if (!p) go('/start', true); }, [p]);
   if (!p) return null;
+  return <div className="ref-site site-page"><Scenery clouds /><ReferenceStory cards={cards} name={`chronic-${p.name}`} onClose={() => go('/me')}
+    exit={<><Link to="/keepsake" className="btn">Make my keepsake</Link><Friends p={p} /></>} /></div>;
+}
+
+function Friends({ p, label = 'Compare with friends' }) {
   const pending = store.pending();
-  return <div className="ref-site"><ReferenceStory cards={cards} name={p.name} onClose={() => go('/me')} exit={pending ? <Link to={`/r/${pending}`} className="btn pink sm">join room {pending}</Link> : <CreateRoom p={p} className="btn pink sm" label="start a room →" />} /></div>;
+  return pending ? <Link to={`/r/${pending}`} className="btn alt">Join room {pending}</Link> : <CreateRoom p={p} label={label} />;
 }
 
-function Downloads() {
-  return (
-    <Shell>
-      <h2 style={{ fontSize: 'clamp(40px,7vw,80px)', letterSpacing: '-.05em', lineHeight: .9, fontWeight: 800 }}>the <span style={{ color: 'var(--lime)' }}>app</span>.</h2>
-      <div className="grid2" style={{ marginTop: 26 }}>
-        <div className="panel" style={{ display: 'grid', gap: 14, justifyItems: 'start' }}>
-          <h3 style={{ fontSize: 30, letterSpacing: '-.04em' }}>the wrap bridge</h3>
-          <p className="sub" style={{ fontSize: 15, marginTop: 0 }}>reads usage access, opens your wrap in the browser. ~1 MB. no INTERNET permission.</p>
-          <QR text={`${location.origin}${APK.app}`} label="scan to download chronic.apk" />
-          <a className="btn lime sm" href={APK.app} download>download chronic.apk</a>
-        </div>
-      </div>
-      <p className="warn" style={{ marginTop: 20 }}>sideloaded apps hit android's <b>restricted settings</b> wall when you enable usage access. fix: settings → apps → (the app) → ⋮ → <b>allow restricted settings</b>, then enable usage access again.</p>
-      <div className="section panel">
-        <h3 style={{ fontSize: 28, letterSpacing: '-.04em' }}>iphone? 🍎</h3>
-        <p className="sub">no app needed — it's an Apple Shortcut. <Link to="/connect/ios">get the shortcut →</Link></p>
-      </div>
-    </Shell>
-  );
+function Keepsake() {
+  const [p] = useState(store.me);
+  return <Shell step={2}>
+    <h1>Make it<br /><em>yours</em>.</h1>
+    <Window title="keepsake.exe" className="studio-window"><Suspense fallback={<p>Opening the studio…</p>}><Studio exit={p && <Friends p={p} />} /></Suspense></Window>
+  </Shell>;
 }
 
-function NotFound() { return <Shell><h2>404 — touch grass? <Link to="/">go home</Link></h2></Shell>; }
+function NotFound() {
+  return <Shell><Window title="404.exe"><h1>Nothing swims here.</h1><p>That page doesn’t exist.</p><Link className="btn" to="/">Go home</Link></Window></Shell>;
+}

@@ -1,10 +1,10 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import '@fontsource-variable/bricolage-grotesque/index.css';
-import '@fontsource/space-mono/400.css';
-import '@fontsource/space-mono/700.css';
-import './styles.css';
+import { Analytics } from '@vercel/analytics/react';
 import './reference.css';
+import './room-art.css';
+import './site.css';
 import App from './App.jsx';
+import { scrub } from './lib/analytics.js';
 
-createRoot(document.getElementById('root')).render(<StrictMode><App /></StrictMode>);
+createRoot(document.getElementById('root')).render(<StrictMode><App /><Analytics beforeSend={scrub} /></StrictMode>);

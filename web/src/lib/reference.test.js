@@ -1,18 +1,16 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { referenceDeck, categorySplit } from './reference-deck.js';
-import { recapCsv, recapManual } from './reference-import.js';
 import { normalize, redact } from './payload.js';
 import { sanitizeMember } from './sanitize.js';
 import { PHONE_PRESETS, PHONE_PRESET_META } from './phone-presets.js';
 
-test('a sparse manual import yields only the recorded window and its type', () => {
-  const raw = recapManual(new URLSearchParams({ days: '7', hours: '3', minutes: '1', basis: 'daily' }));
-  const cards = referenceDeck(normalize(raw));
-  assert.deepEqual(cards.map((card) => card.id), [1, 15]);
-  assert.equal(cards[0].data.total, 7 * (3 * 3600 + 60));
-  assert.equal(cards[0].data.period, '7-day window');
-  assert.equal(cards[0].data.approximate, false);
+test('a phone that only sends app times still gets honest cards', () => {
+  const cards = referenceDeck(normalize({ src: 'ios', days: 7, apps: [{ n: 'Safari', s: 7 * 10860 }] }));
+  const ids = cards.map((card) => card.id);
+  assert.equal(cards[0].data.total, 7 * 10860);
+  for (const missing of [2, 5, 6, 9, 11, 12, 13, 14]) assert.ok(!ids.includes(missing), `card ${missing} has no data behind it`);
+  assert.equal(ids.at(-1), 16);
 });
 
 test('Android monthly buckets pick a page without a peak-day star', () => {
@@ -30,34 +28,21 @@ test('Android monthly buckets pick a page without a peak-day star', () => {
   assert.equal(peak.data.peakDay, null);
 });
 
-test('CSV keeps additive totals, derives a real peak date, and leaves missing hours absent', () => {
-  const csv = [
-    'date,app,minutes,unlocks,notifications,cellular_mb,wifi_mb,download_mb,upload_mb,hour,short_checks,shares,installed_on',
-    '2026-08-30,Hinge,600,2,2,200,0,300,20,1,3,0,2024-05-22',
-    '2026-08-31,WhatsApp,60,5,3,10,1,0,0,2,0,0,2025-05-15',
-    '2026-09-01,"Video, Inc.",500,0,0,0,0,0,0,,0,4,',
-  ].join('\r\n');
-  const p = normalize(recapCsv(csv));
-  assert.equal(p.peakDate, '2026-08-30');
-  assert.equal(p.unlocksTotal, 7);
-  assert.equal(p.notifsTotal, 5);
-  assert.equal(p.sharesTotal, 4);
-  assert.equal(p.hourly, undefined);
-  assert.equal(p.topDataApp.name, 'Hinge');
-  assert.equal(p.oldestApp.name, 'Hinge');
-  assert.equal(p.apps[1].name, 'Video, Inc.');
+test('private apps lose their names in cards and never reach a room', () => {
+  const p = normalize({
+    src: 'android', days: 7, apps: [{ n: 'Hinge', s: 60000 }, { n: 'WhatsApp', s: 9000 }],
+    topDataApp: { name: 'Hinge', mb: 200 }, oldestApp: { name: 'Hinge', date: '2024-05-22' },
+  });
   const masked = redact(p);
   assert.equal(masked.topDataApp.name, 'a dating app');
   assert.equal(masked.oldestApp.name, 'a dating app');
+  assert.ok(!JSON.stringify(referenceDeck(masked)).includes('Hinge'));
   const room = sanitizeMember(masked);
   assert.equal(room.oldestApp, undefined);
   assert.equal(room.topDataApp, undefined);
-  assert.equal(room.totalSecs, undefined);
   assert.ok(!room.apps.some((app) => app.name === 'Hinge' || 'secs' in app));
   p.apps[0].mode = 'hide';
   assert.ok(!referenceDeck(redact(p)).some(({ id }) => id === 8 || id === 10));
-  assert.throws(() => recapCsv('date,app,minutes\n2026-02-30,App,10'), /Check date/);
-  assert.throws(() => recapCsv('date,app,minutes\n2026-02-01,App,10\n2026-02-03,App,10'), /consecutive dates/);
 });
 
 test('category art includes the full distribution in its five available positions', () => {
@@ -82,7 +67,7 @@ test('all four recorded phone presets build honest decks without fabricated fiel
   assert.equal(mePeak.data.peakDay, null);
   assert.equal(mePeak.data.month, 11);
   const meCats = meCards.find((c) => c.id === 4);
-  assert.match(meCats.data.period, /Mar 17, 2026.*top 15 apps/);
+  assert.match(meCats.data.period, /Mar 17, 2026/);
   const meNet = meCards.find((c) => c.id === 6);
   assert.equal(meNet.data.period, 'Dec 14, 2025 – Dec 14, 2026');
 
