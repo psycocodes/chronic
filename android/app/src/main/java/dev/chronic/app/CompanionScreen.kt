@@ -542,7 +542,7 @@ internal class CompanionScreen(
 
             addView(ScrollView(context).apply {
                 addView(column().apply {
-                    infoSection("COLLECTED", "• Last 7 complete days of UsageEvents (sessions, screen on/off, unlocks, notification counts, longest binge).\n• Rolling yearly & monthly OS buckets (uninstalled apps are wiped by Android).\n• Yearly unlock counts via queryEventStats (API 28+).\n• App names & OS categories via PackageManager.")
+                    infoSection("COLLECTED", "• Last 7 complete days of UsageEvents (sessions, screen on/off, unlocks, quick checks, notification and share counts, longest binge).\n• Rolling yearly & monthly OS buckets (uninstalled apps are wiped by Android).\n• Yearly unlock counts via queryEventStats (API 28+).\n• Mobile and Wi-Fi data totals, and which app used the most mobile data. Amounts only, never what was sent.\n• App names, OS categories & your oldest app’s install date via PackageManager.")
                     infoSection("NEVER READ", "Messages, photos, contacts, URLs, passwords, location, call audio, or keystrokes.")
                     infoSection("ZERO INTERNET", "This APK has no INTERNET permission and disables cloud backup. Tapping Open my wrap passes data locally via a URL #fragment — never sent to servers until you choose to join a room.")
                     infoSection("RESTRICTED SETTINGS", "Android 13+ hides App info → ⋮ → Allow restricted settings until you FIRST try toggling Usage Access ON and tap OK on the warning. Android 15+ ECM also skips it for Play Store/ADB installs and can block changes during calls.")

@@ -1,10 +1,14 @@
 package dev.chronic.app
 
+import android.app.usage.NetworkStats
+import android.app.usage.NetworkStatsManager
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.net.ConnectivityManager
 import android.os.Build
 import dev.chronic.app.replay.RawUsageEventItem
 import dev.chronic.app.replay.SessionReplayEngine
@@ -73,9 +77,18 @@ class WrapCollector(private val context: Context) {
             .put("hourly", JSONArray(hourly.toList()))
             .put("unlocks", measuredDays.sumOf { it.unlockCount })
             .put("notifs", measuredDays.sumOf { it.notificationInterruptionCount })
+            .put("shares", replay.eventTypeCounts[CHOOSER_ACTION] ?: 0)
+        // Without a lock screen there are no unlocks to measure, so the slide is left out.
+        if (replay.totalUnlocks > 0) payload.put("checks", SessionReplayEngine.quickChecks(events))
+        measuredDays.maxByOrNull { it.unionDeviceScreenTimeMs }?.let { payload.put("peakDate", it.localDate) }
         if (longest != null) payload.put("longest", JSONObject().put("n", label(longest.packageName)).put("s", longest.durationMs / 1000))
         checkInterrupted()
         yearly(excluded)?.let { payload.put("year", it) }
+        checkInterrupted()
+        // Extras: a phone that refuses one of these still gets the rest of its wrap.
+        runCatching { network(payload) }
+        checkInterrupted()
+        runCatching { oldestApp()?.let { payload.put("oldestApp", it) } }
 
         val avg = measuredDays.sumOf { it.unionDeviceScreenTimeMs } / days
         return Result(payload, measuredDays.map { it.localDate }, avg, top.take(5).map { label(it.key) to it.value / days })
@@ -141,6 +154,63 @@ class WrapCollector(private val context: Context) {
         return year
     }
 
+    /** Data totals for as far back as Android kept them (up to a year), and the app that used the most mobile data. */
+    private fun network(payload: JSONObject) {
+        val nsm = context.getSystemService(Context.NETWORK_STATS_SERVICE) as NetworkStatsManager
+        val now = System.currentTimeMillis()
+        val start = now - 365 * DAY_MS
+        fun total(type: Int, end: Long = now) = nsm.querySummaryForDevice(type, null, start, end)
+        val mobile = total(ConnectivityManager.TYPE_MOBILE) ?: return
+        val wifi = total(ConnectivityManager.TYPE_WIFI) ?: return
+        val rx = mobile.rxBytes + wifi.rxBytes
+        val tx = mobile.txBytes + wifi.txBytes
+        if (rx + tx <= 0) return
+
+        // Android doesn't say when its records begin, so find the first day that has any traffic.
+        var low = 0L
+        var high = 365L
+        while (low < high) {
+            checkInterrupted()
+            val mid = (low + high) / 2
+            val seen = listOf(ConnectivityManager.TYPE_MOBILE, ConnectivityManager.TYPE_WIFI)
+                .sumOf { type -> total(type, start + (mid + 1) * DAY_MS)?.let { it.rxBytes + it.txBytes } ?: 0L }
+            if (seen > 0) high = mid else low = mid + 1
+        }
+        val zone = ZoneId.systemDefault()
+        fun date(ms: Long) = java.time.Instant.ofEpochMilli(ms).atZone(zone).toLocalDate().toString()
+        payload.put("networkFrom", date(start + low * DAY_MS)).put("networkTo", date(now))
+            .put("mobileMB", megabytes(mobile.rxBytes + mobile.txBytes)).put("wifiMB", megabytes(wifi.rxBytes + wifi.txBytes))
+            .put("downloadMB", megabytes(rx)).put("uploadMB", megabytes(tx))
+
+        val perUid = HashMap<Int, Long>()
+        nsm.querySummary(ConnectivityManager.TYPE_MOBILE, null, start, now)?.use { stats ->
+            val bucket = NetworkStats.Bucket()
+            while (stats.hasNextBucket()) {
+                stats.getNextBucket(bucket)
+                perUid.merge(bucket.uid, bucket.rxBytes + bucket.txBytes, Long::plus)
+            }
+        }
+        val launchable = launchableApps().groupBy { it.uid }
+        val top = perUid.filter { (uid, bytes) -> uid in launchable && bytes > 0 }.maxByOrNull { it.value } ?: return
+        payload.put("topDataApp", JSONObject().put("name", label(launchable.getValue(top.key).first().packageName)).put("mb", megabytes(top.value)))
+    }
+
+    /** Preinstalled apps carry the factory's date, not the owner's, so they don't count. */
+    private fun oldestApp(): JSONObject? {
+        val (pkg, installed) = launchableApps()
+            .filter { it.flags and ApplicationInfo.FLAG_SYSTEM == 0 && it.packageName != context.packageName }
+            .map { it.packageName to pm.getPackageInfo(it.packageName, 0).firstInstallTime }
+            .minByOrNull { it.second } ?: return null
+        val date = java.time.Instant.ofEpochMilli(installed).atZone(ZoneId.systemDefault()).toLocalDate()
+        return JSONObject().put("name", label(pkg)).put("date", date.toString())
+    }
+
+    private fun launchableApps(): List<ApplicationInfo> =
+        pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+            .map { it.activityInfo.applicationInfo }.distinctBy { it.packageName }
+
+    private fun megabytes(bytes: Long) = bytes / 1e6
+
     private fun checkInterrupted() {
         if (Thread.currentThread().isInterrupted) throw CancellationException()
     }
@@ -163,6 +233,7 @@ class WrapCollector(private val context: Context) {
 
     companion object {
         private const val DAY_MS = 86_400_000L
+        private const val CHOOSER_ACTION = 9 // UsageEvents.Event.CHOOSER_ACTION is hidden from the SDK.
 
         fun encode(payload: JSONObject): String =
             Base64.getUrlEncoder().withoutPadding().encodeToString(payload.toString().toByteArray(Charsets.UTF_8))

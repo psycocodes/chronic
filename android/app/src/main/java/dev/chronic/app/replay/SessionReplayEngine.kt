@@ -28,6 +28,8 @@ object SessionReplayEngine {
     private const val EVENT_DEVICE_SHUTDOWN = 26
     private const val EVENT_DEVICE_STARTUP = 27
 
+    private const val QUICK_CHECK_MS = 30_000L
+
     private const val DEFAULT_CLASS_KEY = "<default>"
 
     private data class OpenPackageState(
@@ -409,6 +411,21 @@ object SessionReplayEngine {
             }
             cursor = sliceEnd
         }
+    }
+
+    /** Unlocks where the screen went off again within 30 seconds. */
+    fun quickChecks(events: List<RawUsageEventItem>): Int {
+        var unlockedAt: Long? = null
+        var count = 0
+        for (event in events.sortedBy { it.timeStamp }) when (event.eventType) {
+            EVENT_KEYGUARD_HIDDEN -> unlockedAt = event.timeStamp
+            EVENT_SCREEN_NON_INTERACTIVE, EVENT_DEVICE_SHUTDOWN, EVENT_DEVICE_STARTUP -> {
+                val start = unlockedAt
+                if (event.eventType == EVENT_SCREEN_NON_INTERACTIVE && start != null && event.timeStamp - start <= QUICK_CHECK_MS) count++
+                unlockedAt = null
+            }
+        }
+        return count
     }
 
     /** Computes the total milliseconds covered by the union of half-open [start, endExclusive) ranges. */

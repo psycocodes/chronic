@@ -111,4 +111,15 @@ class SessionReplayEngineTest {
         assertEquals(15, dec10.hourlyMinutes[0])
         assertTrue(res.totalUnionAllScreenTimeMs > res.totalUnionScreenTimeMs)
     }
+
+    @Test
+    fun `quick checks are unlocks that go dark within 30 seconds`() {
+        val events = listOf(
+            evt(0, 0, 18, "android"), evt(1, 30_000, 16, "android"), // counts
+            evt(2, 100_000, 18, "android"), evt(3, 130_001, 16, "android"), // a millisecond too long
+            evt(4, 200_000, 15, "android"), evt(5, 205_000, 16, "android"), // never unlocked
+            evt(6, 300_000, 18, "android"), evt(7, 305_000, 27, "android"), evt(8, 310_000, 16, "android") // restarted in between
+        )
+        assertEquals(1, SessionReplayEngine.quickChecks(events))
+    }
 }
