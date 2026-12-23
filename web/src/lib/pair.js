@@ -32,7 +32,7 @@ export async function seal(code, profile) {
 export async function unseal(code, buffer) {
   const text = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buffer.slice(0, 12) }, await keyOf(split(code)[1]), buffer.slice(12));
   const profile = JSON.parse(new TextDecoder().decode(text));
-  if (typeof profile?.name !== 'string' || !Array.isArray(profile.apps)) throw new Error('not a wrap');
+  if (!Array.isArray(profile?.apps)) throw new Error('not a wrap');
   return profile;
 }
 

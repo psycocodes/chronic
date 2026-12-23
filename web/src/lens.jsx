@@ -1,26 +1,15 @@
 // Now and then a bubble drifts up in front of the landing page and bends whatever is behind it.
 import { useEffect, useRef, useState } from 'react';
+import { bendMap, canBend, canCopy } from './lib/bend.js';
 
-// Chromium can bend the live page through an SVG filter. Firefox can't, but it can paint a live copy of an element,
-// and that copy can be bent. Safari can do neither, so there the bubble only tints and softens the page.
-const canBend = /Chrome\//.test(navigator.userAgent);
-const canCopy = !canBend && CSS.supports('background', '-moz-element(#page)');
 const between = (low, high) => low + Math.random() * (high - low);
 
 // Red and green say how far each point looks towards the middle: a little at the centre, a lot at the rim.
 let map;
-function lensMap() {
-  if (map) return map;
-  const n = 256, canvas = Object.assign(document.createElement('canvas'), { width: n, height: n });
-  const ctx = canvas.getContext('2d'), image = ctx.createImageData(n, n);
-  for (let i = 0; i < n * n; i++) {
-    const x = (i % n + .5) / n * 2 - 1, y = (Math.floor(i / n) + .5) / n * 2 - 1, r = Math.min(1, Math.hypot(x, y));
-    const pull = .26 + .7 * r ** 5;
-    image.data.set([127.5 - x * pull * 127.5, 127.5 - y * pull * 127.5, 128, 255], i * 4);
-  }
-  ctx.putImageData(image, 0, 0);
-  return map = canvas.toDataURL();
-}
+const lensMap = () => map ??= bendMap((x, y) => {
+  const r = Math.min(1, Math.hypot(x, y)), pull = .26 + .7 * r ** 5;
+  return [-x * pull, -y * pull];
+});
 
 // Each colour bends by a slightly different amount, which gives the rim its rainbow.
 const colors = [['1 0 0 0 0  0 0 0 0 0  0 0 0 0 0', 1.06], ['0 0 0 0 0  0 1 0 0 0  0 0 0 0 0', 1], ['0 0 0 0 0  0 0 0 0 0  0 0 1 0 0', .94]];
@@ -52,6 +41,9 @@ export function LensBubble() {
       if (page && copy.current) {
         page.id = 'page';
         const from = page.getBoundingClientRect(), box = node.current.getBoundingClientRect();
+        // Above the bent page, the sections further down can't cover the bubble, so it is cut off where they start.
+        const start = document.querySelector('.hero')?.getBoundingClientRect().bottom ?? Infinity;
+        node.current.style.clipPath = `inset(0 0 ${Math.max(0, box.bottom - start)}px)`;
         copy.current.style.backgroundPosition = `${from.x - box.x - (box.width - bubble.size) / 2}px ${from.y - box.y - (box.height - bubble.size) / 2}px`;
       }
       request = requestAnimationFrame(follow);

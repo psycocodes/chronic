@@ -5,7 +5,7 @@ import './reference.css';
 import './room-art.css';
 import './site.css';
 import App from './App.jsx';
-import { CrtGlass } from './crt.jsx';
+import { CrtBend, CrtGlass } from './crt.jsx';
 import { scrub } from './lib/analytics.js';
 
-createRoot(document.getElementById('root')).render(<StrictMode><App /><CrtGlass /><Analytics beforeSend={scrub} /></StrictMode>);
+createRoot(document.getElementById('root')).render(<StrictMode><App /><CrtBend /><CrtGlass /><Analytics beforeSend={scrub} /></StrictMode>);

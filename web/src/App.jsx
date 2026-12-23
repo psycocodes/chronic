@@ -56,25 +56,36 @@ function RoomDoor() {
 
 const phoneWords = { label: 'Code from your phone', title: 'PHONE CODE', wrong: 'CHECK YOUR PHONE', ready: 'PRESS OPEN' };
 
-// Where the six characters a phone shows are typed.
-function PhoneDoor() {
+/** Six characters from the phone. The last one opens the wrap; the button is there for a second try. */
+function PhoneCode() {
   const [code, setCode] = useState('');
   const [state, setState] = useState('ready');
-  const open = async (event) => {
-    event.preventDefault();
+  const latest = useRef('');
+  const open = async (typed) => {
     setState('busy');
-    const full = await fromTyped(code);
+    const full = await fromTyped(typed);
     const p = await receiveWrap(full);
+    if (latest.current !== typed) return;
     if (p) arrive(p, full); else setState('missing');
   };
+  const type = (value) => {
+    latest.current = value;
+    setCode(value);
+    setState('ready');
+    if (ROOM_RE.test(value)) open(value);
+  };
+  return <form onSubmit={(event) => { event.preventDefault(); open(code); }} className="door-code">
+    <CodeScreen words={phoneWords} code={code} error={state === 'missing'} onChange={type} />
+    <button type="submit" className="btn big" disabled={state === 'busy'}>{state === 'busy' ? 'Opening…' : 'Open my wrap'}<Icon name="open" /></button>
+    {state === 'missing' && <p role="alert" className="form-error">Nothing came through under that code. Codes last 30 minutes and work once. Check the code and your connection, or send again from your phone.</p>}
+  </form>;
+}
+
+function PhoneDoor() {
   return <Shell>
     <h1>Bring it to the<br /><em>big screen</em>.</h1>
     <div className="door">
-      <form onSubmit={open} className="door-code">
-        <CodeScreen words={phoneWords} code={code} error={state === 'missing'} onChange={(value) => { setCode(value); setState('ready'); }} />
-        <button type="submit" className="btn big" disabled={state === 'busy'}>{state === 'busy' ? 'Opening…' : 'Open my wrap'}<Icon name="open" /></button>
-        {state === 'missing' && <p role="alert" className="form-error">Nothing came through under that code. Codes last 30 minutes and work once. Check the code and your connection, or send again from your phone.</p>}
-      </form>
+      <PhoneCode />
       <div className="door-new">
         <h2>Where’s the code?</h2>
         <p>On your phone, tap <b>Send to my computer</b>. You’ll find it in the Chronic app, and next to your wrap on this site. Your phone shows six characters. Type them here.</p>
@@ -176,7 +187,10 @@ function useHandoff() {
 }
 
 /** A wrap has reached this computer: keep it, clear it off the server and open it. */
-function arrive(p, code) {
+function arrive(sent, code) {
+  // The app sends bare numbers, and a phone that never asked for a name sends "you". Either way, the name typed here is the right one.
+  const known = store.draft() || store.me();
+  const p = typeof sent.name !== 'string' ? profileOf(sent) : sent.name === 'you' && known ? { ...sent, name: known.name, avatar: avatarOf(known) } : sent;
   store.setMe(p);
   store.setDraft({ name: p.name, avatar: avatarOf(p) });
   forgetWrap(code);
@@ -212,7 +226,12 @@ function usePair(waiting) {
   return code;
 }
 
-const Waiting = () => <p className="notice waiting" role="status"><i aria-hidden="true" /><span>Waiting for your phone. Keep this page open and your wrap will show up here. Already have the app? Tap <b>Send to my computer</b> in it and <Link to="/pc">type the code it shows</Link>.</span></p>;
+// The computer's side of connecting: type the phone's code, or scan the QR code further down and just wait.
+const Waiting = ({ children }) => <Window title="phone_code.exe" className="code-window">
+  <PhoneCode />
+  <div><h2>{children}</h2><p>Tap <b>Send to my computer</b> on it and type the six characters it shows.</p><p>First time? Follow the steps below.</p>
+    <p className="waiting" role="status"><i aria-hidden="true" />Waiting for your phone. Keep this page open.</p></div>
+</Window>;
 
 // Set when the person already tapped "Send to my computer" in the Android app, so they don't have to tap it twice.
 // Kept in memory, not in the address, so that no link can make a phone send the wrap it holds.
@@ -294,13 +313,13 @@ function ConnectAndroid() {
         <details><summary>Is the switch greyed out?</summary><p>Try the switch once and tap <b>OK</b> on the warning. Then go back to Chronic, tap <b>Open App info</b>, tap <b>⋮</b> at the top right, and choose <b>Allow restricted settings</b>. The switch will work now.</p></details></>,
       action: openApp, phones: <><AndroidScreens.Usage /><AndroidScreens.Restricted /></> },
     { title: 'Print the receipt, open your wrap', short: 'Print',
-      body: <p>Go back to Chronic. Your receipt prints by itself. Tap {here ? <><b>Open on this phone</b>, or <b>Send to my computer</b> if you started there</> : <><b>Send to my computer</b> and your wrap opens right here</>}.</p>,
+      body: <p>Go back to Chronic. Your receipt prints by itself. Tap {here ? <><b>Open on this phone</b>, or <b>Send to my computer</b> if you started there</> : <><b>Send to my computer</b>. Your wrap opens right here, or your phone shows a code to type at the top of this page</>}.</p>,
       action: openApp, phones: <AndroidScreens.Ready send={!here} /> },
   ];
   return <Shell step={1}>
     <ConnectHead phone="Android" other="/connect/ios" room={room} />
     {missing && <p className="notice">Chronic isn’t on this phone yet. Install it first, then tap Open Chronic.</p>}
-    {here ? me && store.computer() && <AlreadyWrapped p={me} /> : <Waiting />}
+    {here ? me && store.computer() && <AlreadyWrapped p={me} /> : <Waiting>Got the Chronic app already?</Waiting>}
     <Stepper steps={steps} label="Connect Android" />
   </Shell>;
 }
@@ -336,16 +355,19 @@ function ConnectIos() {
   ];
   return <Shell step={1}>
     <ConnectHead phone="iPhone" other="/connect/android" room={room} />
-    {here ? me && store.computer() && <AlreadyWrapped p={me} /> : <Waiting />}
+    {here ? me && store.computer() && <AlreadyWrapped p={me} /> : <Waiting>Wrap open on your iPhone?</Waiting>}
     <Stepper steps={steps} label="Connect iPhone" />
   </Shell>;
 }
 
-function finishImport(raw, room, send) {
+/** The phone's raw numbers, with the name and face picked in this browser. */
+function profileOf(raw) {
   const known = store.draft() || store.me();
-  const p = normalize(raw, known?.name || 'you');
-  p.avatar = known ? avatarOf(known) : randomAvatar();
-  store.setMe(p);
+  return { ...normalize(raw, known?.name || 'you'), avatar: known ? avatarOf(known) : randomAvatar() };
+}
+
+function finishImport(raw, room, send) {
+  store.setMe(profileOf(raw));
   if (ROOM_RE.test(room) && room !== 'DEMO22') store.setPending(room);
   sendOnArrival = send;
   go('/me', true);

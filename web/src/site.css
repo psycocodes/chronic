@@ -55,7 +55,7 @@ html:has(.xp-max[aria-pressed='true']) { overflow: hidden; }
 .stepper:has(> header > .xp-max[aria-pressed='true']) > :not(.step-body) { flex: none; }
 .stepper:has(> header > .xp-max[aria-pressed='true']) > .step-body { flex: 1 0 auto; align-content: start; }
 .win:has(> header > .xp-max[aria-pressed='true']) .studio-stage { top: 47px; }
-.win :is(input:not([type=range], [type=file]), textarea) { background: #fff; border: 1px solid #7f9db9; box-shadow: none; }
+.win :is(input:not([type=range], [type=file], .tv *), textarea) { background: #fff; border: 1px solid #7f9db9; box-shadow: none; }
 .win details { border-top: 1px solid #aca899; box-shadow: inset 0 1px #fff; }
 .win-body { display: grid; gap: 18px; padding: clamp(18px, 3vw, 30px); }
 
@@ -157,6 +157,19 @@ html:has(.xp-max[aria-pressed='true']) { overflow: hidden; }
 .tv input::selection { background: transparent; }
 .tv input:focus-visible { outline: 3px solid #d9ff58; outline-offset: 2px; }
 .tv input.is-plain { color: #d9ff58; background: #2a2394; font: 44px var(--ref-mono); letter-spacing: .12em; }
+.crt-bend { position: fixed; inset: 0; z-index: 89; pointer-events: none; overflow: hidden; }
+body:has(dialog[open]) .crt-bend { display: none; } /* A story covers the page, so there is nothing to bend. */
+.crt-bend.can-bend { backdrop-filter: url(#crt); }
+.crt-bend:not(.can-bend) { background: #000; }
+.crt-bend > b { position: absolute; inset: 0; background: -moz-element(#page) no-repeat; filter: url(#crt); }
+/* Firefox's copy of the page leaves out whatever is pinned to the screen. So there the scenery sticks instead, the bubble
+   floats above the copy (lens.jsx trims it), and a maximised window is shown flat. */
+@supports (background: -moz-element(#page)) {
+  .scenery { position: sticky; inset: 0; flex: none; height: 100vh; margin-bottom: -100vh; }
+  .hero .scenery { position: absolute; height: auto; margin: 0; }
+  .lens { z-index: 90; }
+  body:has(.xp-max[aria-pressed='true']) .crt-bend { display: none; }
+}
 .crt-glass { position: fixed; inset: 0; z-index: 90; width: 100%; height: 100%; pointer-events: none; }
 @keyframes hop { 0%, 60%, 100% { transform: none; } 74% { transform: translateY(-13px) rotate(-6deg); } 88% { transform: translateY(0) scaleY(.94); } }
 
@@ -165,7 +178,8 @@ html:has(.xp-max[aria-pressed='true']) { overflow: hidden; }
 .home .how { border-bottom: 0; }
 .home-footer { position: relative; text-align: center; background: #ffdfe9; padding-bottom: 34px; }
 /* Pixel art at a whole number of screen pixels per cell. Its gate stands 267 cells from the left, so that goes in the middle. */
-.footer-scene { --cell: 4px; position: relative; height: 640px; overflow: hidden; background: url(/assets/footer/sakura.webp) calc(50vw - 267 * var(--cell)) 100% / calc(498 * var(--cell)) auto repeat-x; image-rendering: pixelated; border-top: 1.5px solid #251b4b; }
+.footer-scene { --cell: 4px; position: relative; height: 640px; overflow: hidden; background: url(/assets/footer/sakura-still.webp) calc(50vw - 267 * var(--cell)) 100% / calc(498 * var(--cell)) auto repeat-x; image-rendering: pixelated; border-top: 1.5px solid #251b4b; }
+.footer-scene.is-seen { background-image: url(/assets/footer/sakura.webp); }
 @media (min-width: 1800px) { .footer-scene { --cell: 5px; height: 800px; } }
 @media (min-width: 2300px) { .footer-scene { --cell: 6px; height: 960px; } }
 .footer-pals { position: absolute; left: 50%; bottom: calc(23 * var(--cell)); display: flex; align-items: flex-end; gap: 26px; transform: translateX(-50%); }
@@ -234,7 +248,12 @@ html:has(.xp-max[aria-pressed='true']) { overflow: hidden; }
 .phone-choice:hover img { transform: rotate(-7deg) translateY(-4px); }
 .phone-choice b { font: 400 34px/1 var(--ref-display); }
 
-.waiting { display: flex; align-items: center; gap: 14px; background: #fff; }
+.waiting { display: flex; align-items: center; gap: 12px; font-size: 16px; }
+.code-window { margin-bottom: 26px; }
+.code-window .win-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: clamp(20px, 4vw, 44px); }
+.code-window h2 { font-size: clamp(30px, 4vw, 44px); line-height: .92; }
+.code-window div > p { margin: 14px 0 0; }
+@media (max-width: 720px) { .code-window .win-body { grid-template-columns: 1fr; } }
 .waiting i { flex: none; width: 12px; height: 12px; background: #ff5fae; animation: waiting 1.2s steps(2, jump-none) infinite; }
 @keyframes waiting { to { opacity: .15; } }
 @media (prefers-reduced-motion: reduce) { .waiting i { animation: none; } }
@@ -449,7 +468,7 @@ html:has(.xp-max[aria-pressed='true']) { overflow: hidden; }
   .ref-flow-side { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .footer-scene { background-image: url(/assets/footer/sakura-still.webp); }
+  .footer-scene.is-seen { background-image: url(/assets/footer/sakura-still.webp); }
   html { scroll-behavior: auto; }
   .scenery-bubble { top: auto; bottom: calc(var(--left) * .6); }
   .scenery-fish { left: var(--top); }

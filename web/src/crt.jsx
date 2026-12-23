@@ -1,4 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { bendMap, canBend, canCopy } from './lib/bend.js';
+import { usePath } from './ui.jsx';
 
 // The CRT shader from psycocodes/portfolio (components/gamedev/crt-shader.ts), split in two:
 // `glass` lays its lines, vignette and curved edge over the page, which a browser won't let a shader read,
@@ -20,9 +22,10 @@ float vignette(vec2 uv, float opacity) {
 }
 bool outside(vec2 uv) { return uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0; }
 `;
+const CURVE = 5; // How flat the tube is. The glass and the page behind it have to agree.
 const glass = `${common}
 void main() {
-  vec2 uv = curveRemapUV(gl_FragCoord.xy / uResolution, 7.0);
+  vec2 uv = curveRemapUV(gl_FragCoord.xy / uResolution, ${CURVE}.0);
   float light = outside(uv) ? 0.0 : scanLine(uv.x, lines.x, 0.02) * scanLine(uv.y, lines.y, 0.09) * vignette(uv, 0.07) * 1.1;
   gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0 - min(light, 1.0));
 }`;
@@ -86,6 +89,50 @@ export function CrtGlass() {
     return () => watcher.disconnect();
   }, []);
   return <canvas ref={canvas} className="crt-glass" aria-hidden="true" />;
+}
+
+const onResize = (notify) => { addEventListener('resize', notify); return () => removeEventListener('resize', notify); };
+
+/** Bends the page itself to the shape of the tube, so it bulges with the glass instead of lying flat behind it. */
+export function CrtBend() {
+  const width = useSyncExternalStore(onResize, () => document.documentElement.clientWidth);
+  const height = useSyncExternalStore(onResize, () => innerHeight);
+  const path = usePath();
+  const long = Math.max(width, height);
+  // The same sums as curveRemapUV. One pass bends both ways, so the shorter side moves by its own share.
+  const map = useMemo(() => bendMap((x, y) => [x * y * y * width / long, y * x * x * height / long]), [width, height, long]);
+  const copy = useRef(null);
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!canCopy || slow) return;
+    // Firefox repaints a whole copy of the page for this. If a computer can't keep up, a flat page beats a slow one.
+    let request = 0, frames = 0, since = 0, strikes = 0;
+    const follow = (now) => {
+      const page = document.querySelector('.ref-site');
+      if (page && copy.current) {
+        page.id = 'page';
+        copy.current.style.backgroundPosition = `0 ${page.getBoundingClientRect().y}px`;
+      }
+      if (now - since > 1500) {
+        strikes = since && !document.hidden && frames / (now - since) < .02 ? strikes + 1 : 0;
+        if (strikes === 3) { setSlow(true); return; }
+        frames = 0; since = now;
+      }
+      frames++;
+      request = requestAnimationFrame(follow);
+    };
+    request = requestAnimationFrame(follow);
+    return () => cancelAnimationFrame(request);
+  }, [slow, path]);
+  if (slow || !(canBend || canCopy)) return null;
+  const box = { x: 0, y: 0, width, height };
+  return <>
+    <svg className="lens-filter" width="0" height="0" aria-hidden="true"><filter id="crt" {...box} filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
+      <feImage href={map} {...box} preserveAspectRatio="none" result="map" />
+      <feDisplacementMap in="SourceGraphic" in2="map" scale={long / CURVE ** 2} xChannelSelector="R" yChannelSelector="G" />
+    </filter></svg>
+    <div className={`crt-bend${canBend ? ' can-bend' : ''}`} aria-hidden="true">{canCopy && <b ref={copy} />}</div>
+  </>;
 }
 
 const W = 640, H = 480;

@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, useEffect, useRef } from 'react';
 import { Avatar, Hand, Icon, Link, store } from './ui.jsx';
 import { reference } from './reference-art.jsx';
 import { Scenery } from './scenery.jsx';
@@ -24,6 +24,13 @@ export function ReferenceNav({ children }) {
 
 export function ReferenceHome() {
   const myWrap = store.me();
+  const scene = useRef(null);
+  useEffect(() => {
+    // The petals only fall while someone can see them: browsers keep redrawing a moving picture that is off the screen.
+    const watcher = new IntersectionObserver(([entry]) => entry.target.classList.toggle('is-seen', entry.isIntersecting));
+    watcher.observe(scene.current);
+    return () => watcher.disconnect();
+  }, []);
   return <><div className="ref-site home">
     <div className="hero">
       <img className="hero-wall" src={reference('carton-wall.jpeg')} alt="" />
@@ -47,7 +54,7 @@ export function ReferenceHome() {
     </section>
 
     <footer className="home-footer">
-      <div className="footer-scene">
+      <div className="footer-scene" ref={scene}>
         <div className="footer-pals"><Pal id="hachiware" name="Hachiware" /><Pal id="usagi" name="Usagi" /></div></div>
       <p>Made with love from</p>
       <div className="footer-makers">{makers.map(({ name, twitter }, i) => <Fragment key={name}>{i > 0 && <span>and</span>}<div>

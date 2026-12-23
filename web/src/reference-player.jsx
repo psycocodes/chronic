@@ -144,7 +144,8 @@ export function DeckPlayer({ cards, name, closing = false, onClose, exit, flow =
   const frame = useRef(null);
   const press = useRef({ timer: 0, held: false });
   const reduce = useReduced();
-  const story = usePhone() && !debug;
+  const small = usePhone();
+  const story = !debug && (small || !flow); // The room keeps its row of cards on a computer.
   const soundOn = useSound();
   const card = cards[visit.index];
   const last = visit.index === cards.length - 1;
@@ -158,7 +159,7 @@ export function DeckPlayer({ cards, name, closing = false, onClose, exit, flow =
     const from = visitRef.current;
     if (index < 0 || index >= cards.length || index === from.index || closing) return;
     const next = cards[index];
-    // A phone story replays every time, like any other story. On a computer there's a Replay button.
+    // A story replays every time. The room's row of cards has a Replay button instead.
     const run = story || !visited.current.has(next.id);
     visited.current.add(next.id);
     const before = cards[from.index];
