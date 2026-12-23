@@ -41,13 +41,16 @@ export default function Room({ code }) {
     setJoining(true);
     setStatus('');
     try {
+      const member = sanitizeMember(redact(me));
       const response = await fetch('/api/room', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
-        code, memberId: store.rooms()[code]?.memberId, member: sanitizeMember(redact(me)),
+        code, memberId: store.rooms()[code]?.memberId, member,
       }) });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error === 'room is full' ? 'This room is full.' : 'Joining didn’t work. Try again.');
       store.setRoom(code, result.memberId, result.publicId);
       store.setPending(null);
+      // Shown at once: the reload takes seconds, and until then the join button would come back.
+      setState((s) => ({ members: [...(s.members || []).filter((m) => m.id !== result.publicId), { ...member, id: result.publicId }] }));
       setTick((t) => t + 1);
     } catch (error) { setStatus(error instanceof TypeError ? 'Joining didn’t work. Check your connection.' : error.message); }
     finally { setJoining(false); }
