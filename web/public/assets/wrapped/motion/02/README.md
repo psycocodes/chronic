@@ -23,6 +23,6 @@ Run via a local HTTP server or the hosting application; browsers block module im
 
 - `art/paper-xx.jpg`: separate revised seasonal backdrops.
 - `art/page-xx.jpg`: twelve unlettered calendar face textures, including original October florals and seasonal recolors. Replace a source texture rather than repaint the full slide.
-- `art/binder-and-shadow.png`, `art/rings.png`: source binder stack and cast shadow, then the actual photographed ring geometry above the turning paper.
+- `art/binder-and-shadow.webp`, `art/rings.png`: source binder stack and cast shadow, then the actual photographed ring geometry above the turning paper.
 - `art/white-back.jpg`: unprinted light card stock. The page bends over the rings on a textured canvas mesh, showing the reverse under lighting before passing behind the binder.
 - `art/projection.json`, `art/palette.json`: front face projection and month color records. `art/paper-turn.wav`: separately downloadable short optional foley. `reference/approved-october.png` is the exact approval reference; live type and mesh rendering may differ by a few pixels.

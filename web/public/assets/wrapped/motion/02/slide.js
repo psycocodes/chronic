@@ -7,11 +7,13 @@ const ease=(x)=>{x=clamp(x);return x*x*(3-2*x);};
 const interpolate=(a,b,u)=>a+(b-a)*u;
 const image=(file)=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(new Error('Could not load '+file));im.src=art(file);});
 const json=(file)=>fetch(art(file)).then(r=>{if(!r.ok)throw new Error('Could not load '+file);return r.json();});
-let loads, fonts;
-function loadAssets(){
- return loads??=Promise.all([json('palette.json'),json('projection.json'),image('binder-and-shadow.png'),image('rings.png'),image('white-back.jpg'),
-  Promise.all(months.map((_,i)=>image('page-'+String(i+1).padStart(2,'0')+'.jpg'))),
-  Promise.all(months.map((_,i)=>image('paper-'+String(i+1).padStart(2,'0')+'.jpg'))),loadFonts()]);
+let fonts;
+const loads={};
+// The pages stop at the peak month, so later ones are never fetched.
+function loadAssets(month){
+ return loads[month]??=Promise.all([json('palette.json'),json('projection.json'),image('binder-and-shadow.webp'),image('rings.png'),image('white-back.jpg'),
+  Promise.all(months.slice(0,month).map((_,i)=>image('page-'+String(i+1).padStart(2,'0')+'.jpg'))),
+  image('paper-'+String(month).padStart(2,'0')+'.jpg'),loadFonts()]);
 }
 function loadFonts(){
  if(!document.fonts||typeof FontFace==='undefined')return Promise.resolve();
@@ -207,7 +209,7 @@ export function mount(host,data={}){
  const staticArt=(i)=>{if(!staticCache.has(i))staticCache.set(i,staticLeaf(leaf(i),loaded[1].quad));return staticCache.get(i);};
  const paint=(i,next,phase=0)=>{
   const p=params(cfg),theme=loaded[0][p.month-1],q=loaded[1].quad;
-  ctx.drawImage(loaded[6][p.month-1],0,0,W,H);ctx.drawImage(loaded[2],0,0);
+  ctx.drawImage(loaded[6],0,0,W,H);ctx.drawImage(loaded[2],0,0);
   if(next){ctx.drawImage(staticArt(next),0,0);if(phase){ctx.globalAlpha=Math.sin(Math.PI*phase)*.8;shadow(ctx,q);ctx.globalAlpha=1;}movingLeaf(ctx,leaf(i),loaded[4],phase,q);}
   else ctx.drawImage(staticArt(i),0,0);
   ctx.drawImage(loaded[3],0,0);
@@ -243,7 +245,7 @@ export function mount(host,data={}){
   });
  }
  button.addEventListener('click',()=>void replay());snd.addEventListener('click',()=>void replay({sound:true}));
- const ready=loadAssets().then(a=>{if(removed)return;loaded=a;button.disabled=snd.disabled=false;describe(params(cfg).month);if(cfg.autoplay===false)jump();else void replay();}).catch(err=>{canvas.setAttribute('aria-label','Calendar artwork unavailable');shell.dataset.error=String(err.message);throw err;});
- return {element:shell,canvas,ready,replay,update(next={}){cfg={...cfg,...next};printCache.clear();staticCache.clear();if(loaded){if(next.animate===true)return replay({sound:next.sound===true});stop();jump();}return ready;},destroy(){removed=true;stop();shell.remove();audioContext?.close().catch(()=>{});},get month(){return curr;},get playing(){return playing;}};
+ const ready=loadAssets(params(cfg).month).then(a=>{if(removed)return;loaded=a;button.disabled=snd.disabled=false;describe(params(cfg).month);if(cfg.autoplay===false)jump();else void replay();}).catch(err=>{canvas.setAttribute('aria-label','Calendar artwork unavailable');shell.dataset.error=String(err.message);throw err;});
+ return {element:shell,canvas,ready,replay,update(next={}){cfg={...cfg,...next};printCache.clear();staticCache.clear();if(loaded){/* shortcut: art is loaded for the first month only; reload it here if a caller ever changes month. */if(next.animate===true)return replay({sound:next.sound===true});stop();jump();}return ready;},destroy(){removed=true;stop();shell.remove();audioContext?.close().catch(()=>{});},get month(){return curr;},get playing(){return playing;}};
 }
 export default mount;

@@ -39,7 +39,7 @@ function ScreenTime({ data, animate }) {
   const days = total / 86400;
   const cells = 365 + Number(gridYear % 4 === 0 && (gridYear % 100 !== 0 || gridYear % 400 === 0));
   return <>
-    <Plate src={wrapped('01-screen-time/approved/background.png')} className="ref-full" />
+    <Plate src={wrapped('01-screen-time/background.webp')} className="ref-full" />
     <svg viewBox="0 0 736 1308" className="ref-full ref-time-art" aria-hidden="true">
       <text x="40" y="123" fontSize="31" fontWeight="700">The hours added up.</text>
       <text x="34" y="288" className="ref-pixel" fontSize="218" letterSpacing="-9" fill="#ff3381">{number(shown)}</text>
@@ -98,8 +98,8 @@ const balloonArt = [
   ['orange', 223, 786, 269, 301, 356, 1055],
   ['yellow', 461, 789, 266, 314, 553, 1060],
 ];
-const balloonLayers = balloonArt.map(([color]) => wrapped(`04-categories/balloon-${color}-generated.png`));
-const emptySky = wrapped('04-categories/sky-empty-generated.png');
+const balloonLayers = balloonArt.map(([color]) => wrapped(`04-categories/balloon-${color}.webp`));
+const emptySky = wrapped('04-categories/sky.webp');
 
 function useEntranceAssets(animate, assets) {
   const [state, setState] = useState('wait');
@@ -116,7 +116,7 @@ function useEntranceAssets(animate, assets) {
   return animate ? state : 'still';
 }
 
-const balloonEntrance = [emptySky, ...balloonLayers];
+export const balloonEntrance = [emptySky, ...balloonLayers];
 
 function Balloons({ data, animate }) {
   const uid = useId();
@@ -134,7 +134,7 @@ function Balloons({ data, animate }) {
     </g>;
   };
   return <svg className="ref-full" viewBox="0 0 736 1308" aria-hidden="true">
-    <image href={state === 'still' ? wrapped('04-categories/approved/translucent-bunch.png') : emptySky} width="736" height="1308" />
+    <image href={state === 'still' ? wrapped('04-categories/bunch.webp') : emptySky} width="736" height="1308" />
     {state === 'ready' && [4, 3, 2, 1, 0].map((i) => {
       const [color, x, y, width, height, endX, endY] = balloonArt[i];
       return <g key={color} className="ref-balloon" style={{ '--i': i }}><g className="ref-balloon-sway" style={{ '--i': i }}>
@@ -369,6 +369,11 @@ async function mountPuzzle(host, data) {
     caption.textContent = words;
     for (const [key, v] of Object.entries({ y, 'font-size': size, 'font-family': 'DM Sans', 'font-weight': 700, stroke: 'none' })) caption.setAttribute(key, v);
   }
+  // The plaid carries on above the card on a tall phone.
+  const plaid = art.querySelector('#red-plaid').cloneNode();
+  plaid.removeAttribute('id');
+  plaid.setAttribute('transform', 'scale(1 -1)');
+  art.prepend(plaid);
   host.replaceChildren(art);
   return { destroy: () => art.remove() };
 }
@@ -412,6 +417,14 @@ function SourceArt({ card, animate, onReady }) {
   </>;
 }
 
+// A tall phone shows more than 9:16. Plain backgrounds stretch up to fill it. These have things drawn on or into them,
+// so a second copy carries on from the card's top edge instead; reference.css sets how far each one stretches.
+const above = {
+  1: () => wrapped('01-screen-time/background.webp'), 2: (data) => wrapped(`motion/02/art/paper-${String(data.month).padStart(2, '0')}.jpg`),
+  4: () => emptySky, 5: () => wrapped('05-unlocks/bronze-escutcheon-only.jpg'), 9: () => wrapped('motion/09/assets/top.webp'),
+  10: () => wrapped('motion/10/assets/scene.webp'), 11: () => reference('crt-room.svg'), 14: () => wrapped('motion/14/assets/wall.webp'), 15: () => '/assets/room/ufo-sky.png',
+};
+
 export function ReferenceArt({ card, animate = false, onReady }) {
   const Scene = card.Scene || scenes[card.id];
   const period = !ownFooter.includes(card.id) && (card.data.period || card.data.footer);
@@ -419,6 +432,7 @@ export function ReferenceArt({ card, animate = false, onReady }) {
   const note = noteFor(card);
   useEffect(() => { if (Scene && !waits) onReady?.(); }, [Scene, waits, onReady]);
   return <article className={`ref-art ref-art-${card.id}${animate ? ' ref-playing' : ''}`} style={{ backgroundColor: card.color }} role="img" aria-label={card.alt}>
+    {above[card.id] && <img className="ref-above" src={above[card.id](card.data)} alt="" />}
     {Scene ? <Scene data={card.data} animate={animate} onReady={onReady} /> : <SourceArt card={card} animate={animate} onReady={onReady} />}
     {note && <Hand {...note} />}
     {period && <footer className="ref-card-period">{period}</footer>}

@@ -13,7 +13,7 @@ export function mount(host,input={}){
  const defs=n('defs'),clip=n('clipPath',{id:u,clipPathUnits:'userSpaceOnUse'});
  clip.append(n('path',{d:'M116 324H578V694L429 835H266L116 692Z'}));defs.append(clip);
  const back=photo('scene.webp',0,0,716,1268),opening=n('g',{'clip-path':'url(#'+u+')'});
- const paper=n('g',{class:'chronic-slide10__paper'}),blank=photo('blank-note.png',115,376,466,472),wa=photo('whatsapp-mark.png',473,557,56,55);
+ const paper=n('g',{class:'chronic-slide10__paper'}),blank=photo('blank-note.webp',115,376,466,472),wa=photo('whatsapp-mark.png',473,557,56,55);
  const title=text(347,470,{'font-family':'DM Sans,Arial,sans-serif','font-size':16,'font-weight':700,'letter-spacing':3.1,fill:'#45283d',class:'chronic-slide10__note-title'});
  const app=text(347,610,{'font-family':'Pixelta,Georgia,serif','font-size':76,fill:'#41263e',class:'chronic-slide10__app'});
  const since=text(347,696,{'font-family':'DM Sans,Arial,sans-serif','font-size':39,fill:'#503548',class:'chronic-slide10__year'});

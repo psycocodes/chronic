@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import QRCode from 'qrcode';
 import { AVATARS } from './lib/avatars.js';
 import { NOTES } from './lib/hand.js';
+import { ICONS } from './icons.js';
 
 // ---------- tiny router ----------
 const listeners = new Set();
@@ -18,7 +19,7 @@ export function Link({ to, className, children, ...rest }) {
   return <a href={to} className={className} onClick={(e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); go(to); }} {...rest}>{children}</a>;
 }
 
-// ---------- local state (never leaves the browser unless you join a room) ----------
+// ---------- local state (only leaves the browser when you join a room or send a wrap to your computer) ----------
 const KEY = 'chronic.me';
 export const store = {
   me: () => JSON.parse(localStorage.getItem(KEY) || 'null'),
@@ -29,6 +30,12 @@ export const store = {
   rooms: () => JSON.parse(localStorage.getItem('chronic.rooms') || '{}'),
   setRoom: (code, memberId, publicId) => localStorage.setItem('chronic.rooms', JSON.stringify({ ...store.rooms(), [code]: { memberId, publicId } })),
   pending: () => sessionStorage.getItem('chronic.pending') || localStorage.getItem('chronic.pending'),
+  // The computer whose QR code this phone scanned. Old scans are ignored: that page is long closed.
+  computer: () => { const c = JSON.parse(localStorage.getItem('chronic.computer') || 'null'); return c && Date.now() - c.at < 3 * 3600e3 ? c.code : null; },
+  setComputer: (code) => localStorage.setItem('chronic.computer', JSON.stringify({ code, at: Date.now() })),
+  // This computer's own QR code, kept through a reload so a phone that already scanned it still gets through.
+  pair: () => sessionStorage.getItem('chronic.pair'),
+  setPair: (code) => { if (code) sessionStorage.setItem('chronic.pair', code); else sessionStorage.removeItem('chronic.pair'); },
   setPending: (c) => { if (c) { sessionStorage.setItem('chronic.pending', c); localStorage.setItem('chronic.pending', c); } else { sessionStorage.removeItem('chronic.pending'); localStorage.removeItem('chronic.pending'); } },
 };
 
@@ -48,8 +55,8 @@ export async function saveFile(file) {
 export const SHORTCUT_NAME = 'Chronic Wrap';
 export const SHORTCUT_ICLOUD = import.meta.env.VITE_SHORTCUT_URL || '';
 export const APK = { app: '/downloads/chronic.apk' };
-export const androidConnect = (room) => {
-  const q = room ? `?room=${room}` : '';
+export const androidConnect = (room, computer) => {
+  const q = room || computer ? `?${[room && `room=${room}`, computer && `pc=${computer}`].filter(Boolean).join('&')}` : '';
   const fallback = encodeURIComponent(`${location.origin}/connect/android?missing=1${room ? `&room=${room}` : ''}`);
   return `intent://connect${q}#Intent;scheme=chronic;package=dev.chronic.app;S.browser_fallback_url=${fallback};end`;
 };
@@ -74,6 +81,15 @@ export function Avatar({ name, size }) {
   return <span className="avatar" style={{ '--avatar': discs[AVATARS.indexOf(name)], ...(size ? { '--size': `${size}px` } : {}) }}>
     <img src={`/assets/room/avatar-${name}.webp`} alt="" draggable="false" />
   </span>;
+}
+
+export const Icon = ({ name }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[name]} fill="currentColor" /></svg>;
+
+// The title bar of a Windows XP window. Maximise works (site.css sizes the window); the other two are for looks.
+export function TitleBar({ children }) {
+  const [max, setMax] = useState(false);
+  return <header><img src="/assets/reference/folder-closed.png" alt="" /><span aria-hidden="true">{children}</span><i className="xp-min" />
+    <button type="button" className="xp-max" aria-label="Maximise window" aria-pressed={max} title={max ? 'Restore' : 'Maximise'} onClick={() => setMax(!max)} /><i className="xp-close" /></header>;
 }
 
 export const Hand = ({ id, className = '', style }) => <span className={`hand ${className}`} style={style} aria-hidden="true">{NOTES[id]}</span>;

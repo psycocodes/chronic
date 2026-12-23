@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { go, saveFile, store } from './ui.jsx';
+import { Icon, go, saveFile, store } from './ui.jsx';
 import { redact } from './lib/payload.js';
 import { referenceDeck } from './lib/reference-deck.js';
 import { H, LOOKS, W, aiPrompt, arrange, canvas, develop, findPerson, hit, loadImage, makeTiles, paint, tileSheet, uncover } from './lib/keepsake.js';
@@ -136,7 +136,7 @@ export default function Studio({ exit }) {
       <p>Drag a tile to move it. Tap one to send it behind you. Drag the photo to line it up.</p>
     </div>
     <div className="studio-tools">
-      <label className="btn studio-photo">{subject?.backdrop || !subject ? 'Add your photo' : 'Change photo'}<input type="file" accept="image/*" onChange={addPhoto} /></label>
+      <label className="btn studio-photo">{subject?.backdrop || !subject ? 'Add your photo' : 'Change photo'}<Icon name="plus" /><input type="file" accept="image/*" onChange={addPhoto} /></label>
       <p className="studio-note">You, your pet, your desk, anything. It stays on this device.</p>
       <p role="status" className="studio-status">{status}</p>
       {error && <p role="alert" className="form-error">{error}</p>}
@@ -145,14 +145,14 @@ export default function Studio({ exit }) {
         <div>{data.items.map((item, i) => <button key={i} type="button" aria-pressed={!off.has(i)} onClick={() => setOff((now) => { const next = new Set(now); if (!next.delete(i)) next.add(i); return next; })}>{item.value} {item.label}</button>)}</div></fieldset>
       <label className="field">Photo size<input type="range" min=".6" max="2.5" step=".01" value={zoom} onChange={(e) => setZoom(Number(e.target.value))} /></label>
       <div className="studio-go">
-        <button type="button" className="btn quiet" disabled={!shown?.length} onClick={() => { setMoved({}); setTurn(turn + 1); }}>Shuffle</button>
-        <button type="button" className="btn" disabled={busy || !shot || !places} onClick={save}>{busy ? 'Saving…' : 'Save my keepsake'}</button>
+        <button type="button" className="btn quiet" disabled={!shown?.length} onClick={() => { setMoved({}); setTurn(turn + 1); }}>Shuffle<Icon name="shuffle" /></button>
+        <button type="button" className="btn" disabled={busy || !shot || !places} onClick={save}>{busy ? 'Saving…' : 'Save my keepsake'}<Icon name="download" /></button>
       </div>
       <details className="studio-ai"><summary>Take it further with AI</summary>
         <p>Any image app that edits photos can build a wilder version. Give it three things: your photo, the tiles, and this prompt.</p>
         <div className="studio-go">
-          <button type="button" className="btn quiet" onClick={copy}>Copy the prompt</button>
-          <button type="button" className="btn quiet" disabled={busy || !shown?.length} onClick={() => keep(() => tileSheet(shown), 'chronic-tiles.png')}>Save the tiles</button>
+          <button type="button" className="btn quiet" onClick={copy}>Copy the prompt<Icon name="copy" /></button>
+          <button type="button" className="btn quiet" disabled={busy || !shown?.length} onClick={() => keep(() => tileSheet(shown), 'chronic-tiles.png')}>Save the tiles<Icon name="download" /></button>
         </div>
         <textarea readOnly rows={6} value={prompt} aria-label="Prompt" onFocus={(e) => e.target.select()} />
         <p className="studio-note">Your photo and these numbers go to the app you pick.</p>

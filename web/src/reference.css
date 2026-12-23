@@ -59,12 +59,10 @@ input, select { font: inherit; color: inherit; }
   white-space: nowrap;
 }
 .ref-brand span { margin-inline-start: 4px; color: var(--ref-blue); font: 700 14px var(--ref-body); }
-.ref-nav nav, .ref-footer nav { display: flex; justify-content: flex-end; gap: 13px; flex-wrap: wrap; }
-.ref-nav nav a, .ref-footer nav a { font-size: 14px; text-underline-offset: 4px; }
+.ref-nav nav { display: flex; justify-content: flex-end; gap: 13px; flex-wrap: wrap; }
+.ref-nav nav a { font-size: 14px; text-underline-offset: 4px; }
 .ref-site button, .ref-player button { transition: transform 120ms var(--ref-ease); }
 .ref-site button:active, .ref-player button:active { transform: translateY(2px); transition-duration: 80ms; }
-.ref-footer { background: #e4eaff; border-top: 1px solid #2d365e4d; padding: 21px 0 24px; }
-.ref-footer > div { width: min(100% - 40px, 980px); margin: auto; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
 
 .ref-dialog {
   --enter-x: 0px;
@@ -102,20 +100,76 @@ input, select { font: inherit; color: inherit; }
 .ref-player:focus { outline: none; }
 .ref-player-head { display: flex; gap: 10px; align-items: center; min-height: 24px; font: 700 11px var(--ref-mono); white-space: nowrap; }
 .ref-player-label { text-transform: uppercase; opacity: .8; margin-left: 5px; }
-.ref-player-head progress { appearance: none; border: 0; flex: 1; min-width: 0; height: 4px; background: #b799bb50; }
-.ref-player-head progress::-webkit-progress-bar { background: #b799bb50; }
-.ref-player-head progress::-webkit-progress-value { background: #ef8fc9; }
-.ref-player-head progress::-moz-progress-bar { background: #ef8fc9; }
+.ref-bars { display: flex; flex: 1; gap: 3px; min-width: 0; --fill: #ef8fc9; }
+.ref-bars i { flex: 1; height: 4px; overflow: hidden; background: #b799bb50; }
+.ref-bars .is-done { background: var(--fill); }
+.ref-bars b { display: block; height: 100%; background: var(--fill); transform-origin: 0 0; animation: ref-bar linear both; }
+@keyframes ref-bar { from { transform: scaleX(0); } }
+.icon { flex: none; width: 24px; height: 24px; }
+.ref-x .icon { display: block; margin: auto; }
+.is-held .ref-frame, .is-held .ref-frame * { animation-play-state: paused !important; }
+.ref-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 5px; background: var(--card); color: #fff4e1; text-shadow: 0 0 4px #251b4b; font: 16px var(--ref-mono); animation: ref-fade 200ms 250ms both; }
+.ref-loading i { width: 5px; height: 5px; background: currentColor; box-shadow: 0 0 4px #251b4b; animation: ref-dot 900ms steps(2, jump-none) infinite; }
+.ref-loading i:nth-child(2) { animation-delay: 150ms; }
+.ref-loading i:nth-child(3) { animation-delay: 300ms; }
+@keyframes ref-dot { from { opacity: .15; } }
 .ref-player-controls { display: flex; gap: 8px; }
-.ref-player-controls button { flex: 1; min-height: 40px; border: 1px solid currentColor; }
+.ref-player-controls button { display: flex; align-items: center; justify-content: center; gap: 8px; flex: 1; min-height: 40px; border: 1px solid currentColor; }
 .ref-player-controls button:last-child:not(:disabled) { color: #251b4b; background: #d9ff58; border-color: #d9ff58; }
 .ref-player button:disabled { opacity: .42; cursor: default; }
+.ref-player-actions button { display: inline-flex; align-items: center; gap: 4px; }
+.ref-player-actions .icon { width: 16px; height: 16px; }
+.is-story .ref-player-actions .icon { width: 24px; height: 24px; }
 .ref-player-actions { display: flex; justify-content: space-between; gap: 2px 5px; flex-wrap: wrap; }
 .ref-player-actions button, .ref-player-exit :is(a,button) { padding: 4px 0; min-height: 32px; text-decoration: underline; text-underline-offset: 3px; font-size: 13px; }
 .ref-player-exit { text-align: center; }
 .ref-frame { position: relative; width: 100%; aspect-ratio: 9 / 16; overflow: hidden; isolation: isolate; }
 .ref-wipe { position: absolute; z-index: 4; inset: 0; pointer-events: none; animation: ref-wipe 340ms var(--ref-ease) forwards; }
 @keyframes ref-wipe { to { transform: translateX(var(--wipe-direction)); } }
+
+/* The last card makes room for its two buttons, so they show without scrolling. */
+.ref-story-dialog .has-exit .ref-frame { width: min(100%, calc((100dvh - 263px) * 9 / 16)); margin: 0 auto; }
+.ref-story-dialog .ref-player-exit { gap: 10px; }
+.ref-story-dialog .ref-player-exit .btn { border-color: var(--fill); padding-left: 12px; gap: 10px; font-size: 15px; }
+.ref-story-dialog .ref-player-exit .icon { width: 36px; padding: 8px; }
+/* On a phone the wrap is a story: tap the sides, hold to pause, and it plays on by itself. */
+.is-story .ref-player-controls:not(:focus-within) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.is-story .ref-frame { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.is-story .ref-bars i { border: 1px solid #251b4b; height: 6px; background: #251b4b66; }
+.is-story .ref-bars .is-done { background: var(--fill); }
+.is-story .ref-player-actions { justify-content: flex-end; gap: 6px; }
+.is-story :is(.ref-player-actions button, .ref-x) { display: grid; place-items: center; width: 40px; min-width: 0; height: 40px; min-height: 0; padding: 0; color: #fffbea; background: #251b4bc4; border: 1px solid #fffbea80; }
+.is-story .ref-player-actions span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.is-story .ref-player-count, .is-story .ref-player-actions .ref-wide-only { display: none; }
+@media (max-width: 620px) {
+  .ref-story-dialog { width: 100vw; min-width: 0; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; box-shadow: none; overflow: hidden; }
+  .ref-story-dialog .ref-player { --top: 62px; --above: max(0px, 100dvh - 100vw * 16 / 9); --card-line: 0; position: relative; overflow: hidden; display: flow-root; height: 100dvh; background: var(--card); transition: background-color 300ms; }
+  .ref-story-dialog .ref-frame { width: min(100vw, calc(100dvh * 9 / 16)); margin: var(--above) auto 0; overflow: visible; transform: scaleX(clamp(1, tan(atan2(100vw, 100dvh * 9 / 16)), 1.08)); } /* A short screen widens the card a touch, to reach both sides. */
+  /* The card sits at the bottom of the screen and its background carries on to the top. */
+  .ref-story-dialog .ref-art { contain: size layout; overflow: visible; }
+  .ref-story-dialog .ref-art:not(.ref-art-16) > img.ref-full:first-child { top: calc(-1 * var(--above)); height: calc(100% + var(--above)); object-fit: fill; }
+  /* Flipped, so it meets the card without a seam. --k stretches it; --cut skips a dark edge scanned into the picture. */
+  .ref-story-dialog .ref-above { --k: 1; --cut: 0; position: absolute; top: 0; left: 0; display: block; width: 100%; height: 100%; object-fit: cover; clip-path: inset(calc(var(--cut) * 100%) 0 0); transform: translateY(calc(var(--cut) * (1 + var(--k)) * 100%)) scaleY(calc(-1 * var(--k))); transform-origin: 0 0; }
+  .ref-story-dialog .ref-art-1 .ref-above { --cut: .004; z-index: 1; }
+  .ref-story-dialog .ref-art-5 .ref-dolly img:first-child { clip-path: inset(4.5% 0 0); }
+  .ref-story-dialog .ref-art-5 .ref-above { --cut: .045; top: -2.75%; left: -2.55%; width: 105%; height: 105%; }
+  .ref-story-dialog .ref-art-9 .ref-above { --k: 9; --cut: .012; z-index: 1; height: 14.41%; object-fit: fill; }
+  .ref-story-dialog .ref-art-10 .ref-above { --k: 2.6; --cut: .004; z-index: 1; }
+  .ref-story-dialog .ref-art-14 .ref-above { height: 61.03%; object-fit: fill; }
+  .ref-story-dialog .ref-art-15 .ref-above { height: 56.25%; image-rendering: pixelated; }
+  .ref-story-dialog .ref-art-13 svg { overflow: visible; }
+  .ref-story-dialog .ref-wipe { inset: calc(-1 * var(--above)) -50vw -100px; }
+  .ref-story-dialog .has-exit { --above: var(--top); }
+  .ref-story-dialog .has-exit .ref-frame { width: min(100vw, calc((100dvh - var(--top) - 80px) * 9 / 16)); margin-top: var(--top); transform: none; }
+  .ref-story-dialog .ref-player-head { position: absolute; z-index: 6; inset: 6px 8px auto; min-height: 0; }
+  .ref-story-dialog .ref-bars { --fill: #fffbea; }
+  .ref-story-dialog .ref-x { position: absolute; top: 11px; right: 0; }
+  .ref-story-dialog .ref-player-actions { position: absolute; z-index: 6; top: 17px; right: 54px; }
+  .ref-story-dialog .ref-player > [role=alert] { position: absolute; z-index: 6; inset: auto 12px 88px; margin: 0; padding: 10px; background: #251b4b; color: #fffbea; }
+  .ref-story-dialog .ref-player-exit { position: absolute; z-index: 6; inset: auto 8px 14px; flex-wrap: nowrap; gap: 10px; padding: 0; }
+  .ref-story-dialog .ref-player-exit .btn { border-color: #251b4b; padding-left: min(12px, 2.6vw); gap: min(10px, 2.2vw); font-size: min(15px, 3.75vw); white-space: nowrap; }
+  .ref-story-dialog .ref-player-exit .icon { width: 34px; padding: 7px; }
+}
 .ref-debug { padding-bottom: 36px; }
 .ref-debug-main { width: min(100% - 28px, 720px); display: grid; gap: 12px; margin: 24px auto 0; }
 .ref-debug-main h1 { font-size: 39px; }
@@ -143,6 +197,7 @@ input, select { font: inherit; color: inherit; }
 }
 .ref-full { position: absolute; inset: 0; width: 100%; height: 100%; }
 img.ref-full { object-fit: cover; }
+.ref-above { display: none; }
 .ref-plate { position: absolute; display: block; pointer-events: none; user-select: none; }
 .ref-card-period { position: absolute; left: 4.2%; right: 4.2%; z-index: 3; }
 .ref-card-period { bottom: 2.3%; font: 700 2.7cqw/1.1 var(--ref-body); }
@@ -240,7 +295,7 @@ img.ref-full { object-fit: cover; }
 .ref-source-mount > svg { max-height: 100%; }
 /* The drawer caps its own width, which leaves the 1080px export half empty. */
 .ref-source-mount > .cdr9 { width: 100%; }
-.ref-fallback { display: grid; align-content: center; padding: 10cqw; color: #fff4e1; font-size: 7cqw; }
+.ref-fallback { animation: ref-fade 200ms 600ms both; display: grid; align-content: center; padding: 10cqw; color: #fff4e1; font-size: 7cqw; }
 
 .ref-playing .ref-crt-screen, .ref-playing .ref-led-on { animation: ref-flicker 700ms calc(var(--wait, 0ms) + 1s) both; }
 @keyframes ref-flicker { 0%, 22%, 44% { opacity: 0; } 12%, 32%, 60% { opacity: .8; } 50% { opacity: .2; } }

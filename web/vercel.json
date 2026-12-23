@@ -1,6 +1,7 @@
 {
   "rewrites": [{ "source": "/((?!api/|assets/|downloads/).*)", "destination": "/index.html" }],
   "headers": [
+    { "source": "/assets/(.*)\\.(webp|png|jpg|jpeg|svg|ttf|otf|woff2|wav)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }] },
     { "source": "/downloads/(.*).apk", "headers": [{ "key": "Content-Type", "value": "application/vnd.android.package-archive" }] }
   ]
 }

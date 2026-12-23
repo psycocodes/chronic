@@ -1,13 +1,16 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { Link, QR, go, usePath, store, Avatar, Hand, APK, androidConnect, iosRun, platform, SHORTCUT_ICLOUD, SHORTCUT_NAME } from './ui.jsx';
-import { rawFromHash, normalize, redact, fmt, textToB64url, b64ToText } from './lib/payload.js';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, QR, go, usePath, store, Avatar, Hand, Icon, TitleBar, APK, androidConnect, iosRun, platform, SHORTCUT_ICLOUD, SHORTCUT_NAME } from './ui.jsx';
+import { rawFromHash, parseHash, normalize, redact, fmt, textToB64url, b64ToText } from './lib/payload.js';
+import { newPairCode, newTypedCode, fromTyped, isPairCode, sendWrap, receiveWrap, forgetWrap } from './lib/pair.js';
 import { SENSITIVE, CATS } from './lib/categories.js';
 import { AVATARS, AVATAR_NAMES, avatarOf, randomAvatar } from './lib/avatars.js';
 import { ROOM_RE, sanitizeMember } from './lib/sanitize.js';
 import { referenceDeck } from './lib/reference-deck.js';
 import { ReferenceHome, ReferenceNav } from './reference-home.jsx';
-import { ReferenceStory } from './reference-player.jsx';
+import { ReferenceStory, useWarmDeck } from './reference-player.jsx';
 import Room from './Room.jsx';
+import { CodeScreen } from './crt.jsx';
+import { demoRoom } from './lib/demo.js';
 import { Scenery } from './scenery.jsx';
 import { Stepper, AndroidScreens, IosScreens, Action } from './onboard.jsx';
 
@@ -19,9 +22,79 @@ export default function App() {
   const room = path.match(/^\/r\/([A-Za-z2-9]{6})$/)?.[1]?.toUpperCase();
   if (room) return <Room key={room} code={room} />;
   if (path === '/debug' && Debug) return <Suspense><Debug /></Suspense>;
-  const pages = { '/': ReferenceHome, '/start': Start, '/connect/android': ConnectAndroid, '/connect/ios': ConnectIos, '/import': Import, '/me': Me, '/wrap': Wrap, '/keepsake': Keepsake, '/downloads': ConnectAndroid, '/demo': DemoRoom };
+  const pages = { '/': ReferenceHome, '/start': Start, '/connect/android': ConnectAndroid, '/connect/ios': ConnectIos, '/import': Import, '/me': Me, '/wrap': Wrap, '/keepsake': Keepsake, '/downloads': ConnectAndroid, '/demo': DemoRoom, '/room': RoomDoor, '/pc': PhoneDoor, '/privacy': Privacy };
   const Page = pages[path] || NotFound;
   return <Page />;
+}
+
+function RoomDoor() {
+  const [code, setCode] = useState('');
+  const [error, setError] = useState('');
+  const me = store.me();
+  const join = (event) => {
+    event.preventDefault();
+    if (ROOM_RE.test(code)) go('/r/' + code);
+    else setError('That isn’t a room code. Enter the six characters from your invite.');
+  };
+  return <Shell>
+    <h1>Make it a<br /><em>group</em> problem.</h1>
+    <div className="door">
+      <form onSubmit={join} className="door-code">
+        <CodeScreen code={code} error={!!error} onChange={(value) => { setCode(value); setError(''); }} />
+        <button type="submit" className="btn big">Join the room<Icon name="join" /></button>
+        {error && <p role="alert" className="form-error">{error}</p>}
+      </form>
+      <div className="door-new">
+        <h2>No code yet?</h2>
+        <p>Start a room and send the link. You’ll get five slides together, awards, and a leaderboard. Android and iPhone play on the same terms.</p>
+        <p className="door-friends">{demoRoom().map((m, i) => <span key={m.id} style={{ '--i': i }}><Avatar name={avatarOf(m)} size={62} /></span>)}</p>
+        <div className="door-actions">{me ? <CreateRoom p={me} /> : <Link to="/start" className="btn alt">Make my wrap first<Icon name="next" /></Link>}<Link to="/r/DEMO22" className="btn quiet">Look around a demo room<Icon name="look" /></Link></div>
+      </div>
+    </div>
+  </Shell>;
+}
+
+const phoneWords = { label: 'Code from your phone', title: 'PHONE CODE', wrong: 'CHECK YOUR PHONE', ready: 'PRESS OPEN' };
+
+// Where the six characters a phone shows are typed.
+function PhoneDoor() {
+  const [code, setCode] = useState('');
+  const [state, setState] = useState('ready');
+  const open = async (event) => {
+    event.preventDefault();
+    setState('busy');
+    const full = await fromTyped(code);
+    const p = await receiveWrap(full);
+    if (p) arrive(p, full); else setState('missing');
+  };
+  return <Shell>
+    <h1>Bring it to the<br /><em>big screen</em>.</h1>
+    <div className="door">
+      <form onSubmit={open} className="door-code">
+        <CodeScreen words={phoneWords} code={code} error={state === 'missing'} onChange={(value) => { setCode(value); setState('ready'); }} />
+        <button type="submit" className="btn big" disabled={state === 'busy'}>{state === 'busy' ? 'Opening…' : 'Open my wrap'}<Icon name="open" /></button>
+        {state === 'missing' && <p role="alert" className="form-error">Nothing came through under that code. Codes last 30 minutes and work once. Check it, or send again from your phone.</p>}
+      </form>
+      <div className="door-new">
+        <h2>Where’s the code?</h2>
+        <p>On your phone, tap <b>Send to my computer</b>. You’ll find it in the Chronic app, and next to your wrap on this site. Your phone shows six characters. Type them here.</p>
+        <div className="door-actions"><Link to="/start" className="btn alt">I don’t have a wrap yet<Icon name="next" /></Link></div>
+      </div>
+    </div>
+  </Shell>;
+}
+
+function Privacy() {
+  return <Shell>
+    <h1>What leaves<br />your <em>phone</em>?</h1>
+    <Window title="privacy.exe" className="privacy">
+      <section><Icon name="lock" /><div><h2>On your own, nothing we can read.</h2><p>Your numbers go from your phone’s settings straight to its browser and stay there. There’s no account. Photos you add to a keepsake stay on your device too.</p>
+        <p>Want it on a computer? If you tap <b>Send to my computer</b>, your phone locks your wrap and passes it through our server. It takes the code you scanned or typed to unlock it, and that code never reaches us. The wrap is deleted when it arrives, or after 30 minutes.</p></div></section>
+      <section><Icon name="friends" /><div><h2>In a room, a summary.</h2><p>Starting or joining a room uploads your name and face, your screen time by app, category, hour and day, your unlocks and notifications, and your longest session. You <Link to="/me">choose which app names show</Link>, and hidden ones aren’t sent.</p>
+        <p>Anyone with the room code can see it. Rooms don’t delete themselves yet.</p></div></section>
+      <section><Icon name="look" /><div><h2>On this site, page counts.</h2><p>We count visits to see which pages people open. Your numbers and room codes are never part of that.</p></div></section>
+    </Window>
+  </Shell>;
 }
 
 function DemoRoom() {
@@ -44,7 +117,7 @@ function Shell({ step, children }) {
 }
 
 export function Window({ title, className = '', children }) {
-  return <section className={`win ${className}`}><header aria-hidden="true"><span>{title}</span><i /><i /><i /></header><div className="win-body">{children}</div></section>;
+  return <section className={`win ${className}`}><TitleBar>{title}</TitleBar><div className="win-body">{children}</div></section>;
 }
 
 export function AvatarPicker({ value, onChange }) {
@@ -72,7 +145,7 @@ function Start() {
     <h1>Who’s been<br /><em>online</em>?<Hand id="start" className="beside" /></h1>
     <Window title="hello.exe" className="start-window">
       <form className="start-form" onSubmit={next}>
-        <div className="start-face"><Avatar key={avatar} name={avatar} size={148} /><button type="button" className="link" onClick={() => setAvatar(randomAvatar(avatar))}>Shuffle</button></div>
+        <div className="start-face"><Avatar key={avatar} name={avatar} size={148} /><button type="button" className="link" onClick={() => setAvatar(randomAvatar(avatar))}><Icon name="shuffle" />Shuffle</button></div>
         <div className="start-fields">
           <label className="field">Your name<input required maxLength={24} autoComplete="given-name" autoFocus={device === 'desktop'} value={name} onChange={(e) => setName(e.target.value)} pattern=".*\S.*" title="Type a name" placeholder="What your friends call you" /></label>
           <AvatarPicker value={avatar} onChange={setAvatar} />
@@ -81,22 +154,104 @@ function Start() {
         </div>
       </form>
     </Window>
+    {device === 'desktop' && <p className="have-code">Wrap already on your phone? <Link to="/pc">Type its code</Link> and open it here.</p>}
   </Shell>;
 }
 
-// The name typed on a laptop rides along in the QR code's #fragment, which is never sent to a server.
-const handoff = (draft) => (draft ? `#me=${textToB64url(JSON.stringify([draft.name, draft.avatar]))}` : '');
+// The name typed on a computer, and the code that brings the wrap back to it, ride along in the QR code's #fragment,
+// which is never sent to a server.
+const handoff = (draft, pair) => `#${draft ? `me=${textToB64url(JSON.stringify([draft.name, draft.avatar]))}&` : ''}pc=${pair}`;
 function useHandoff() {
   useState(() => {
-    const code = location.hash.match(/^#me=([\w-]+)$/)?.[1];
-    if (!code) return;
-    try {
-      const [name, avatar] = JSON.parse(b64ToText(code));
-      store.setDraft({ name: String(name).slice(0, 24), avatar: avatarOf({ avatar, name }) });
-    } catch { /* a mangled code just means typing the name again */ }
-    history.replaceState(null, '', location.pathname + location.search);
+    const { me, pc } = parseHash(location.hash);
+    if (isPairCode(pc)) store.setComputer(pc);
+    if (me) {
+      try {
+        const [name, avatar] = JSON.parse(b64ToText(me));
+        store.setDraft({ name: String(name).slice(0, 24), avatar: avatarOf({ avatar, name }) });
+      } catch { /* a mangled code just means typing the name again */ }
+    }
+    if (me || pc) history.replaceState(null, '', location.pathname + location.search);
   });
 }
+
+/** A wrap has reached this computer: keep it, clear it off the server and open it. */
+function arrive(p, code) {
+  store.setMe(p);
+  store.setDraft({ name: p.name, avatar: avatarOf(p) });
+  forgetWrap(code);
+  go('/me', true);
+}
+
+// On a computer: show a code, then wait for the phone that scans it to send its wrap here.
+function usePair(waiting) {
+  const [code] = useState(() => {
+    if (!waiting) return null;
+    if (!isPairCode(store.pair())) store.setPair(newPairCode());
+    return store.pair();
+  });
+  useEffect(() => {
+    if (!code) return;
+    const since = Date.now();
+    let timer, over = false;
+    const check = async () => {
+      const p = document.hidden ? null : await receiveWrap(code);
+      if (over) return;
+      if (p) {
+        store.setPair(null);
+        arrive(p, code);
+        return;
+      }
+      clearTimeout(timer);
+      timer = setTimeout(check, Date.now() - since < 10 * 60e3 ? 3000 : 15000);
+    };
+    check();
+    document.addEventListener('visibilitychange', check);
+    return () => { over = true; clearTimeout(timer); document.removeEventListener('visibilitychange', check); };
+  }, [code]);
+  return code;
+}
+
+const Waiting = () => <p className="notice waiting" role="status"><i aria-hidden="true" /><span>Waiting for your phone. Keep this page open and your wrap will show up here. Already have the app? Tap <b>Send to my computer</b> in it and <Link to="/pc">type the code it shows</Link>.</span></p>;
+
+// Set when the person already tapped "Send to my computer" in the Android app, so they don't have to tap it twice.
+// Kept in memory, not in the address, so that no link can make a phone send the wrap it holds.
+let sendOnArrival = false;
+
+// The phone's way to a bigger screen. It never sends by itself, because a scanned link could have come from anyone.
+function SendToComputer({ p }) {
+  const [scanned] = useState(store.computer);
+  const [state, setState] = useState('ready');
+  const [typed, setTyped] = useState(null);
+  const note = useRef(null);
+  const send = async (code) => {
+    setState('busy');
+    try {
+      const fresh = code ? null : newTypedCode();
+      await sendWrap(code || await fromTyped(fresh), p);
+      setTyped(fresh);
+      setState('sent');
+    } catch { setState('failed'); }
+  };
+  useEffect(() => { if (state === 'sent') note.current.scrollIntoView({ block: 'nearest' }); }, [state, typed]);
+  useEffect(() => {
+    if (!sendOnArrival) return;
+    sendOnArrival = false;
+    send(scanned);
+  });
+  return <>
+    <button className="btn alt" disabled={state === 'busy'} onClick={() => send(typed ? null : scanned)}>{state === 'busy' ? 'Sending…' : state === 'sent' ? (typed ? 'Get a new code' : 'Send again') : 'Send to my computer'}<Icon name="open" /></button>
+    <div role="status" className="send-note" ref={note}>
+      {state === 'sent' && typed ? <><p>On your computer, open <b>{location.host}/pc</b> and type:</p><strong className="typed-code">{typed}</strong><p>It works once, for 30 minutes. Anyone with it can open your wrap.</p></>
+        : state === 'sent' ? <><p><b>Sent. Look at your computer.</b> Your wrap opens there by itself, as long as the page with the code is still open.</p><button className="link" onClick={() => send(null)}>Nothing opened? Get a code to type</button></>
+        : state === 'failed' ? <p className="form-error">It didn’t go through. Check your connection and try again.</p>
+          : scanned && <p>Only send it if the code you scanned was on your own screen.</p>}
+    </div>
+  </>;
+}
+
+// Someone who already has a wrap on this phone can skip setting it all up again.
+const AlreadyWrapped = ({ p }) => <div className="send-back"><h2>Your wrap is already on this phone.</h2><div className="ready-actions"><Link to="/me" className="btn">Open on this phone<Icon name="play" /></Link><SendToComputer p={p} /></div></div>;
 
 function usePending() {
   const [room] = useState(() => {
@@ -110,14 +265,14 @@ function usePending() {
 function ConnectHead({ phone, other, room }) {
   const draft = store.draft();
   return <div className="connect-head">
-    <h1>{draft?.name ? <>{draft.name}, connect<br />your <em>{phone}</em>.</> : <>Connect your<br /><em>{phone}</em>.</>}</h1>
+    <h1>{draft?.name ? <>{draft.name}, hand<br />over the <em>{phone}</em>.</> : <>Hand over<br />the <em>{phone}</em>.</>}</h1>
     <p>{room && <>You’ll land in room <b>{room}</b> when you’re done. </>}Not on {phone}? <Link to={other}>Switch to {phone === 'iPhone' ? 'Android' : 'iPhone'}</Link></p>
   </div>;
 }
 
-function OnPhone({ path, room, phone }) {
-  return <div className="on-phone"><QR text={`${location.origin}${path}${room ? `?room=${room}` : ''}${handoff(store.draft())}`} label={`Scan with your ${phone}`} />
-    <p>Your numbers live on your phone, so the rest happens there. Scan this and carry on.</p></div>;
+function OnPhone({ path, room, phone, pair }) {
+  return <div className="on-phone"><QR text={`${location.origin}${path}${room ? `?room=${room}` : ''}${handoff(store.draft(), pair)}`} label={`Scan with your ${phone}`} />
+    <p>Your numbers live on your phone, so the next part happens there. Scan this and carry on. When you’re done, tap <b>Send to my computer</b> and your wrap opens right here.</p></div>;
 }
 
 function ConnectAndroid() {
@@ -125,24 +280,27 @@ function ConnectAndroid() {
   const room = usePending();
   const missing = new URLSearchParams(location.search).has('missing');
   const here = platform() === 'android';
-  const openApp = here && <a className="btn" href={androidConnect(room)}>Open Chronic</a>;
+  const pair = usePair(!here);
+  const [me] = useState(store.me);
+  const openApp = here && <a className="btn" href={androidConnect(room, store.computer())}>Open Chronic<Icon name="open" /></a>;
   const steps = [
     { title: 'Get the Chronic app', short: 'Install', next: 'It’s installed',
-      body: <>{!here && <OnPhone path="/connect/android" room={room} phone="Android phone" />}
+      body: <>{!here && <OnPhone path="/connect/android" room={room} phone="Android phone" pair={pair} />}
         <p>Android asks before it installs an app from your browser. Tap <b>Settings</b>, turn on <b>Allow from this source</b>, go back, and tap <b>Install</b>.</p></>,
-      action: here && <a className="btn" href={APK.app} download>Download the app</a>,
+      action: here && <a className="btn" href={APK.app} download>Download the app<Icon name="download" /></a>,
       phones: <><AndroidScreens.Download /><AndroidScreens.AllowSource /></> },
     { title: 'Let it read your screen time', short: 'Allow', next: 'It’s on',
       body: <><p>Open Chronic and tap <b>Open Usage Access</b>. Find <b>Chronic</b> in the list and turn on <b>Permit usage access</b>.</p>
         <details><summary>Is the switch greyed out?</summary><p>Try the switch once and tap <b>OK</b> on the warning. Then go back to Chronic, tap <b>Open App info</b>, tap <b>⋮</b> at the top right, and choose <b>Allow restricted settings</b>. The switch will work now.</p></details></>,
       action: openApp, phones: <><AndroidScreens.Usage /><AndroidScreens.Restricted /></> },
     { title: 'Print the receipt, open your wrap', short: 'Print',
-      body: <p>Go back to Chronic. Your receipt prints by itself. Tap <b>Open my wrap</b> and it brings your numbers here.</p>,
-      action: openApp, phones: <AndroidScreens.Ready /> },
+      body: <p>Go back to Chronic. Your receipt prints by itself. Tap {here ? <><b>Open on this phone</b>, or <b>Send to my computer</b> if you started there</> : <><b>Send to my computer</b> and your wrap opens right here</>}.</p>,
+      action: openApp, phones: <AndroidScreens.Ready send={!here} /> },
   ];
   return <Shell step={1}>
     <ConnectHead phone="Android" other="/connect/ios" room={room} />
     {missing && <p className="notice">Chronic isn’t on this phone yet. Install it first, then tap Open Chronic.</p>}
+    {here ? me && store.computer() && <AlreadyWrapped p={me} /> : <Waiting />}
     <Stepper steps={steps} label="Connect Android" />
   </Shell>;
 }
@@ -152,6 +310,8 @@ function ConnectIos() {
   const room = usePending();
   const site = location.origin;
   const here = platform() === 'ios';
+  const pair = usePair(!here);
+  const [me] = useState(store.me);
   const recipe = <ol className="sc-list">
     <Action icon="＋" title={<>New shortcut, named <code>{SHORTCUT_NAME}</code></>}>Tap ⓘ. Under Receive choose <b>Text</b>, and set “If there’s no input” to <b>Continue</b>.</Action>
     <Action icon="⏳" title="Get App & Website Data">Range <b>Last 7 Days</b>, type <b>Apps</b>.</Action>
@@ -164,28 +324,30 @@ function ConnectIos() {
   </ol>;
   const steps = [
     { title: SHORTCUT_ICLOUD ? 'Add the shortcut' : 'Make the shortcut', short: 'Shortcut', next: SHORTCUT_ICLOUD ? 'It’s added' : 'It’s made',
-      body: <>{!here && <OnPhone path="/connect/ios" room={room} phone="iPhone" />}
+      body: <>{!here && <OnPhone path="/connect/ios" room={room} phone="iPhone" pair={pair} />}
         <p>Apple only lets Shortcuts read Screen Time, so that’s how your numbers get here. You need iOS 26 or later.</p>
         {SHORTCUT_ICLOUD ? <details><summary>Build it yourself instead</summary>{recipe}</details> : <><p>In the Shortcuts app, tap <b>+</b> and add these actions in order. You only do this once.</p>{recipe}</>}</>,
-      action: SHORTCUT_ICLOUD && <a className="btn" href={SHORTCUT_ICLOUD}>Add the shortcut</a>,
+      action: SHORTCUT_ICLOUD && <a className="btn" href={SHORTCUT_ICLOUD}>Add the shortcut<Icon name="plus" /></a>,
       phones: <IosScreens.Library name={SHORTCUT_NAME} /> },
     { title: 'Run it and tap Allow', short: 'Run',
-      body: <p>The shortcut reads your last 7 days and opens your wrap in Safari. iPhone asks for Screen Time access the first time.</p>,
-      action: here && <a className="btn" href={iosRun(room)}>Run the shortcut</a>,
+      body: <p>The shortcut reads your last 7 days and opens your wrap in Safari. iPhone asks for Screen Time access the first time.{!here && <> Then tap <b>Send to my computer</b>.</>}</p>,
+      action: here && <a className="btn" href={iosRun(room)}>Run the shortcut<Icon name="play" /></a>,
       phones: <><IosScreens.Allow name={SHORTCUT_NAME} /><IosScreens.Ready /></> },
   ];
   return <Shell step={1}>
     <ConnectHead phone="iPhone" other="/connect/android" room={room} />
+    {here ? me && store.computer() && <AlreadyWrapped p={me} /> : <Waiting />}
     <Stepper steps={steps} label="Connect iPhone" />
   </Shell>;
 }
 
-function finishImport(raw, room) {
+function finishImport(raw, room, send) {
   const known = store.draft() || store.me();
   const p = normalize(raw, known?.name || 'you');
   p.avatar = known ? avatarOf(known) : randomAvatar();
   store.setMe(p);
   if (ROOM_RE.test(room) && room !== 'DEMO22') store.setPending(room);
+  sendOnArrival = send;
   go('/me', true);
 }
 
@@ -198,16 +360,20 @@ function Import() {
       const r = rawFromHash(hash);
       if (!r) throw new Error('This link has no screen time in it. Open it again from the app or the shortcut.');
       if (!r.raw.apps?.length) throw new Error('Your phone sent an empty list. Check that Screen Time access is allowed, then try again.');
-      finishImport(r.raw, r.room);
+      const { pc, to } = parseHash(hash);
+      if (isPairCode(pc)) store.setComputer(pc);
+      finishImport(r.raw, r.room, to === 'pc');
     } catch (e) { setErr(e instanceof SyntaxError || e.name === 'InvalidCharacterError' ? 'This link was cut short. Open it again from your phone.' : e.message); }
   }, [hash]);
-  return <Shell step={1}>{err ? <Window title="oops.exe"><h1>That didn’t open.</h1><p>{err}</p><Link className="btn" to="/start">Start again</Link></Window> : <h1>Reading your receipt…</h1>}</Shell>;
+  return <Shell step={1}>{err ? <Window title="oops.exe"><h1>That didn’t open.</h1><p>{err}</p><Link className="btn" to="/start">Start again<Icon name="retry" /></Link></Window> : <h1>Reading your receipt…</h1>}</Shell>;
 }
 
 const MODES = { show: 'Show', cat: 'Category', hide: 'Hide' };
 
 function Me() {
   const [p, setP] = useState(store.me);
+  const cards = useMemo(() => (p ? referenceDeck(redact(p)) : []), [p]);
+  const ready = useWarmDeck(cards);
   useEffect(() => { if (!p) go('/start', true); }, [p]);
   if (!p) return null;
   const update = (patch) => {
@@ -227,15 +393,16 @@ function Me() {
   for (const app of [p.topDataApp, p.oldestApp]) {
     if (app && !rows.some((row) => row.name === app.name)) rows.push({ ...app, mode: app.mode || (SENSITIVE.has(app.cat) ? 'cat' : 'show') });
   }
+  const onPhone = platform() !== 'desktop';
   const named = p.name.trim() && p.name !== 'you';
   return <Shell step={2}>
     <h1>{named ? <>{p.name}, it’s<br /><em>wrapped</em>.</> : <>It’s all<br /><em>wrapped</em>.</>}<Hand id="ready" className="beside" /></h1>
     <Window title="your_wrap.exe" className="ready-window">
       <div className="ready">
-        <Link to="/wrap" className="ready-play" aria-label="Play my wrap"><img className="ready-closed" src="/assets/reference/folder-closed.png" alt="" /><img className="ready-open" src="/assets/reference/open-wrap-fish.png" alt="" /><span>{referenceDeck(redact(p)).length} slides</span></Link>
+        <Link to="/wrap" className="ready-play" aria-label="Play my wrap"><img className="ready-closed" src="/assets/reference/folder-closed.png" alt="" /><img className="ready-open" src="/assets/reference/open-wrap-fish.png" alt="" /><span>{ready < cards.length ? `loading ${ready}/${cards.length}` : `${cards.length} slides`}</span></Link>
         <div className="ready-copy">
-          <p>Your numbers are in, and they’re only in this browser. Ready to see what they add up to?</p>
-          <Link to="/wrap" className="btn">Play my wrap</Link>
+          <p>{onPhone ? 'Your numbers are in. Where do you want to see what they add up to?' : 'Your numbers are in. Ready to see what they add up to?'}</p>
+          <div className="ready-actions"><Link to="/wrap" className="btn">{onPhone ? 'Open on this phone' : 'Play my wrap'}<Icon name="play" /></Link>{onPhone && <SendToComputer p={p} />}</div>
         </div>
       </div>
       <details open={!named}><summary>Change my name or face</summary>
@@ -266,7 +433,7 @@ export function CreateRoom({ p, label = 'Start a room', className = 'btn alt' })
       go(`/r/${j.code}`);
     } catch { setErr('The room couldn’t be made. Check your connection and try again.'); setBusy(false); }
   };
-  return <><button className={className} disabled={busy} onClick={create}>{busy ? 'Making the room…' : label}</button>{err && <span role="alert" className="form-error">{err}</span>}</>;
+  return <><button className={className} disabled={busy} onClick={create}>{busy ? 'Making the room…' : label}<Icon name="friends" /></button>{err && <span role="alert" className="form-error">{err}</span>}</>;
 }
 
 function Wrap() {
@@ -275,12 +442,12 @@ function Wrap() {
   useEffect(() => { if (!p) go('/start', true); }, [p]);
   if (!p) return null;
   return <div className="ref-site site-page"><Scenery clouds /><ReferenceStory cards={cards} name={`chronic-${p.name}`} onClose={() => go('/me')}
-    exit={<><Link to="/keepsake" className="btn">Make my keepsake</Link><Friends p={p} /></>} /></div>;
+    exit={<><Link to="/keepsake" className="btn">Make my keepsake<Icon name="keep" /></Link><Friends p={p} label="Start a room" /></>} /></div>;
 }
 
 function Friends({ p, label = 'Compare with friends' }) {
   const pending = store.pending();
-  return pending ? <Link to={`/r/${pending}`} className="btn alt">Join room {pending}</Link> : <CreateRoom p={p} label={label} />;
+  return pending ? <Link to={`/r/${pending}`} className="btn alt">Join room {pending}<Icon name="join" /></Link> : <CreateRoom p={p} label={label} />;
 }
 
 function Keepsake() {
@@ -292,5 +459,5 @@ function Keepsake() {
 }
 
 function NotFound() {
-  return <Shell><Window title="404.exe"><h1>Nothing swims here.</h1><p>That page doesn’t exist.</p><Link className="btn" to="/">Go home</Link></Window></Shell>;
+  return <Shell><Window title="404.exe"><h1>Nothing swims here.</h1><p>That page doesn’t exist.</p><Link className="btn" to="/">Go home<Icon name="home" /></Link></Window></Shell>;
 }

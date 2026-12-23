@@ -1,11 +1,13 @@
 // A small stepper, and pictures of the exact screens people will see on their phone.
 import { useState } from 'react';
+import { Icon, TitleBar } from './ui.jsx';
 
 export function Stepper({ steps, label }) {
   const [{ index: i, back }, setStep] = useState({ index: 0, back: false });
   const setI = (index) => setStep({ index, back: index < i });
   const s = steps[i];
   return <section className="win stepper" aria-label={label}>
+    <TitleBar>setup.exe</TitleBar>
     <ol className="step-tabs">{steps.map((st, j) => <li key={st.title}><button onClick={() => setI(j)} aria-current={j === i ? 'step' : undefined}><b>{j < i ? '✓' : j + 1}</b>{st.short}</button></li>)}</ol>
     <div className="step-body" key={i} style={{ '--step-enter': back ? '-18px' : '18px' }}>
       <div className="step-text">
@@ -13,8 +15,8 @@ export function Stepper({ steps, label }) {
         {s.body}
         <div className="step-actions">
           {s.action}
-          {i < steps.length - 1 && <button className={s.action ? 'btn quiet' : 'btn'} onClick={() => setI(i + 1)}>{s.next}</button>}
-          {i > 0 && <button className="link" onClick={() => setI(i - 1)}>Back</button>}
+          {i < steps.length - 1 && <button className={s.action ? 'btn quiet' : 'btn'} onClick={() => setI(i + 1)}>{s.next}<Icon name="next" /></button>}
+          {i > 0 && <button className="link" onClick={() => setI(i - 1)}><Icon name="back" />Back</button>}
         </div>
       </div>
       <div className="phones" aria-hidden="true">{s.phones}</div>
@@ -34,8 +36,8 @@ export const AndroidScreens = {
   AllowSource: () => <Phone caption="Turn it on, go back, install"><b className="ph-title">Install unknown apps</b><div className="ph-row"><span>Allow from this source</span><Toggle className="tap" /></div></Phone>,
   Usage: () => <Phone caption="Turn this on"><b className="ph-title">Usage access</b><AppRow /><div className="ph-row"><span>Permit usage access</span><Toggle className="tap" /></div></Phone>,
   Restricted: () => <Phone caption="Only if the switch is grey"><b className="ph-title">App info <Tap>⋮</Tap></b><AppRow /><div className="ph-menu"><Tap>Allow restricted settings</Tap><span>Uninstall</span></div></Phone>,
-  Ready: () => <Phone caption="Tap Open my wrap" dark><img className="ph-printer" src="/assets/reference/printer.webp" alt="" />
-    <div className="ph-receipt"><b>Ready to unwrap.</b><span>TOP APPS ▒▒▒▒</span><span>UNLOCKS ▒▒▒</span><span>LONGEST ▒▒▒▒▒</span></div><Tap className="wide">Open my wrap</Tap></Phone>,
+  Ready: ({ send }) => <Phone caption={`Tap ${send ? 'Send to my computer' : 'Open on this phone'}`} dark><img className="ph-printer" src="/assets/reference/printer.webp" alt="" />
+    <div className="ph-receipt"><b>Ready to unwrap.</b><span>TOP APPS ▒▒▒▒</span><span>UNLOCKS ▒▒▒</span><span>LONGEST ▒▒▒▒▒</span></div><Tap className="wide">{send ? 'Send to my computer' : 'Open on this phone'}</Tap></Phone>,
 };
 
 export const IosScreens = {

@@ -1,0 +1,146 @@
+import { useEffect, useRef } from 'react';
+
+// The CRT shader from psycocodes/portfolio (components/gamedev/crt-shader.ts), split in two:
+// `glass` lays its lines, vignette and curved edge over the page, which a browser won't let a shader read,
+// and `screen` runs the whole thing, bend included, on a picture we draw ourselves.
+const common = `precision highp float;
+uniform vec2 uResolution; uniform vec2 lines; uniform float uTime; uniform sampler2D uMainSampler;
+const float PI = 3.14159265359;
+vec2 curveRemapUV(vec2 uv, float curvature) {
+  uv = uv * 2.0 - 1.0;
+  vec2 offset = abs(uv.yx) / curvature;
+  return (uv + uv * offset * offset) * 0.5 + 0.5;
+}
+float scanLine(float uv, float count, float opacity) {
+  return pow((0.5 * sin(uv * count * PI * 2.0) + 0.5) * 0.9 + 0.1, opacity);
+}
+float vignette(vec2 uv, float opacity) {
+  uv *= 1.0 - uv.yx;
+  return pow(max(uv.x * uv.y * 15.0, 0.0), opacity);
+}
+bool outside(vec2 uv) { return uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0; }
+`;
+const glass = `${common}
+void main() {
+  vec2 uv = curveRemapUV(gl_FragCoord.xy / uResolution, 7.0);
+  float light = outside(uv) ? 0.0 : scanLine(uv.x, lines.x, 0.02) * scanLine(uv.y, lines.y, 0.09) * vignette(uv, 0.07) * 1.1;
+  gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0 - min(light, 1.0));
+}`;
+const screen = `${common}
+float noise(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void main() {
+  vec2 uv = curveRemapUV(gl_FragCoord.xy / uResolution, 3.4);
+  if (outside(uv)) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
+  float band = smoothstep(0.12, 0.0, abs(uv.y - 1.2 + fract(uTime * 0.13) * 1.4));
+  vec2 at = vec2(uv.x + band * 0.004 * sin(uv.y * 90.0 + uTime * 9.0), uv.y);
+  vec3 color = vec3(texture2D(uMainSampler, at + vec2(0.0022, 0.0)).r, texture2D(uMainSampler, at).g, texture2D(uMainSampler, at - vec2(0.0022, 0.0)).b);
+  color += band * 0.07 + (noise(uv * 400.0 + fract(uTime)) - 0.5) * 0.07;
+  color *= scanLine(uv.x, lines.x, 0.06) * scanLine(uv.y, lines.y, 0.3) * vignette(uv, 0.3) * 1.35;
+  gl_FragColor = vec4(color, 1.0);
+}`;
+
+/** Returns draw(seconds, picture?), or null where WebGL isn't available. */
+function shade(canvas, fragment) {
+  const gl = canvas.getContext('webgl');
+  if (!gl) return null;
+  const program = gl.createProgram();
+  for (const [type, source] of [[gl.VERTEX_SHADER, 'attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }'], [gl.FRAGMENT_SHADER, fragment]]) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+  }
+  gl.bindAttribLocation(program, 0, 'p');
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
+  gl.useProgram(program);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  for (const wrap of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, wrap, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  const at = (name) => gl.getUniformLocation(program, name);
+  return (time = 0, picture) => {
+    const ratio = Math.min(devicePixelRatio, 2), width = Math.round(canvas.clientWidth * ratio), height = Math.round(canvas.clientHeight * ratio);
+    if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
+    gl.viewport(0, 0, width, height);
+    gl.uniform2f(at('uResolution'), width, height);
+    gl.uniform2f(at('lines'), canvas.clientWidth / 3, canvas.clientHeight / 3); // One line every three pixels at any size.
+    gl.uniform1f(at('uTime'), time);
+    if (picture) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, picture);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+}
+
+/** The tube the whole site sits behind. Redrawn only when the window changes size, so it costs nothing while scrolling. */
+export function CrtGlass() {
+  const canvas = useRef(null);
+  useEffect(() => {
+    const draw = shade(canvas.current, glass);
+    if (!draw) return;
+    const watcher = new ResizeObserver(() => draw());
+    watcher.observe(canvas.current);
+    return () => watcher.disconnect();
+  }, []);
+  return <canvas ref={canvas} className="crt-glass" aria-hidden="true" />;
+}
+
+const W = 640, H = 480;
+function paint(ctx, { code, error, focused, words }, time) {
+  const text = (value, y, font, color) => { ctx.font = font; ctx.fillStyle = color; ctx.fillText(value, W / 2, y); };
+  ctx.fillStyle = '#2a2394';
+  ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = 'center';
+  text(error ? 'NO SIGNAL' : words.title, 128, '40px "Share Tech Mono"', error ? '#ff9fd0' : '#fffbea');
+  for (let i = 0; i < 6; i++) {
+    const x = 95 + i * 90;
+    const cursor = focused && i === Math.min(code.length, 5) && time % 1 < .55;
+    ctx.fillStyle = cursor ? '#d9ff58' : '#fffbea70';
+    ctx.fillRect(x - 32, 284, 64, 8);
+    ctx.font = '104px Pixelta';
+    ctx.fillStyle = '#d9ff58';
+    ctx.fillText(code[i] ?? '', x, 268);
+  }
+  text(error ? words.wrong : code.length === 6 ? words.ready : focused ? 'SIX CHARACTERS' : 'TYPE IT HERE', 372, '30px "Share Tech Mono"', '#fffbea');
+}
+
+/** A television you type on. The input is real and sits, unseen, over the picture of what's in it. */
+const roomWords = { label: 'Room code', title: 'ROOM CODE', wrong: 'CHECK YOUR INVITE', ready: 'PRESS JOIN' };
+export function CodeScreen({ code, error, onChange, words = roomWords }) {
+  const canvas = useRef(null);
+  const input = useRef(null);
+  const state = useRef({});
+  const redraw = useRef(() => {});
+  useEffect(() => {
+    state.current = { ...state.current, code, error, words };
+    redraw.current();
+  }, [code, error, words]);
+  useEffect(() => {
+    const draw = shade(canvas.current, screen);
+    if (!draw) { input.current.classList.add('is-plain'); return; }
+    const picture = Object.assign(document.createElement('canvas'), { width: W, height: H });
+    const ctx = picture.getContext('2d');
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    const frame = (time) => { paint(ctx, state.current, still.matches ? 0 : time); draw(still.matches ? 0 : time, picture); };
+    let request = 0;
+    const loop = (ms) => { frame(ms / 1000); request = still.matches ? 0 : requestAnimationFrame(loop); };
+    redraw.current = () => { if (!request) frame(0); };
+    const watcher = new IntersectionObserver(([entry]) => {
+      cancelAnimationFrame(request);
+      request = entry.isIntersecting ? requestAnimationFrame(loop) : 0;
+    });
+    watcher.observe(canvas.current);
+    Promise.all(['104px Pixelta', '40px "Share Tech Mono"'].map((font) => document.fonts.load(font))).then(() => redraw.current(), () => {});
+    return () => { watcher.disconnect(); cancelAnimationFrame(request); redraw.current = () => {}; };
+  }, []);
+  const focus = (focused) => { state.current = { ...state.current, focused }; redraw.current(); };
+  return <div className="tv">
+    <img src="/assets/reference/room-tv.webp" alt="" />
+    <canvas ref={canvas} aria-hidden="true" />
+    <input ref={input} type="text" aria-label={words.label} autoComplete="off" autoCapitalize="characters" spellCheck="false" maxLength={6} required value={code}
+      onFocus={() => focus(true)} onBlur={() => focus(false)} onChange={(event) => onChange(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} />
+  </div>;
+}
