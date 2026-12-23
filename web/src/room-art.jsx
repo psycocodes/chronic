@@ -19,10 +19,12 @@ function wedge(from, to) {
   return `polygon(${points.join(',')})`;
 }
 
-const LAYERS = ['#2b1610', '#2b1610', '#3a2016', '#e9d8bd', '#2f1911', '#3a2016', '#3a2016', '#e9d8bd', '#3a2016', '#2f1911'];
-const TOP = LAYERS.length * 1.15;
-const PIPED = 22;
+const kit = (name) => `/assets/keepsake/kit/${name}.webp`;
+const TOP = 19, TILT = -56;
+const PIPED = 20, BERRIES = 10;
+const onRing = (count) => Array.from({ length: count }, (_, n) => (n + .5) * 360 / count - 60);
 
+/** A Japanese strawberry shortcake, cut by who ate the most screen time. */
 function Cake({ data }) {
   const starts = data.slices.map((_, i) => data.slices.slice(0, i).reduce((sum, slice) => sum + slice.share, 0));
   const slices = data.slices.map((slice, i) => {
@@ -31,25 +33,36 @@ function Cake({ data }) {
     const mid = (from + to) / 2 * Math.PI / 180;
     return { ...slice, i, from, to, clip: slice.share > .999 ? undefined : wedge(from, to), x: Math.cos(mid), y: Math.sin(mid) };
   }).sort((a, b) => a.y - b.y);
+  const stand = (angle, reach, up) => `translate3d(${cq(Math.cos(angle * Math.PI / 180) * reach)},${cq(Math.sin(angle * Math.PI / 180) * reach)},${cq(up)}) rotateX(${TILT}deg)`;
+  // Only the cut sides that face the viewer: the start of a slice faces back the way, its end faces on.
+  const cuts = ({ clip, from, to }) => (clip ? [[from, -.2, -Math.cos(from * Math.PI / 180)], [to, .2, Math.cos(to * Math.PI / 180)]].filter(([, , toward]) => toward > 0) : []);
+  // The creamy side is a ring of upright panels. Those round the back can't be seen, so they aren't made.
+  const sides = ({ from, to }) => {
+    const count = Math.ceil((to - from) / 8), step = (to - from) / count;
+    return Array.from({ length: count }, (_, n) => ({ at: from + n * step, mid: from + (n + .5) * step, width: 80 * Math.sin(step * Math.PI / 360) + .12 })).filter(({ mid }) => Math.sin(mid * Math.PI / 180) > -.35);
+  };
   return <>
-    <Backdrop name="cake-bg" />
+    <Backdrop name="cake-table" />
     <div className="room-invite"><span>THE WHOLE CAKE</span><h2>{data.total} a day,<br />together.</h2>
       <p>{data.slices.length > 1 ? `${data.biggest.name} ate the biggest slice.` : 'And nobody to share it with yet.'}</p></div>
     <div className="room-cake"><div className="room-cake-turn">
       <i className="room-cake-shadow" />
       {slices.map((slice) => {
-        const pull = slices.length < 2 ? 0 : slice.i === 0 ? 7 : 2;
+        const pull = slices.length < 2 ? 0 : slice.i === 0 ? 8 : 2;
+        const here = (angle) => angle >= slice.from && angle < slice.to;
         return <div key={slice.id} className="room-slice" style={{ '--x': cq(slice.x * pull), '--y': cq(slice.y * pull), '--i': slice.i }}>
-          {LAYERS.map((color, z) => <i key={z} style={{ clipPath: slice.clip, '--sponge': color, transform: `translateZ(${cq(z * 1.15)})` }} />)}
-          <img src={prop('cake')} alt="" style={{ clipPath: slice.clip, transform: `translateZ(${cq(TOP)})` }} />
-          {Array.from({ length: PIPED }, (_, n) => (n + .5) * 360 / PIPED - 60).map((angle, n) => angle >= slice.from && angle < slice.to && <img key={n} className="room-cream-puff" src={prop('cream-' + n % 3)} alt=""
-            style={{ transform: `translate3d(${cq(Math.cos(angle * Math.PI / 180) * 35.5)},${cq(Math.sin(angle * Math.PI / 180) * 35.5)},${cq(TOP - .6)}) rotateX(-46deg)` }} />)}
-          {slice.share > .07 && <img className="room-cherry" src={prop('cherry')} alt="" style={{ transform: `translate3d(${cq(slice.x * 12)},${cq(slice.y * 12)},${cq(TOP - .4)}) rotateX(-46deg)` }} />}
+          <i className="room-top" style={{ clipPath: slice.clip, transform: `translateZ(${cq(TOP)})` }} />
+          {sides(slice).map(({ at, mid, width }) => <i key={at} className="room-side" style={{ width: cq(width), height: cq(TOP), '--dark': `${Math.round(Math.abs(Math.cos(mid * Math.PI / 180) + .2) ** 2 * 22)}%`,
+            transform: `translate3d(${cq(Math.cos(at * Math.PI / 180) * 40)},${cq(Math.sin(at * Math.PI / 180) * 40)},${cq(TOP)}) rotateZ(${mid + 90}deg) rotateX(-90deg)` }} />)}
+          {cuts(slice).map(([angle, out]) => <img key={angle} className="room-cut" src={kit('cake-cut')} alt="" style={{ height: cq(TOP), transform: `translateZ(${cq(TOP)}) rotateZ(${angle}deg) translateY(${cq(out)}) rotateX(-90deg)` }} />)}
+          {onRing(PIPED).map((angle, n) => here(angle) && <img key={n} className="room-swirl" src={kit('cake-swirl-' + n % 3)} alt="" style={{ transform: stand(angle, 35, TOP - .5) }} />)}
+          {onRing(BERRIES).map((angle, n) => here(angle) && <img key={n} className="room-berry" src={kit('cake-berry-' + n % 2)} alt="" style={{ transform: stand(angle, 25, TOP - .5) }} />)}
         </div>;
       })}
       {slices.map((slice) => {
-        const reach = slices.length < 2 ? 0 : 23 + (slice.i === 0 ? 7 : 2);
-        return <div key={slice.id} className="room-flag" style={{ '--i': slice.i, transform: `translate3d(${cq(slice.x * reach)},${cq(slice.y * reach)},${cq(TOP - .5)}) rotateX(-46deg)` }}>
+        // Held a little towards the viewer, so no strawberry covers a name.
+        const many = slices.length > 5, reach = slices.length < 2 ? 0 : (many ? 27 : 21) + (slice.i === 0 ? 8 : 2);
+        return <div key={slice.id} className="room-flag" style={{ '--i': slice.i, transform: `translate3d(${cq(slice.x * reach)},${cq(slice.y * reach)},${cq(TOP - .5)}) rotateX(${TILT}deg) translateZ(${cq(12)}) scale(${many ? .74 : .86})` }}>
           <div><b>{slice.percent}%</b><span>{slice.name}</span></div>{slice.avatar && <Avatar name={slice.avatar} />}
         </div>;
       })}

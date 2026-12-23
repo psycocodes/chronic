@@ -9,13 +9,14 @@ export const LOOKS = { digicam: 'Digicam', camcorder: 'Camcorder', halftone: 'Ha
 
 export const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: Math.round(w), height: Math.round(h) });
 export const loadImage = async (src) => { const img = new Image(); img.src = src; await img.decode(); return img; };
+export const asFile = (source, name) => new Promise((resolve, reject) => source.toBlob((blob) => (blob ? resolve(new File([blob], name, { type: 'image/png' })) : reject(new Error('empty'))), 'image/png'));
 
 // ---------- photo looks ----------
 const clamp = (v) => (v < 0 ? 0 : v > 255 ? 255 : v);
 const curve = (v) => { const t = v / 255; return 255 * (t * t * (3 - 2 * t) * .7 + t * .3); };
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
-const pixels = {
+export const pixels = {
   none() {},
   digicam(d, w, h) {
     for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) {

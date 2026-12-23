@@ -15,15 +15,16 @@
 .ref-art-cake .ref-card-period { left: 0; right: auto; padding: 1.2cqw 4.2cqw; color: #7f1631; background: #fff3dc; }
 
 .ref-art-cake .hand { padding: .6cqw 2.4cqw 1cqw; background: #fff3dc; }
-.room-cake { position: absolute; left: 50%; top: 118cqw; width: 0; height: 0; perspective: 190cqw; perspective-origin: 0 -20cqw; }
-.room-cake-turn { position: absolute; width: 0; height: 0; transform-style: preserve-3d; transform: rotateX(46deg); }
+.room-cake { position: absolute; left: 50%; top: 118cqw; width: 0; height: 0; perspective: 190cqw; perspective-origin: 0 -20cqw; scale: .92; }
+.room-cake-turn { position: absolute; width: 0; height: 0; transform-style: preserve-3d; transform: rotateX(56deg); }
 .room-slice, .room-flag { position: absolute; width: 0; height: 0; transform-style: preserve-3d; }
 .room-slice { transform: translate(var(--x), var(--y)); }
-.room-slice > img:not([class]) { position: absolute; left: -41cqw; top: -41cqw; width: 82cqw; height: 82cqw; }
-.room-slice > i { position: absolute; width: 80cqw; height: 80cqw; left: -40cqw; top: -40cqw; border-radius: 50%; background: radial-gradient(circle closest-side, var(--sponge) 95.5%, #fff6e4 96%); }
-.room-cream-puff { position: absolute; left: -5.6cqw; bottom: 0; width: 11.2cqw; height: auto; transform-origin: 50% 100%; }
-.room-cherry { position: absolute; left: -2.9cqw; bottom: 0; width: 5.8cqw; transform-origin: 50% 100%; }
-.room-cake-shadow { position: absolute; left: -49cqw; top: -45cqw; width: 98cqw; height: 98cqw; border-radius: 50%; background: radial-gradient(#fbf3e4 0 60%, #e3d2bd 63%, #fffaf0 65%, #e8dcc9 67%, transparent 68%); filter: drop-shadow(0 3cqw 3cqw #4a071c88); }
+.room-top { position: absolute; width: 80cqw; height: 80cqw; left: -40cqw; top: -40cqw; border-radius: 50%; background: radial-gradient(closest-side, #fffdf8, #fff9ef 70%, #fff 88%, #f7ebdc); }
+.room-side { position: absolute; left: 0; top: 0; transform-origin: 0 0; background: linear-gradient(#fff8 0, transparent 30% 80%, #c9a98d33), color-mix(in srgb, #d5b39b var(--dark), #fff9ee); }
+.room-cut { position: absolute; left: 0; top: 0; width: 40cqw; transform-origin: 0 0; }
+.room-swirl { position: absolute; left: -5.6cqw; bottom: -1cqw; width: 11.2cqw; height: auto; transform-origin: 50% 100%; }
+.room-berry { position: absolute; left: -5.2cqw; bottom: -1cqw; width: 10.4cqw; height: auto; transform-origin: 50% 100%; }
+.room-cake-shadow { position: absolute; left: -51cqw; top: -47cqw; width: 102cqw; height: 102cqw; border-radius: 50%; background: radial-gradient(#fff 0 60%, #d9dbe3 63%, #fff 65%, #dfe2ea 67%, transparent 68%); filter: drop-shadow(0 3cqw 3cqw #5c4a5c66); }
 .room-flag { transform-origin: 0 0; }
 .room-flag::before { content: ''; position: absolute; left: -.3cqw; bottom: 0; width: .6cqw; height: 9cqw; background: #d9b482; }
 .room-flag > div { position: absolute; bottom: 8cqw; left: -.3cqw; min-width: 17cqw; max-width: 25cqw; padding: 1.5cqw 6cqw 1.3cqw 2cqw; color: #34162a; background: #fffbe9; clip-path: polygon(0 0, 100% 0, calc(100% - 3cqw) 50%, 100% 100%, 0 100%); }
@@ -94,6 +95,7 @@
 .room-piece-note { position: absolute; left: 0; right: 0; top: 148cqw; text-align: center; color: #fff6df; font-size: 4.1cqw; }
 
 .ref-playing .room-invite { animation: room-invite 520ms var(--ref-ease) both; }
+.ref-playing .room-cake { animation: room-cake 330ms both; } /* The fade sits out here: on the cake itself, Chrome would flatten it. */
 .ref-playing .room-cake-turn { animation: room-cake-turn 1100ms cubic-bezier(.3, .9, .3, 1) both; }
 .ref-playing .room-slice { animation: room-slice 700ms calc(1050ms + var(--i) * 90ms) cubic-bezier(.3, 1.35, .5, 1) both; }
 .ref-playing .room-flag > * { animation: room-flag 420ms calc(1450ms + var(--i) * 110ms) cubic-bezier(.3, 1.5, .5, 1) both; }
@@ -115,7 +117,8 @@
 .ref-playing .room-flowers { transform-origin: 50% 100%; animation: room-sway 3.1s ease-in-out infinite alternate; }
 .ref-playing .room-flowers-back { animation-name: room-sway-back; }
 @keyframes room-invite { from { opacity: 0; transform: translateY(-14cqw) rotate(-9deg); } }
-@keyframes room-cake-turn { from { opacity: 0; transform: rotateX(0) rotateZ(-140deg) scale(.55); } 30% { opacity: 1; } }
+@keyframes room-cake { from { opacity: 0; } }
+@keyframes room-cake-turn { from { transform: rotateX(0) rotateZ(-140deg) scale(.55); } }
 @keyframes room-slice { from { transform: translate(0, 0); } }
 @keyframes room-flag { from { opacity: 0; transform: translateY(-9cqw); } }
 @keyframes room-shake { from { transform: translate(-.35cqw, .3cqw) rotate(-1deg); } to { transform: translate(.35cqw, -.7cqw) rotate(1.2deg); } }

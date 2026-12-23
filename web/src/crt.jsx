@@ -145,10 +145,13 @@ function paint(ctx, { code, error, focused, words }, time) {
   for (let i = 0; i < 6; i++) {
     const x = 95 + i * 90;
     const cursor = focused && i === Math.min(code.length, 5) && time % 1 < .55;
-    ctx.fillStyle = cursor ? '#d9ff58' : '#fffbea70';
-    ctx.fillRect(x - 32, 284, 64, 8);
+    // Dots, not dashes: the bend moves things by whole pixels, and a long thin line shows every step.
+    ctx.fillStyle = cursor ? '#d9ff58' : '#fffbea8c';
+    ctx.beginPath();
+    if (cursor) ctx.rect(x - 23, 196, 46, 72); else if (!code[i]) ctx.arc(x, 236, 11, 0, 7);
+    ctx.fill();
     ctx.font = '104px Pixelta';
-    ctx.fillStyle = '#d9ff58';
+    ctx.fillStyle = cursor ? '#2a2394' : '#d9ff58';
     ctx.fillText(code[i] ?? '', x, 268);
   }
   text(error ? words.wrong : code.length === 6 ? words.ready : focused ? 'SIX CHARACTERS' : 'TYPE IT HERE', 372, '30px "Share Tech Mono"', '#fffbea');

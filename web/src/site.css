@@ -155,7 +155,7 @@ html:has(.xp-max[aria-pressed='true']) { overflow: hidden; }
 .tv canvas { background: #000; }
 .tv input { padding: 0; font-size: 20px; text-align: center; color: transparent; caret-color: transparent; background: transparent; border: 0; cursor: text; }
 .tv input::selection { background: transparent; }
-.tv input:focus-visible { outline: 3px solid #d9ff58; outline-offset: 2px; }
+.tv input:not(.is-plain):focus-visible { outline: none; } /* The blinking block and the words on screen show it's ready to type. */
 .tv input.is-plain { color: #d9ff58; background: #2a2394; font: 44px var(--ref-mono); letter-spacing: .12em; }
 .crt-bend { position: fixed; inset: 0; z-index: 89; pointer-events: none; overflow: hidden; }
 body:has(dialog[open]) .crt-bend { display: none; } /* A story covers the page, so there is nothing to bend. */
@@ -501,8 +501,41 @@ body:has(dialog[open]) .crt-bend { display: none; } /* A story covers the page, 
 .studio-ai textarea { width: 100%; margin-block: 14px 8px; padding: 10px 12px; background: #fffef6; border: 1.5px solid #251b4b; border-radius: 0; font: 400 14px/1.45 var(--ref-mono); resize: vertical; }
 .studio-exit { padding-top: 18px; border-top: 1.5px dashed #251b4b66; }
 .ref-player-exit { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+.studio-versions { min-width: 0; margin: 0 0 24px; padding: 0; border: 0; }
+.studio-versions legend { margin-bottom: 8px; padding: 0; font: 700 17px/1.2 var(--ref-body); }
+.studio-versions > div { display: flex; gap: 10px; overflow-x: auto; padding: 4px 4px 10px; }
+.studio-versions button { flex: 0 0 auto; display: grid; gap: 6px; justify-items: center; width: 104px; padding: 6px 6px 8px; background: #fffef6; border: 1.5px solid #251b4b; font: 400 15px/1.1 var(--ref-body); }
+.studio-versions img { width: 100%; height: auto; aspect-ratio: 9 / 16; object-fit: cover; background: #dcd8ee; }
+.studio-versions button[aria-pressed='true'], .studio-tabs button[aria-pressed='true'] { color: #fff; background: #3041b6; }
+.studio-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.studio-bar :is(button, select) { min-width: 44px; min-height: 44px; padding: 4px 10px; color: #251b4b; background: #fffef6; border: 1.5px solid #251b4b; border-radius: 0; font: 400 16px/1.1 var(--ref-body); }
+.studio-bar select { flex: 1 1 150px; max-width: 220px; }
+.studio-bar .is-sign { font: 700 24px/1 sans-serif; }
+.studio-bar button[disabled] { opacity: .5; }
+.studio-tabs { display: flex; border-bottom: 1.5px solid #251b4b; }
+.studio-tabs button { flex: 1 1 auto; min-height: 44px; padding: 6px 12px; background: #fffef6; border: 1.5px solid #251b4b; border-bottom: 0; font: 700 16px/1.1 var(--ref-body); }
+.studio-tabs button + button { border-left: 0; }
+.studio-set .studio-swatch { width: 44px; height: 44px; padding: 0; }
+.studio-set .studio-swatch[aria-pressed='true'] { outline: 4px solid #3041b6; outline-offset: 2px; }
+.studio-set .studio-note { margin-bottom: 10px; }
+.studio-stickers button { width: 62px; height: 62px; padding: 6px; }
+.studio-stickers img { width: 100%; height: 100%; object-fit: contain; }
+.studio-line { display: grid; gap: 10px; justify-items: start; }
+.studio-line .field { width: 100%; }
+.studio-photos { display: grid; gap: 14px; justify-items: start; }
+.studio-shot { width: 100%; padding: 8px 10px; background: #fffef6; border: 1.5px solid #251b4b; }
+.studio-shot summary { display: flex; align-items: center; gap: 12px; cursor: pointer; font: 700 16px/1.2 var(--ref-body); }
+.studio-shot .field { margin-top: 10px; }
+.studio-shot .studio-set { margin-top: 10px; }
 @media (max-width: 760px) {
   .studio { grid-template-columns: minmax(0, 1fr); }
   .studio-stage { position: static; }
   .studio-stage canvas { width: min(86%, calc(66svh * 9 / 16)); }
+  .studio-stage:has(.studio-bar) { position: sticky; top: 0; z-index: 2; padding-block: 8px; background: #ece9d8; }
+  .studio-stage:has(.studio-bar) canvas { width: min(80%, calc(46svh * 9 / 16)); }
+  .studio-bar { width: 100%; }
+  .studio-bar button { flex: 1 0 auto; padding-inline: 4px; font-size: 15px; }
+  .studio-bar select { flex: 1 1 120px; min-width: 0; }
+  .studio-tabs button { padding-inline: 6px; font-size: 15px; }
 }
+
