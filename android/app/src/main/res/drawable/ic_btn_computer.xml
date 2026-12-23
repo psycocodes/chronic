@@ -1,0 +1,9 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="18dp"
+    android:height="18dp"
+    android:viewportWidth="16"
+    android:viewportHeight="16">
+    <!-- Crisp pixel monitor icon for Send to my computer -->
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M1,2h14v10h-14zM3,4v6h10v-6z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M7,12h2v1h3v2h-8v-2h3z" />
+</vector>

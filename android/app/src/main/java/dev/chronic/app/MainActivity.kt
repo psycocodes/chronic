@@ -36,6 +36,7 @@ class MainActivity : Activity() {
     private var started = false
     private var destroyed = false
     private var room: String? = null
+    private var computer: String? = null
     private var triedSettings = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -43,13 +44,15 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         triedSettings = savedInstanceState?.getBoolean("triedSettings") ?: false
         room = savedInstanceState?.getString("room")
-        readRoom(intent)
+        computer = savedInstanceState?.getString("computer")
+        readLink(intent)
         screen = CompanionScreen(
             this,
             ::openUsageAccess,
             ::openAppInfo,
             { syncAccess(refresh = true) },
-            ::openWrap,
+            { openWrap(toComputer = false) },
+            { openWrap(toComputer = true) },
             ::applySystemBars,
         )
         screen.setRoom(room)
@@ -62,7 +65,7 @@ class MainActivity : Activity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        readRoom(intent)
+        readLink(intent)
         screen.setRoom(room)
     }
 
@@ -85,6 +88,7 @@ class MainActivity : Activity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString("room", room)
+        outState.putString("computer", computer)
         outState.putBoolean("triedSettings", triedSettings)
     }
 
@@ -107,13 +111,16 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun readRoom(intent: Intent?) {
+    private fun readLink(intent: Intent?) {
         val uri = intent?.data ?: return
         if (intent.action != Intent.ACTION_VIEW || !uri.isHierarchical ||
             uri.scheme != "chronic" || uri.host != "connect"
         ) return
         val code = uri.getQueryParameters("room").singleOrNull()?.uppercase(Locale.ROOT)
         if (code != null && ROOM_RE.matches(code)) room = code
+        // The computer whose QR code started this. Only the browser uses it, to lock the wrap for that computer.
+        val pc = uri.getQueryParameters("pc").singleOrNull()
+        if (pc != null && COMPUTER_RE.matches(pc)) computer = pc
     }
 
     private fun syncAccess(refresh: Boolean = false) {
@@ -171,18 +178,17 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun openWrap() {
+    private fun openWrap(toComputer: Boolean) {
         if (!hasUsageAccess()) {
             syncAccess()
             return
         }
         val ready = recap.state as? RecapRead.Ready ?: return
         val payload = WrapCollector.encode(ready.result.payload)
-        val fragment = "d=$payload" + (room?.let { "&room=$it" } ?: "")
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("$SITE/import#$fragment"))
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(importUrl(payload, room, computer, toComputer)))
             .addCategory(Intent.CATEGORY_BROWSABLE)
         if (!launch(intent)) {
-            screen.showError("Your browser didn’t open. Enable a browser in Android Settings, then try Open my recap again.")
+            screen.showError("Your browser didn’t open. Enable a browser in Android Settings, then try again.")
         }
     }
 
@@ -268,7 +274,13 @@ class MainActivity : Activity() {
 
     companion object {
         const val SITE = "https://chronicallyonline.vercel.app"
+
+        internal fun importUrl(payload: String, room: String?, computer: String?, toComputer: Boolean) =
+            "$SITE/import#d=$payload" + (room?.let { "&room=$it" } ?: "") +
+                (computer?.let { "&pc=$it" } ?: "") + if (toComputer) "&to=pc" else ""
+
         private val ROOM_RE = Regex("^[A-Z2-9]{6}$")
+        internal val COMPUTER_RE = Regex("^[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]{22}$")
         private const val CRASH_FILE = "last_crash.txt"
     }
 }

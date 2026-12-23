@@ -46,7 +46,8 @@ internal class CompanionScreen(
     private val allowAccess: () -> Unit,
     private val openAppInfo: () -> Unit,
     private val read: () -> Unit,
-    private val openRecap: () -> Unit,
+    private val openHere: () -> Unit,
+    private val sendToComputer: () -> Unit,
     private val onPaletteChanged: (ChronicPalette) -> Unit,
 ) {
     private val prefs = context.getSharedPreferences(ChronicPalette.PREFS, Context.MODE_PRIVATE)
@@ -358,15 +359,20 @@ internal class CompanionScreen(
         val leftCol = column().apply {
             addView(hero(
                 "Ready to unwrap.",
-                "Your usage is packed with zero spoilers. Open the wrap to see your hours, top apps & room blend.",
+                "Your usage is packed with zero spoilers. See your hours, top apps & room blend here or on a bigger screen.",
                 artRes = R.drawable.chronic_folder,
                 interactiveFolder = true,
                 startFolderOpen = true,
             ))
-            addView(button("Open my wrap", iconRes = R.drawable.ic_btn_open, primary = true) {
+            addView(button("Open on this phone", iconRes = R.drawable.ic_btn_open, primary = true) {
                 sounds.playTap()
-                openRecap()
+                openHere()
             }, spaced(top = 12))
+            addView(button("Send to my computer", iconRes = R.drawable.ic_btn_computer) {
+                sounds.playTap()
+                sendToComputer()
+            }, spaced(top = 8))
+            addView(text("Your browser shows a short code to type on your computer. Scanned your computer’s code already? It goes straight there.", 12.5f, dmSans, palette.mutedInk), spaced(top = 6))
             detachFromParent(error)
             addView(error, spaced(top = 8))
             addView(LinearLayout(context).apply {
@@ -544,7 +550,7 @@ internal class CompanionScreen(
                 addView(column().apply {
                     infoSection("COLLECTED", "• Last 7 complete days of UsageEvents (sessions, screen on/off, unlocks, quick checks, notification and share counts, longest binge).\n• Rolling yearly & monthly OS buckets (uninstalled apps are wiped by Android).\n• Yearly unlock counts via queryEventStats (API 28+).\n• Mobile and Wi-Fi data totals, and which app used the most mobile data. Amounts only, never what was sent.\n• App names, OS categories & your oldest app’s install date via PackageManager.")
                     infoSection("NEVER READ", "Messages, photos, contacts, URLs, passwords, location, call audio, or keystrokes.")
-                    infoSection("ZERO INTERNET", "This APK has no INTERNET permission and disables cloud backup. Tapping Open my wrap passes data locally via a URL #fragment — never sent to servers until you choose to join a room.")
+                    infoSection("ZERO INTERNET", "This APK has no INTERNET permission and disables cloud backup. Open on this phone passes data to your browser in a URL #fragment, which never reaches a server. Send to my computer has your browser lock it first, then pass it through our server. Only your computer can unlock it. Joining a room uploads a summary.")
                     infoSection("RESTRICTED SETTINGS", "Android 13+ hides App info → ⋮ → Allow restricted settings until you FIRST try toggling Usage Access ON and tap OK on the warning. Android 15+ ECM also skips it for Play Store/ADB installs and can block changes during calls.")
                 })
             }, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = px(8) })
