@@ -37,14 +37,15 @@ export async function unseal(code, buffer) {
 }
 
 export async function sendWrap(code, profile) {
-  const res = await fetch(url(split(code)[0]), { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: await seal(code, profile) });
+  const res = await fetch(url(split(code)[0]), { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: await seal(code, profile), signal: AbortSignal.timeout(20_000) });
   if (!res.ok) throw new Error('not sent');
 }
 
-/** The wrap, or null while the phone hasn't sent one. A failed check is just "not yet", because the next one is seconds away. */
+/** The wrap, or null while the phone hasn't sent one. A failed check is just "not yet", because the next one is seconds away.
+ *  The time limit matters: a stalled connection never fails by itself, and the next check would never come. */
 export async function receiveWrap(code) {
   try {
-    const res = await fetch(url(split(code)[0]), { cache: 'no-store' });
+    const res = await fetch(url(split(code)[0]), { cache: 'no-store', signal: AbortSignal.timeout(6000) });
     return res.status === 200 ? await unseal(code, await res.arrayBuffer()) : null;
   } catch { return null; }
 }

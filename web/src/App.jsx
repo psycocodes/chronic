@@ -73,7 +73,7 @@ function PhoneDoor() {
       <form onSubmit={open} className="door-code">
         <CodeScreen words={phoneWords} code={code} error={state === 'missing'} onChange={(value) => { setCode(value); setState('ready'); }} />
         <button type="submit" className="btn big" disabled={state === 'busy'}>{state === 'busy' ? 'Opening…' : 'Open my wrap'}<Icon name="open" /></button>
-        {state === 'missing' && <p role="alert" className="form-error">Nothing came through under that code. Codes last 30 minutes and work once. Check it, or send again from your phone.</p>}
+        {state === 'missing' && <p role="alert" className="form-error">Nothing came through under that code. Codes last 30 minutes and work once. Check the code and your connection, or send again from your phone.</p>}
       </form>
       <div className="door-new">
         <h2>Where’s the code?</h2>
