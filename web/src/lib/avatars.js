@@ -1,30 +1,28 @@
 import { typeOf } from './cats.js';
 import { isPhoto } from './photo.js';
 
-// The round portraits, then two halftone fish cut out of the wrap.
-const CUTOUTS = ['goldfish', 'red-fish'];
+// The round portraits.
 export const AVATAR_NAMES = {
   'chill-guy': 'Chill Guy', megamind: 'Megamind', 'monkey-side-eye': 'Monkey Side Eye', 'laughing-baby': 'Laughing Baby', 'thinking-cat': 'Thinking Cat',
   'smug-yellow': 'Smug Yellow', 'side-eye-dog': 'Side Eye Dog', 'tung-tung': 'Tung Tung Tung Sahur', 'thousand-yard-stare': 'Thousand Yard Stare', 'rainbow-unicorn': 'Rainbow Unicorn',
   'hooded-sponge': 'Hooded Sponge', 'pink-hood': 'Pink Hood', 'blue-monster': 'Blue Monster', 'lollipop-dog': 'Lollipop Dog', 'forest-minion': 'Lost in the Woods',
   robot: 'Robot', donkey: 'Donkey', wolf: 'Wolf', praying: 'Praying', 'white-rabbit': 'White Rabbit', 'john-pork': 'John Pork', 'sunset-dog': 'Sunset Dog',
   bob: 'B.O.B.', plankton: 'Plankton', 'thinking-monkey': 'Thinking Monkey',
-  goldfish: 'Goldfish Memory', 'red-fish': 'Big Fish',
 };
 export const AVATARS = Object.keys(AVATAR_NAMES);
-export const isCutout = (name) => CUTOUTS.includes(name);
 
-// Six cats that used to be on the list. People who picked one, here or in a room, get the closest face that still is.
-const RETIRED = new Map([['clockwatcher', 'white-rabbit'], ['scroller', 'megamind'], ['royal', 'rainbow-unicorn'], ['hero', 'smug-yellow'], ['night-owl', 'hooded-sponge'], ['high-five', 'lollipop-dog']]);
+// Six cats and two fish that used to be on the list. People who picked one, here or in a room, get the closest face that still is.
+const RETIRED = new Map([['clockwatcher', 'white-rabbit'], ['scroller', 'megamind'], ['royal', 'rainbow-unicorn'], ['hero', 'smug-yellow'], ['night-owl', 'hooded-sponge'], ['high-five', 'lollipop-dog'], ['goldfish', 'plankton'], ['red-fish', 'blue-monster']]);
 /** A face from the list or someone's own photo. Anything else is nothing. */
 export const currentAvatar = (name) => (AVATARS.includes(name) || isPhoto(name) ? name : RETIRED.get(name));
 
-// Members saved before avatars existed get a stable one from their id.
+// Members saved before avatars existed get a stable one from their id. The fish still count, so nobody else's face moves.
+const BY_ID = [...AVATARS, 'goldfish', 'red-fish'];
 export function avatarOf(member) {
   const avatar = currentAvatar(member.avatar);
   if (avatar) return avatar;
   const key = String(member.id || member.name);
-  return AVATARS[[...key].reduce((sum, char) => sum + char.charCodeAt(0), 0) % AVATARS.length];
+  return currentAvatar(BY_ID[[...key].reduce((sum, char) => sum + char.charCodeAt(0), 0) % BY_ID.length]);
 }
 
 // ---------- shuffling ----------
@@ -32,7 +30,7 @@ const FACES = {
   Checker: ['white-rabbit', 'side-eye-dog', 'monkey-side-eye'], Pacer: ['chill-guy', 'sunset-dog', 'robot', 'rainbow-unicorn'],
   'Night Owl': ['wolf', 'hooded-sponge', 'bob'], '3 AM Regular': ['thousand-yard-stare', 'blue-monster', 'tung-tung', 'wolf', 'forest-minion'],
   Doomscroller: ['megamind', 'donkey', 'forest-minion', 'plankton'], 'Binge Watcher': ['laughing-baby', 'lollipop-dog', 'smug-yellow', 'pink-hood'],
-  'Night Texter': ['praying', 'john-pork', 'thinking-cat'], 'Light Sleeper': ['goldfish', 'thinking-monkey', 'side-eye-dog', 'blue-monster'],
+  'Night Texter': ['praying', 'john-pork', 'thinking-cat'], 'Light Sleeper': ['plankton', 'thinking-monkey', 'side-eye-dog', 'blue-monster'],
 };
 const NAMES = {
   Checker: ['just checking', 'what time is it', 'brb', 'one sec'], Pacer: ['touching grass', 'low power mode', 'offline-ish', 'back by six'],

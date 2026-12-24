@@ -45,7 +45,7 @@ input, select { font: inherit; color: inherit; }
 }
 .ref-site :focus-visible, .ref-dialog :focus-visible { outline: 2px solid #3544b9; outline-offset: 4px; }
 .ref-nav {
-  width: min(100% - 54px, 1120px);
+  width: calc(100% - 40px);
   min-height: 57px;
   margin: auto;
   display: flex;

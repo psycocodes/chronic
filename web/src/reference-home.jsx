@@ -46,8 +46,9 @@ export function ReferenceNav({ children }) {
   const soundOn = useSound();
   return <header className="ref-nav">
     <Link to="/" className="ref-brand" aria-label="Chronic home">Chronic<span aria-hidden="true">✳</span></Link>
-    <nav aria-label="Main navigation">{children}<CoffeeMenu />{me && <Link to="/me" className="nav-me"><Avatar name={avatarOf(me)} size={38} /><span>{me.name === 'you' ? 'My wrap' : me.name}</span></Link>}
-      <button type="button" className="nav-sound" aria-label="Sound" aria-pressed={soundOn} title={soundOn ? 'Mute' : 'Turn sound on'} onClick={() => sound.set(!soundOn)}><Icon name={soundOn ? 'sound' : 'mute'} /></button></nav>
+    <nav aria-label="Main navigation">{children}<CoffeeMenu />
+      <button type="button" className="nav-sound" aria-label="Sound" aria-pressed={soundOn} title={soundOn ? 'Mute' : 'Turn sound on'} onClick={() => sound.set(!soundOn)}><Icon name={soundOn ? 'sound' : 'mute'} /></button>
+      {me && <Link to="/me" className="nav-me"><span>{me.name === 'you' ? 'My wrap' : me.name}</span><Avatar name={avatarOf(me)} size={38} /></Link>}</nav>
   </header>;
 }
 
@@ -84,9 +85,9 @@ export function ReferenceHome() {
       <div className="home-credits"><p>Made with love from</p>
       <div className="footer-makers">{makers.map(({ name, label, twitter, coffee }, i) => <Fragment key={name}>{i > 0 && <span>and</span>}<div>
         <b>@{name}</b>
-        <a href={`https://github.com/${name}`} aria-label={`${name} on GitHub`}><Icon name="github" />{name}</a>
-        <a href={`https://x.com/${twitter}`} aria-label={`${twitter} on Twitter`}><Icon name="twitter" />{twitter}</a>
-        <a className="maker-coffee" href={`https://buymeacoffee.com/${coffee}`} target="_blank" rel="noopener noreferrer" aria-label={`Buy ${label} a coffee`}><Icon name="coffee" />/{coffee}</a>
+        <a className="pixel-btn" href={`https://github.com/${name}`} aria-label={`${name} on GitHub`}><span>{name}</span><Icon name="github" /></a>
+        <a className="pixel-btn is-pink" href={`https://x.com/${twitter}`} aria-label={`${twitter} on Twitter`}><span>{twitter}</span><Icon name="twitter" /></a>
+        <a className="pixel-btn is-gold maker-coffee" href={`https://buymeacoffee.com/${coffee}`} target="_blank" rel="noopener noreferrer" aria-label={`Buy ${label} a coffee`}><span>/{coffee}</span><Icon name="coffee" /></a>
       </div></Fragment>)}</div>
       <FooterNav /></div>
     </footer>
