@@ -22,15 +22,17 @@ float vignette(vec2 uv, float opacity) {
 }
 bool outside(vec2 uv) { return uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0; }
 `;
-const CURVE = 5; // How flat the tube is. The glass and the page behind it have to agree.
+// How flat the tube is. The glass and the page behind it have to agree. The same curve looks far rounder across a phone's narrow top, so phones get a flatter one.
+const curveOf = (width, height) => (Math.min(width, height) < 600 ? 7 : 5);
 const flatGlass = `${common}
 void main() {
   vec2 uv = gl_FragCoord.xy / uResolution;
   gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0 - scanLine(uv.x, lines.x, 0.02) * scanLine(uv.y, lines.y, 0.09));
 }`;
 const glass = `${common}
+uniform float curve;
 void main() {
-  vec2 uv = curveRemapUV(gl_FragCoord.xy / uResolution, ${CURVE}.0);
+  vec2 uv = curveRemapUV(gl_FragCoord.xy / uResolution, curve);
   float light = outside(uv) ? 0.0 : scanLine(uv.x, lines.x, 0.02) * scanLine(uv.y, lines.y, 0.09) * vignette(uv, 0.07) * 1.1;
   gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0 - min(light, 1.0));
 }`;
@@ -85,6 +87,7 @@ function program(canvas, fragment) {
     gl.uniform2f(at('uResolution'), width, height);
     gl.uniform2f(at('lines'), box.clientWidth / 3, box.clientHeight / 3); // One line every three pixels at any size.
     gl.uniform1f(at('uTime'), time);
+    gl.uniform1f(at('curve'), curveOf(box.clientWidth, box.clientHeight));
     if (picture) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, picture);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
@@ -174,7 +177,7 @@ export function CrtBend() {
   return <>
     <svg className="lens-filter" width="0" height="0" aria-hidden="true"><filter id="crt" {...box} filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
       <feImage href={map} {...box} preserveAspectRatio="none" result="map" />
-      <feDisplacementMap in="SourceGraphic" in2="map" scale={long / CURVE ** 2} xChannelSelector="R" yChannelSelector="G" />
+      <feDisplacementMap in="SourceGraphic" in2="map" scale={long / curveOf(width, height) ** 2} xChannelSelector="R" yChannelSelector="G" />
     </filter></svg>
     <div className={`crt-bend${canBend ? ' can-bend' : ''}`} aria-hidden="true">{canCopy && <b ref={copy} />}</div>
   </>;
