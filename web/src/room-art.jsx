@@ -90,9 +90,9 @@ function Signpost({ data }) {
   </>;
 }
 
-// Each drops a different flavour: art, width and turn.
-const flavours = [['choc', 40, 0], ['straw', 60, 8]];
-const scoopSpots = { 1: [[50, 122]], 2: [[30, 96], [64, 149]] };
+// Each drops a different flavour: the picture, its width, how it lies, how far the falling one turns, and where on the picture the scoop hit the road.
+const flavours = [['choc', 34, 0, 180, 47, 69], ['straw', 60, 8, 98, 72, 44]];
+const scoopSpots = { 1: [[50, 122]], 2: [[29, 97], [64, 149]] };
 
 function Spill({ data }) {
   const count = data.scoops.length;
@@ -102,11 +102,14 @@ function Spill({ data }) {
     <div className="ref-copy room-chalk"><span>THE APP ONLY THEY WOULD OPEN</span><h2>Guilty flavours.</h2></div>
     {data.scoops.map((scoop, i) => {
       const [x, y] = scoopSpots[count][i];
-      const [art, width, turn] = flavours[i];
-      return <div key={scoop.id} className="room-scoop" style={{ '--i': i, '--w': cq(width * scale), '--turn': `${turn}deg`, left: cq(x), top: cq(y) }}>
-        <i className="room-splash" />
-        <img src={prop('ice-' + art)} alt="" />
-        <div className="room-chalk"><b {...fitted(scoop.app, 40, 8.4)} /><span><Avatar name={scoop.avatar} />{scoop.name} · {scoop.time}</span></div>
+      const [art, width, turn, spin, hitX, hitY] = flavours[i];
+      return <div key={scoop.id} className="room-scoop" style={{ '--i': i, '--w': cq(width * scale), '--one': cq(20 * scale), '--turn': `${turn}deg`, '--spin': `${spin}deg`, '--hx': `${hitX}%`, '--hy': `${hitY}%`, left: cq(x), top: cq(y) }}>
+        <div className="room-ice">
+          <img className="room-drops" src={prop(`ice-${art}-drops`)} alt="" />
+          <img className="room-splat" src={prop('ice-' + art)} alt="" />
+          <img className="room-falling" src={prop(`ice-${art}-whole`)} alt="" />
+        </div>
+        <div className="room-chalk"><b {...fitted(scoop.app, 40, 8.4)} /><span><Avatar name={scoop.avatar} /><i className="room-name">{short(scoop.name, 14)}</i> · {scoop.time}</span></div>
       </div>;
     })}
   </>;

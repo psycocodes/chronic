@@ -27,7 +27,7 @@ const slides = {
   cake: () => ['den', [[400, 'squish'], [1200, 'glint'], [1500, 'glint', 2]]],
   gumball: () => ['arcade', [[200, 'clunk'], ...every(500, 130, 9, 'drip')]],
   signpost: () => ['meadow', [[300, 'thud'], [900, 'clunk'], [1300, 'clunk']]],
-  spill: () => ['den', [[500, 'splash']]],
+  spill: () => ['den', [[850, 'splash'], [1370, 'splash']]],
   plate: () => ['den', [[400, 'clip'], [900, 'clip']]],
 };
 

@@ -67,14 +67,19 @@
 
 .room-chalk { color: #fbf4e2; text-shadow: 0 0 .5cqw #fbf4e280; }
 .ref-art .room-chalk h2 { font-size: 13cqw; line-height: .84; }
+:is(.ref-art-cake, .ref-art-gumball, .ref-art-signpost, .ref-art-spill, .ref-art-blend) .ref-card-period { max-width: 100%; padding-bottom: .4cqw; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.room-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-style: normal; }
 .ref-art-spill .ref-card-period { text-shadow: 0 0 1.5cqw #000; }
 .room-scoop { position: absolute; width: 0; height: 0; }
-.room-scoop > img { position: absolute; left: 0; bottom: -4cqw; width: var(--w); transform: translateX(-50%) rotate(var(--turn)); }
-.room-scoop > div { position: absolute; z-index: 1; top: 2.5cqw; left: 0; width: 46cqw; margin-left: -23cqw; text-align: center; text-shadow: 0 0 1.2cqw #000, 0 0 .4cqw #000; }
+.room-ice { position: absolute; left: 0; bottom: -4cqw; width: var(--w); transform: translateX(-50%) rotate(var(--turn)); }
+.room-splat { position: relative; display: block; width: 100%; transform-origin: var(--hx) var(--hy); }
+.room-drops { position: absolute; left: var(--hx); top: var(--hy); width: calc(var(--one) * 3.4); margin: calc(var(--one) * -1.7) 0 0 calc(var(--one) * -1.7); }
+/* The whole ice cream, only there while it falls. Its scoop (a quarter down the picture) meets the spot that was hit. */
+.room-falling { position: absolute; left: var(--hx); top: var(--hy); width: var(--one); margin: calc(var(--one) * -.67) 0 0 calc(var(--one) * -.5); transform-origin: 50% 25%; opacity: 0; }
+.room-scoop > .room-chalk { position: absolute; z-index: 1; top: 2.5cqw; left: 0; width: 46cqw; margin-left: -23cqw; text-align: center; text-shadow: 0 0 1.2cqw #000, 0 0 .4cqw #000; }
 .room-scoop b { display: block; font-family: var(--ref-display); font-weight: 400; line-height: 1; white-space: nowrap; letter-spacing: -.03em; }
-.room-scoop span:not(.avatar) { display: inline-flex; align-items: center; gap: 1.3cqw; margin-top: .6cqw; font: 700 3.5cqw/1.1 var(--ref-body); }
+.room-scoop span:not(.avatar) { display: inline-flex; max-width: 100%; white-space: nowrap; align-items: center; gap: 1.3cqw; margin-top: .6cqw; font: 700 3.5cqw/1.1 var(--ref-body); }
 .ref-art .room-scoop .avatar { --size: 6.6cqw; }
-.room-splash { position: absolute; left: -15cqw; top: -22cqw; width: 30cqw; height: 30cqw; opacity: 0; background: radial-gradient(circle, #fff4e4 0 1.1cqw, transparent 1.2cqw) 0 0 / 10cqw 9cqw, radial-gradient(circle, #ffd7e2 0 .7cqw, transparent .8cqw) 4cqw 5cqw / 8cqw 11cqw; mask: radial-gradient(closest-side, transparent 45%, #000 50% 90%, transparent); }
 
 .room-plate { position: absolute; left: 7cqw; top: 53cqw; width: 86cqw; aspect-ratio: 900 / 889; perspective: 180cqw; }
 .room-piece { position: absolute; inset: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)); filter: drop-shadow(.6cqw 1.6cqw 1.1cqw #4a1b05b3); }
@@ -131,9 +136,11 @@
 .ref-playing .room-piece-stat { animation: ref-rise 360ms calc(1250ms + var(--i) * 150ms) var(--ref-ease) both; }
 .ref-playing .room-piece path { stroke-dasharray: 40; animation: room-hairline 700ms calc(900ms + var(--i) * 60ms) both; }
 .ref-playing .room-chip { animation: room-chip 620ms 560ms cubic-bezier(.2, .8, .4, 1) both; }
-.ref-playing .room-scoop > img { animation: room-drop 720ms calc(250ms + var(--i) * 300ms) both; }
-.ref-playing .room-splash { animation: room-splash 520ms calc(250ms + var(--i) * 300ms + 330ms) ease-out both; }
-.ref-playing .room-scoop > div { animation: ref-rise 320ms calc(800ms + var(--i) * 300ms) both; }
+.ref-playing .room-scoop { --fall: calc(250ms + var(--i) * 520ms); }
+.ref-playing .room-falling { animation: room-fall 640ms var(--fall) cubic-bezier(.5, 0, .9, .6) both; }
+.ref-playing .room-splat { animation: room-splat 380ms calc(var(--fall) + 600ms) cubic-bezier(.2, .8, .4, 1) both; }
+.ref-playing .room-drops { animation: room-drops 460ms calc(var(--fall) + 600ms) cubic-bezier(.1, .8, .3, 1) both; }
+.ref-playing .room-scoop > .room-chalk { animation: ref-rise 320ms calc(var(--fall) + 950ms) both; }
 .ref-playing .room-flowers { transform-origin: 50% 100%; animation: room-sway 3.1s ease-in-out infinite alternate; }
 .ref-playing .room-flowers-back { animation-name: room-sway-back; }
 @keyframes room-invite { from { opacity: 0; transform: translateY(-14cqw) rotate(-9deg); } }
@@ -151,13 +158,9 @@
   46% { transform: translate(calc(var(--fromx) * .58), calc(var(--fromy) * .2)) scale(.76); animation-timing-function: cubic-bezier(.2, .6, .3, 1); }
 }
 @keyframes room-spin { from { transform: rotate(var(--spin)); } }
-@keyframes room-drop {
-  0% { opacity: 0; transform: translate(-50%, -70cqw) rotate(calc(var(--turn) - 40deg)) scale(1.5); animation-timing-function: ease-in; }
-  15% { opacity: 1; }
-  45% { transform: translate(-50%, 0) rotate(var(--turn)) scale(.7, .62); animation-timing-function: ease-out; }
-  70% { transform: translate(-50%, 0) rotate(var(--turn)) scale(1.07, 1.05); }
-}
-@keyframes room-splash { from { opacity: 1; transform: scale(.4); } to { opacity: 0; transform: scale(2.1); } }
+@keyframes room-fall { from { opacity: 1; transform: translateY(-190cqw) rotate(calc(var(--spin) - 130deg)); } 94% { opacity: 1; transform: rotate(var(--spin)); } to { opacity: 0; transform: rotate(var(--spin)) scale(1.15, .6); } }
+@keyframes room-splat { from { opacity: 0; transform: scale(.5); } 12% { opacity: 1; } 55% { transform: scale(1.05, 1.03); } to { transform: none; } }
+@keyframes room-drops { from { opacity: 0; transform: scale(.3); } 10% { opacity: 1; } to { transform: none; } }
 @keyframes room-piece {
   0% { opacity: 0; transform: translate(0, -46cqw) rotateX(38deg) scale(1.25); animation-timing-function: cubic-bezier(.5, 0, .9, .6); }
   12% { opacity: 1; }
