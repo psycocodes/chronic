@@ -282,6 +282,7 @@ body:has(dialog[open]) .crt-bend { display: none; } /* A story covers the page, 
 .site-page { position: relative; isolation: isolate; background-color: #f7f0cf; }
 .site-main { width: min(100% - 32px, 980px); margin: 0 auto; padding: 26px 0 90px; }
 .site-main h1 { margin: 26px 0 30px; font-size: clamp(50px, 8.6vw, 108px); line-height: .82; overflow-wrap: anywhere; animation: ref-rise 320ms var(--ref-ease) both; }
+.rewatch { margin: 0 0 24px; }
 .site-main .win { animation: win-open 380ms 80ms cubic-bezier(.3, 1.25, .5, 1) both; }
 .site-main .win h1 { margin: 0; font-size: clamp(40px, 6vw, 70px); }
 .site-main .win .btn { justify-self: start; }

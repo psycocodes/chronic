@@ -22,7 +22,7 @@ function Painted({ files, make, data, width, height, animate, onReady, className
       const ctx = canvas.current.getContext('2d'), draw = make(data, images);
       draw(ctx, animate ? 0 : Infinity);
       onReady?.();
-      if (!animate) return;
+      if (!animate) { canvas.current.addEventListener('contextrestored', () => make(data, images)(ctx, Infinity)); return; }
       let start, last = 0;
       const step = (now) => {
         start ??= now;
@@ -57,7 +57,7 @@ export function Claw({ data, animate, onReady }) {
   return <>
     <div className="ref-copy"><span>Your top app for mobile data</span><h2 data-long={data.app.length > 13 || undefined}>{data.app}</h2><p>The claw goes for your biggest data user.</p></div>
     <Painted files={clawFiles} make={clawScene} data={data} width={960} height={1230} className="scene-claw" {...{ animate, onReady }} />
-    <div className="scene-tape"><b>{data.usage}</b><span>of mobile data from this app</span></div>
+    <div className="scene-tape"><img src="/assets/deck/tape.webp" alt="" /><b>{data.usage}</b><span>of mobile data from this app</span></div>
   </>;
 }
 

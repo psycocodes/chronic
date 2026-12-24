@@ -21,6 +21,8 @@ export function pillowSpec(name) {
 const GOOGLE = /^(google|gmail)/;
 const SIZE = 300;
 const canvasOf = (w, h = w) => Object.assign(document.createElement('canvas'), { width: Math.round(w), height: Math.round(h) });
+// These drawings are made once and reused. Phones wipe hidden canvases held in graphics memory when you switch apps; this keeps them in ordinary memory.
+const KEPT = { willReadFrequently: true };
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const step = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const hash = (x, y) => { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) | 0; n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296; };
@@ -35,7 +37,7 @@ let wool;
 function felt() {
   if (wool) return wool;
   wool = canvasOf(256);
-  const ctx = wool.getContext('2d');
+  const ctx = wool.getContext('2d', KEPT);
   for (let i = 0; i < 9000; i++) {
     const r = (n) => hash(i, n), x = r(1) * 256, y = r(2) * 256, a = r(3) * 6.283, l = 2 + r(4) * 5, bend = (r(5) - .5) * 4;
     ctx.strokeStyle = r(6) > .46 ? `rgba(255,255,255,${.04 + r(7) * .1})` : `rgba(40,16,24,${.05 + r(7) * .11})`;
@@ -66,7 +68,7 @@ function cut(kind) {
     height[i] = ((1 - a ** 2.6) * (1 - b ** 2.6)) ** .46 * (.62 + (noise(u * 1.6 + kind * 5, v * 1.6) - .5) * .14) + fold;
   }
   const dark = canvasOf(n), lit = canvasOf(n), shape = canvasOf(n);
-  const [dc, lc, sc] = [dark, lit, shape].map((c) => c.getContext('2d')), [di, li, si] = [dc, lc, sc].map((c) => c.createImageData(n, n));
+  const [dc, lc, sc] = [dark, lit, shape].map((c) => c.getContext('2d', KEPT)), [di, li, si] = [dc, lc, sc].map((c) => c.createImageData(n, n));
   const at = (x, y) => height[Math.max(0, Math.min(n - 1, y)) * n + Math.max(0, Math.min(n - 1, x))];
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const i = y * n + x, d = rim[i];

@@ -523,7 +523,7 @@ function Done() {
   const cards = useMemo(() => (p ? referenceDeck(redact(p)) : []), [p]);
   useEffect(() => { if (p) sound.play('boot'); else go('/start', true); }, [p]);
   if (!p) return null;
-  return <Shell step={2}><h1>That was<br /><em>your {p.year ? 'year' : `${p.days} days`}</em>.</h1><Gallery cards={cards} name={`chronic-${p.name}`} friends={<Friends p={p} label="Start a room" />} /></Shell>;
+  return <Shell step={2}><h1>That was<br /><em>your {p.year ? 'year' : `${p.days} days`}</em>.</h1><p className="rewatch"><Link to="/wrap" className="btn quiet">Rewatch my wrap<Icon name="retry" /></Link></p><Gallery cards={cards} name={`chronic-${p.name}`} friends={<Friends p={p} label="Start a room" />} /></Shell>;
 }
 
 function Friends({ p, label = 'Compare with friends' }) {
