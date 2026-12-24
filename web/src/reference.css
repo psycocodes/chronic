@@ -162,8 +162,7 @@ input, select { font: inherit; color: inherit; }
   .ref-story-dialog .ref-art > img.ref-full:first-child { top: calc(-1 * var(--above)); height: calc(100% + var(--above)); object-fit: fill; }
   /* Flipped, so it meets the card without a seam. --k stretches it; --cut skips a dark edge scanned into the picture. */
   .ref-story-dialog .ref-above { --k: 1; --cut: 0; position: absolute; top: 0; left: 0; display: block; width: 100%; height: 100%; object-fit: cover; clip-path: inset(calc(var(--cut) * 100%) 0 0); transform: translateY(calc(var(--cut) * (1 + var(--k)) * 100%)) scaleY(calc(-1 * var(--k))); transform-origin: 0 0; }
-  .ref-story-dialog .ref-art-5 .ref-dolly img:first-child { clip-path: inset(4.5% 0 0); }
-  .ref-story-dialog .ref-art-5 .ref-above { --cut: .045; top: calc(-55% * (var(--zoom) - 1)); left: calc(-51% * (var(--zoom) - 1)); width: calc(100% * var(--zoom)); height: calc(100% * var(--zoom)); }
+  .ref-story-dialog .ref-art-5 .ref-above { --cut: .001; }
   .ref-story-dialog .ref-art-9 .ref-above { --k: 9; --cut: .012; z-index: 1; height: 14.41%; object-fit: fill; }
   .ref-story-dialog .ref-art-10 .ref-above { --k: 2.6; --cut: .004; z-index: 1; }
   .ref-story-dialog .ref-art-14 .ref-above { height: 61.03%; object-fit: fill; }
@@ -300,14 +299,11 @@ img.ref-full { object-fit: cover; }
 @keyframes ref-lift { from { transform: translateY(1120px); } }
 @keyframes ref-sway { from { transform: rotate(-1.5deg) translateY(5px); } to { transform: rotate(1.7deg) translateY(-7px); } }
 
-.ref-art-5 { --zoom: 1.05; }
-@property --zoom { syntax: '<number>'; inherits: true; initial-value: 1.05; }
-.ref-dolly { transform: scale(var(--zoom)); transform-origin: 51% 55%; }
-.ref-playing.ref-art-5 { animation: ref-dolly 7s cubic-bezier(.2, .5, .3, 1) both; }
-@keyframes ref-dolly { from { --zoom: 1; } }
+/* The lock stands still; only the road behind its keyhole comes closer. */
+.ref-road { z-index: -1; top: 21.37%; left: -3.17%; width: 108.7%; transform: scale(1.3); transform-origin: 49.6% 53%; }
+.ref-playing .ref-road { animation: ref-road 7s cubic-bezier(.3, .2, .4, 1) both; }
+@keyframes ref-road { from { transform: scale(1.03); } }
 .ref-playing .ref-lock-stat, .ref-playing .ref-lock-daily, .ref-playing.ref-art-5 .ref-copy { animation: ref-rise 460ms 250ms both; }
-.ref-playing .ref-dolly::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, #0000 42%, #ffe9c02e 50%, #0000 58%) 160% 0 / 300% 100% no-repeat; mix-blend-mode: screen; animation: ref-sheen 6.5s 1.4s ease-in-out infinite; }
-@keyframes ref-sheen { from { background-position: 160% 0; } 55%, to { background-position: -60% 0; } }
 .ref-playing .ref-globe { animation: ref-fade 500ms both; }
 
 .ref-playing .ref-nokia { transform-origin: 50% 100%; animation: ref-phone 1.1s var(--ref-ease) both, ref-buzz 90ms 1.5s linear 8, ref-ring 5.2s 4s linear infinite; }

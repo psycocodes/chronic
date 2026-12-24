@@ -129,10 +129,8 @@ function Balloons({ data, animate }) {
 function Unlocks({ data, animate }) {
   const shown = useCount(data.total ?? data.daily, animate);
   return <>
-    <div className="ref-full ref-dolly">
-      <Plate src={wrapped('05-unlocks/bronze-escutcheon-only.jpg')} className="ref-full" />
-      <Plate src={wrapped('05-unlocks/road-keyhole.webp')} style={at(28.77, 21.37, 44.83, 61.36)} />
-    </div>
+    <Plate src={wrapped('05-unlocks/lock.webp')} className="ref-full" />
+    <Plate src={wrapped('05-unlocks/road.webp')} className="ref-road" />
     <div className="ref-copy"><span>UNLOCK COUNTER</span><h2>Unlocked</h2></div>
     <div className="ref-lock-stat">{number(shown)}<small>{data.total == null ? 'unlocks per day' : <>times you unlocked<br />your phone</>}</small></div>
     {data.total != null && <p className="ref-lock-daily">That’s {number(data.daily)} a day.</p>}
@@ -360,7 +358,7 @@ function SourceArt({ card, animate, onReady }) {
 // so a second copy carries on from the card's top edge instead; reference.css sets how far each one stretches.
 const above = {
   1: () => '/assets/deck/keys-wall.webp', 2: (data) => calendarPaper(data.month),
-  4: () => emptySky, 5: () => wrapped('05-unlocks/bronze-escutcheon-only.jpg'), 9: () => wrapped('motion/09/assets/top.webp'),
+  4: () => emptySky, 5: () => wrapped('05-unlocks/lock.webp'), 9: () => wrapped('motion/09/assets/top.webp'),
   10: () => wrapped('motion/10/assets/scene.webp'), 11: () => reference('crt-room.svg'), 14: () => wrapped('motion/14/assets/wall.webp'), 15: () => '/assets/room/ufo-sky.png',
 };
 
