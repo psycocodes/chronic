@@ -1,10 +1,9 @@
 @keyframes ref-rise { from { opacity: 0; transform: translateY(12px); } }
 
 /* ---------- mouse ---------- */
-/* A rounded arrow, lime over anything that can be pressed. trail.jsx draws the ribbon behind it. */
-:root { --hand: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 28 28'%3E%3Cpath d='M4.5 4.5 23 11.2 14.8 14.8 11.2 23z' fill='%23d9ff58' stroke='%23251b4b' stroke-width='3.6' stroke-linejoin='round'/%3E%3C/svg%3E") 4 4, pointer; cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cpath d='M4.5 4.5 23 11.2 14.8 14.8 11.2 23z' fill='%23fff' stroke='%23251b4b' stroke-width='3.6' stroke-linejoin='round'/%3E%3C/svg%3E") 4 4, default; }
+/* Classic Windows pixel arrow, a bit larger, switching to a pixel pointing hand over controls. */
+:root { --hand: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='38' viewBox='0 0 16 19' shape-rendering='crispEdges'%3E%3Cpath fill='%23fff' d='M5 1h2v1h-2zM5 2h2v1h-2zM5 3h2v1h-2zM5 4h2v1h-2zM5 5h2v1h-2zM5 6h2v1h-2zM8 6h2v1h-2zM5 7h2v1h-2zM8 7h2v1h-2zM11 7h2v1h-2zM2 8h2v1h-2zM5 8h2v1h-2zM8 8h2v1h-2zM11 8h2v1h-2zM14 8h1v1h-1zM2 9h2v1h-2zM5 9h10v1h-10zM2 10h13v1h-13zM2 11h13v1h-13zM3 12h12v1h-12zM3 13h12v1h-12zM4 14h10v1h-10zM4 15h10v1h-10zM5 16h8v1h-8zM5 17h8v1h-8z'/%3E%3Cpath fill='%2310102c' d='M5 0h2v1h-2zM4 1h1v1h-1zM7 1h1v1h-1zM4 2h1v1h-1zM7 2h1v1h-1zM4 3h1v1h-1zM7 3h1v1h-1zM4 4h1v1h-1zM7 4h1v1h-1zM4 5h1v1h-1zM7 5h3v1h-3zM4 6h1v1h-1zM7 6h1v1h-1zM10 6h3v1h-3zM2 7h3v1h-3zM7 7h1v1h-1zM10 7h1v1h-1zM13 7h2v1h-2zM1 8h1v1h-1zM4 8h1v1h-1zM7 8h1v1h-1zM10 8h1v1h-1zM13 8h1v1h-1zM15 8h1v1h-1zM1 9h1v1h-1zM4 9h1v1h-1zM15 9h1v1h-1zM1 10h1v1h-1zM15 10h1v1h-1zM1 11h1v1h-1zM15 11h1v1h-1zM2 12h1v1h-1zM15 12h1v1h-1zM2 13h1v1h-1zM15 13h1v1h-1zM3 14h1v1h-1zM14 14h1v1h-1zM3 15h1v1h-1zM14 15h1v1h-1zM4 16h1v1h-1zM13 16h1v1h-1zM4 17h1v1h-1zM13 17h1v1h-1zM5 18h8v1h-8z'/%3E%3C/svg%3E") 10 0, pointer; cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='36' viewBox='0 0 12 18' shape-rendering='crispEdges'%3E%3Cpath fill='%23fff' d='M1 2h1v1h-1zM1 3h2v1h-2zM1 4h3v1h-3zM1 5h4v1h-4zM1 6h5v1h-5zM1 7h6v1h-6zM1 8h7v1h-7zM1 9h8v1h-8zM1 10h9v1h-9zM1 11h5v1h-5zM1 12h2v1h-2zM4 12h2v1h-2zM1 13h1v1h-1zM5 13h2v1h-2zM5 14h2v1h-2zM6 15h2v1h-2zM6 16h2v1h-2z'/%3E%3Cpath fill='%2310102c' d='M0 0h1v1h-1zM0 1h2v1h-2zM0 2h1v1h-1zM2 2h1v1h-1zM0 3h1v1h-1zM3 3h1v1h-1zM0 4h1v1h-1zM4 4h1v1h-1zM0 5h1v1h-1zM5 5h1v1h-1zM0 6h1v1h-1zM6 6h1v1h-1zM0 7h1v1h-1zM7 7h1v1h-1zM0 8h1v1h-1zM8 8h1v1h-1zM0 9h1v1h-1zM9 9h1v1h-1zM0 10h1v1h-1zM10 10h1v1h-1zM0 11h1v1h-1zM6 11h6v1h-6zM0 12h1v1h-1zM3 12h1v1h-1zM6 12h1v1h-1zM0 13h1v1h-1zM2 13h1v1h-1zM4 13h1v1h-1zM7 13h1v1h-1zM0 14h2v1h-2zM4 14h1v1h-1zM7 14h1v1h-1zM0 15h1v1h-1zM5 15h1v1h-1zM8 15h1v1h-1zM5 16h1v1h-1zM8 16h1v1h-1zM6 17h2v1h-2z'/%3E%3C/svg%3E") 0 0, default; }
 :any-link, button, select, label:has(input) { cursor: var(--hand); }
-.trail { position: fixed; inset: 0; z-index: 91; width: 100%; height: 100%; pointer-events: none; }
 
 /* ---------- controls ---------- */
 /* Windows XP push buttons. The main one has the blue glow Windows gives its default button. */
@@ -124,15 +123,16 @@ html:has(.xp-max[aria-pressed='true']) { overflow: hidden; }
 .hero h1 { font-size: clamp(54px, 10.4vw, 148px); line-height: .78; letter-spacing: -.055em; }
 .hero h1 i { display: inline-block; white-space: pre; font-style: normal; animation: word 620ms calc(var(--i) * 95ms) cubic-bezier(.3, 1.5, .5, 1) both; }
 .hero h1 em { display: inline-block; color: #3041b6; font-style: normal; animation: online 4s 1.4s steps(1) infinite; }
-.hero-go { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 14px; margin-top: clamp(26px, 5vh, 46px); animation: win-open 420ms 420ms cubic-bezier(.3, 1.25, .5, 1) both; }
-/* The two landing buttons: coloured blocks with the icon in a dark one. Every other button is the Windows XP one above. */
-.ref-site.home .hero-go .btn.big { --fill: #d9ff58; align-items: stretch; justify-content: flex-end; gap: 18px; min-height: 58px; padding: 0 24px 0 0; color: #251b4b; background: var(--fill); border: 2px solid #251b4b; border-radius: 0; box-shadow: none; font-weight: 700; font-size: 22px; }
-.ref-site.home .hero-go .btn.big.alt { --fill: #ffd0e6; }
-.ref-site.home .hero-go .btn.big span { align-self: center; }
-.ref-site.home .hero-go .btn.big .icon { box-sizing: border-box; width: 56px; height: auto; padding: 14px; color: var(--fill); background: #251b4b; }
-.ref-site.home .hero-go .btn.big:hover { color: var(--fill); background: #251b4b; }
-.ref-site.home .hero-go .btn.big:active:not(:disabled) { background: #251b4b; transform: translateY(1px); }
-.ref-site.home .hero-go .btn.big:focus-visible { outline: 2px solid #251b4b; outline-offset: 3px; }
+.hero-go { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 18px 22px; margin-top: clamp(26px, 5vh, 46px); animation: win-open 420ms 420ms cubic-bezier(.3, 1.25, .5, 1) both; }
+/* The two landing buttons: pixel-art versions of the lime and pink blocks with stepped borders and bevels. */
+.ref-site.home .hero-go .btn.big { --fill: #d9ff58; --hi: #f0ffa8; --shade: #a5cc24; --px: 4px; position: relative; align-items: stretch; justify-content: flex-end; gap: 18px; min-height: 58px; margin: var(--px); padding: 0 24px 0 0; color: #251b4b; background: var(--fill); border: 0; border-radius: 0; box-shadow: inset 0 var(--px) 0 var(--hi), inset 0 calc(-1 * var(--px)) 0 var(--shade), inset calc(-1 * var(--px)) 0 0 var(--shade), 0 calc(-1 * var(--px)) 0 #251b4b, 0 var(--px) 0 #251b4b, calc(-1 * var(--px)) 0 0 #251b4b, var(--px) 0 0 #251b4b, var(--px) var(--px) 0 #251b4b, calc(2 * var(--px)) var(--px) 0 #251b4b, var(--px) calc(2 * var(--px)) 0 #251b4b; font: 400 26px/1 var(--ref-display); letter-spacing: 0; }
+.ref-site.home .hero-go .btn.big.alt { --fill: #ffd0e6; --hi: #ffedf6; --shade: #e299bc; }
+.ref-site.home .hero-go .btn.big span { align-self: center; padding-bottom: 2px; }
+.ref-site.home .hero-go .btn.big .icon { box-sizing: border-box; width: 56px; height: auto; padding: 14px; color: var(--fill); background: #251b4b; box-shadow: inset 0 var(--px) 0 #3f3176, inset 0 calc(-1 * var(--px)) 0 #140d2d; shape-rendering: crispEdges; }
+.ref-site.home .hero-go .btn.big:hover { color: var(--fill); background: #251b4b; box-shadow: inset 0 var(--px) 0 #3f3176, inset 0 calc(-1 * var(--px)) 0 #140d2d, inset calc(-1 * var(--px)) 0 0 #140d2d, 0 calc(-1 * var(--px)) 0 #251b4b, 0 var(--px) 0 #251b4b, calc(-1 * var(--px)) 0 0 #251b4b, var(--px) 0 0 #251b4b, var(--px) var(--px) 0 #140d2d, calc(2 * var(--px)) var(--px) 0 #140d2d, var(--px) calc(2 * var(--px)) 0 #140d2d; }
+.ref-site.home .hero-go .btn.big:hover .icon { background: #342764; box-shadow: inset 0 var(--px) 0 #4d3e88, inset 0 calc(-1 * var(--px)) 0 #140d2d; }
+.ref-site.home .hero-go .btn.big:active:not(:disabled) { background: #251b4b; transform: translate(var(--px), var(--px)); box-shadow: inset 0 var(--px) 0 #140d2d, 0 calc(-1 * var(--px)) 0 #251b4b, 0 var(--px) 0 #251b4b, calc(-1 * var(--px)) 0 0 #251b4b, var(--px) 0 0 #251b4b; }
+.ref-site.home .hero-go .btn.big:focus-visible { outline: 3px dashed #251b4b; outline-offset: 8px; }
 @media (max-width: 620px) { .ref-site.home .hero-go .btn.big { min-width: 250px; } }
 .beside { position: static; display: inline-block; margin-left: .45em; font-size: .46em; letter-spacing: 0; vertical-align: .22em; color: #d31f74; animation: ref-write 620ms 700ms steps(18) both; }
 .hero h1 { position: relative; }
@@ -228,6 +228,18 @@ body:has(dialog[open]) .crt-bend { display: none; } /* A story covers the page, 
 .nav-sound { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: inherit; background: none; border: 0; cursor: var(--hand); }
 .nav-me { display: inline-flex; align-items: center; gap: 9px; max-width: 220px; min-height: 44px; }
 .nav-me span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-coffee { position: relative; }
+.nav-coffee-btn { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 4px 11px; font: 700 14px/1 var(--ref-body); color: #251b4b; background: #fffbea; border: 1.5px solid #251b4b; box-shadow: 2px 2px 0 #251b4b; white-space: nowrap; }
+.nav-coffee-btn .icon { width: 18px; height: 18px; color: #3041b6; }
+.nav-coffee-btn:hover, .nav-coffee-btn[aria-expanded='true'] { background: #ffd34d; }
+.coffee-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; display: grid; min-width: 210px; padding: 6px; background: #fcf5e6; border: 1.5px solid #251b4b; box-shadow: 4px 4px 0 #251b4b; }
+.coffee-menu a { display: flex; align-items: center; gap: 10px; padding: 9px 10px; color: #251b4b; text-decoration: none; }
+.coffee-menu a:hover, .coffee-menu a:focus-visible { background: #ffd34d; outline: none; }
+.coffee-menu .icon { width: 20px; height: 20px; color: #3041b6; }
+.coffee-menu span { display: grid; line-height: 1.15; text-align: left; }
+.coffee-menu b { font-size: 15px; }
+.coffee-menu small { font: 400 13px var(--ref-mono); color: #4f4674; }
+@media (max-width: 620px) { .nav-coffee-btn span { display: none; } .nav-coffee-btn { padding: 6px 8px; } .nav-coffee-btn::after { content: 'Coffee'; font-size: 13px; } }
 
 /* Fish and bubbles belong to the scene at the top; everything below covers them. */
 .home :is(.how, .home-footer) { z-index: 2; }
@@ -266,6 +278,7 @@ body:has(dialog[open]) .crt-bend { display: none; } /* A story covers the page, 
 .footer-makers b { grid-column: 1 / -1; font: 400 clamp(20px, 6.1vw, 50px)/1 var(--ref-display); color: #ffd34d; }
 .footer-makers > span { padding-top: clamp(1px, 1.2vw, 16px); }
 .footer-makers a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 16px; }
+.footer-makers .maker-coffee { grid-column: 1 / -1; color: #ffd34d; }
 .footer-makers .icon { width: 22px; height: 22px; }
 @media (max-width: 699px) { .footer-makers > div { grid-template-columns: auto; } .footer-makers a { gap: 6px; font-size: clamp(13px, 3.9vw, 16px); } .home-footer .footer-nav { gap: 0 22px; } }
 
@@ -441,6 +454,7 @@ body:has(dialog[open]) .crt-bend { display: none; } /* A story covers the page, 
 .app-list button[aria-pressed='true'] { color: #fff; background: #3041b6; }
 .after-wrap { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px 24px; margin-top: 46px; }
 .after-wrap h2 { font-size: clamp(32px, 4.6vw, 54px); line-height: .9; }
+.after-wrap-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 
 /* ---------- player ---------- */
 .ref-player-exit .btn { min-height: 48px; padding: 0 0 0 18px; font-size: 18px; text-decoration: none; }

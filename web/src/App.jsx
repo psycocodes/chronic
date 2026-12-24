@@ -489,7 +489,7 @@ function Me() {
       </details>
     </Window>
     <div className="after-wrap"><h2>Then compare with friends.</h2>
-      <Friends label="Start a room" /></div>
+      <div className="after-wrap-actions"><Friends label="Start a room" /><Link to="/room" className="btn quiet">My rooms<Icon name="join" /></Link></div></div>
     <p className="have-code">Seen it already? <Link to="/done">Save your slides or make the video</Link>.</p>
   </Shell>;
 }

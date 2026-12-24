@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { APK, Avatar, Hand, Icon, Link, store } from './ui.jsx';
 import { avatarOf } from './lib/avatars.js';
 import { sound, useSound } from './sound.js';
@@ -8,16 +8,45 @@ import { Den } from './den.jsx';
 import { LensBubble } from './lens.jsx';
 
 const makers = [
-  { name: 'oyasumisneha', twitter: 'oyasumisneha' },
-  { name: 'psycocodes', twitter: 'mohikshitghorai' },
+  { name: 'oyasumisneha', label: 'Sneha', twitter: 'oyasumisneha', coffee: 'oyasumisneha' },
+  { name: 'psycocodes', label: 'Mohikshit', twitter: 'mohikshitghorai', coffee: 'mohikshit' },
 ];
+const coffeeLinks = [
+  { label: 'Mohikshit', handle: '/mohikshit', url: 'https://buymeacoffee.com/mohikshit' },
+  { label: 'Sneha', handle: '/oyasumisneha', url: 'https://buymeacoffee.com/oyasumisneha' },
+];
+
+function CoffeeMenu() {
+  const [open, setOpen] = useState(false);
+  const box = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const away = (e) => { if (!box.current?.contains(e.target)) setOpen(false); };
+    const key = (e) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', key);
+    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', key); };
+  }, [open]);
+  return <div className="nav-coffee" ref={box}>
+    <button type="button" className="nav-coffee-btn" aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen((v) => !v)}>
+      <Icon name="coffee" /><span>Buy us a coffee</span>
+    </button>
+    {open && <div className="coffee-menu" role="menu" aria-label="Buy us a coffee">
+      {coffeeLinks.map(({ label, handle, url }) => (
+        <a key={handle} role="menuitem" href={url} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>
+          <Icon name="coffee" /><span><b>{label}</b><small>{handle}</small></span>
+        </a>
+      ))}
+    </div>}
+  </div>;
+}
 
 export function ReferenceNav({ children }) {
   const me = store.me();
   const soundOn = useSound();
   return <header className="ref-nav">
     <Link to="/" className="ref-brand" aria-label="Chronic home">Chronic<span aria-hidden="true">✳</span></Link>
-    <nav aria-label="Main navigation">{children}{me && <Link to="/me" className="nav-me"><Avatar name={avatarOf(me)} size={38} /><span>{me.name === 'you' ? 'My wrap' : me.name}</span></Link>}
+    <nav aria-label="Main navigation">{children}<CoffeeMenu />{me && <Link to="/me" className="nav-me"><Avatar name={avatarOf(me)} size={38} /><span>{me.name === 'you' ? 'My wrap' : me.name}</span></Link>}
       <button type="button" className="nav-sound" aria-label="Sound" aria-pressed={soundOn} title={soundOn ? 'Mute' : 'Turn sound on'} onClick={() => sound.set(!soundOn)}><Icon name={soundOn ? 'sound' : 'mute'} /></button></nav>
   </header>;
 }
@@ -53,10 +82,11 @@ export function ReferenceHome() {
     <footer className="home-footer">
       <Den />
       <div className="home-credits"><p>Made with love from</p>
-      <div className="footer-makers">{makers.map(({ name, twitter }, i) => <Fragment key={name}>{i > 0 && <span>and</span>}<div>
+      <div className="footer-makers">{makers.map(({ name, label, twitter, coffee }, i) => <Fragment key={name}>{i > 0 && <span>and</span>}<div>
         <b>@{name}</b>
         <a href={`https://github.com/${name}`} aria-label={`${name} on GitHub`}><Icon name="github" />{name}</a>
         <a href={`https://x.com/${twitter}`} aria-label={`${twitter} on Twitter`}><Icon name="twitter" />{twitter}</a>
+        <a className="maker-coffee" href={`https://buymeacoffee.com/${coffee}`} target="_blank" rel="noopener noreferrer" aria-label={`Buy ${label} a coffee`}><Icon name="coffee" />/{coffee}</a>
       </div></Fragment>)}</div>
       <FooterNav /></div>
     </footer>
