@@ -229,6 +229,8 @@ function Nokia({ data }) {
   </>;
 }
 
+// Ten even points, so a tenth of a turn ends on the same picture and the loop has no seam.
+const burst = 'M' + Array.from({ length: 20 }, (_, i) => [Math.sin(i * Math.PI / 10), -Math.cos(i * Math.PI / 10)].map((n) => (n * (i % 2 ? 26 : 54)).toFixed(1))).join('L') + 'Z';
 const crtGlass = [[499, 216, 207, 176, 12], [300, 512, 428, 334, 26], [243, 1026, 420, 308, 20]];
 
 function Crt({ data }) {
@@ -237,6 +239,10 @@ function Crt({ data }) {
   const uid = useId();
   return <>
     <Plate src={reference('crt-room.svg')} className="ref-full" />
+    <svg viewBox="0 0 340 650" preserveAspectRatio="none" className="ref-full" aria-hidden="true">
+      <g transform="translate(102 226)"><path className="ref-burst" d={burst} fill="#c9ec42" /></g>
+      <g transform="translate(279 436) scale(.94)"><path className="ref-burst" d={burst} fill="#fbe78a" /></g>
+    </svg>
     <Plate src={reference('crt-sets.svg')} className="ref-full ref-tvs" />
     <svg viewBox="0 0 340 650" preserveAspectRatio="none" className="ref-full ref-crt" aria-hidden="true">
       <text x="13" y="79" fontSize="17">When you’re the most online</text>

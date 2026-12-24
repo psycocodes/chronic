@@ -310,6 +310,10 @@ img.ref-full { object-fit: cover; }
 @keyframes ref-phone { from { transform: perspective(160cqw) translateY(88%) rotateX(-52deg) rotateZ(9deg); } }
 @keyframes ref-ring { 0%, 9%, to { rotate: 0deg; } 1%, 3%, 5%, 7% { rotate: -.45deg; } 2%, 4%, 6%, 8% { rotate: .45deg; } }
 @keyframes ref-buzz { 25% { transform: translate(-.5cqw, .2cqw) rotate(-.5deg); } 75% { transform: translate(.5cqw, -.2cqw) rotate(.5deg); } }
+/* The two stars behind the sets turn a notch, rest, and turn again. */
+.ref-burst { transform: rotate(-14deg); }
+.ref-playing .ref-burst { animation: ref-burst 3s ease-in-out infinite; }
+@keyframes ref-burst { from { transform: rotate(-14deg); } 85%, to { transform: rotate(-50deg); } }
 .ref-playing .ref-tvs { transform-origin: 50% 97%; animation: ref-drop 900ms both; }
 @keyframes ref-drop { from { transform: translateY(-104%); animation-timing-function: cubic-bezier(.6, 0, .9, .5); } 52% { transform: scale(1.035, .955); } 72% { transform: translateY(-1.6%) scale(.99, 1.012); } 88% { transform: scale(1.008, .99); } }
 
