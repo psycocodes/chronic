@@ -17,9 +17,14 @@ const coffeeLinks = [
   { label: 'Sneha', handle: '/oyasumisneha', url: 'https://buymeacoffee.com/oyasumisneha' },
 ];
 
+let coffeeSeen = false;
+const lit = (offset, backgroundColor, glow) => ({ offset, backgroundColor, boxShadow: `2px 2px 0 #251b4b, 0 0 ${glow}` });
+const LAMP = [{}, lit(.3, '#ffd34d', '26px 7px #ffb92eb3'), lit(.5, '#ffe48c', '16px 4px #ffb92e80'), lit(.7, '#ffd34d', '26px 7px #ffb92eb3'), {}];
+
 function CoffeeMenu() {
   const [open, setOpen] = useState(false);
   const box = useRef(null);
+  const sign = useRef(null);
   useEffect(() => {
     if (!open) return undefined;
     const away = (e) => { if (!box.current?.contains(e.target)) setOpen(false); };
@@ -28,8 +33,18 @@ function CoffeeMenu() {
     document.addEventListener('keydown', key);
     return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', key); };
   }, [open]);
+  // A soft reminder: now and then the button lights up like a lamp, until somebody has opened it.
+  useEffect(() => {
+    if (open) coffeeSeen = true;
+    if (coffeeSeen || matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    let timer = setTimeout(function glow() {
+      sign.current.animate(LAMP, { duration: 4200, easing: 'ease-in-out' });
+      timer = setTimeout(glow, 45000);
+    }, 12000);
+    return () => clearTimeout(timer);
+  }, [open]);
   return <div className="nav-coffee" ref={box}>
-    <button type="button" className="nav-coffee-btn" aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen((v) => !v)}>
+    <button type="button" ref={sign} className="nav-coffee-btn" aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen((v) => !v)}>
       <Icon name="coffee" /><span>Buy us a coffee</span>
     </button>
     {open && <div className="coffee-menu" role="menu" aria-label="Buy us a coffee">
@@ -86,9 +101,9 @@ export function ReferenceHome() {
       <div className="home-credits"><p>Made with love from</p>
       <div className="footer-makers">{makers.map(({ name, label, twitter, coffee }, i) => <Fragment key={name}>{i > 0 && <span>and</span>}<div>
         <b>@{name}</b>
-        <a className="pixel-btn" href={`https://github.com/${name}`} aria-label={`${name} on GitHub`}><span>{name}</span><Icon name="github" /></a>
-        <a className="pixel-btn is-pink" href={`https://x.com/${twitter}`} aria-label={`${twitter} on Twitter`}><span>{twitter}</span><Icon name="twitter" /></a>
-        <a className="pixel-btn is-gold maker-coffee" href={`https://buymeacoffee.com/${coffee}`} target="_blank" rel="noopener noreferrer" aria-label={`Buy ${label} a coffee`}><span>/{coffee}</span><Icon name="coffee" /></a>
+        <span><a href={`https://github.com/${name}`} title={`${name} on GitHub`} aria-label={`${name} on GitHub`}><Icon name="github" /></a>
+        <a href={`https://x.com/${twitter}`} title={`${twitter} on Twitter`} aria-label={`${twitter} on Twitter`}><Icon name="twitter" /></a>
+        <a href={`https://buymeacoffee.com/${coffee}`} target="_blank" rel="noopener noreferrer" title={`Buy ${label} a coffee`} aria-label={`Buy ${label} a coffee`}><Icon name="coffee" /></a></span>
       </div></Fragment>)}</div>
       <FooterNav /></div>
     </footer>

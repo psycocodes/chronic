@@ -1,12 +1,12 @@
 /* Base styles are the finished frame; keyframes hold only the start, so pause, export and reduced motion stay correct. */
-.avatar { --size: 44px; position: relative; display: inline-grid; place-items: center; flex: none; width: var(--size); height: var(--size); overflow: hidden; border-radius: 50%; border: 1.5px solid #251b4b; background: radial-gradient(#251b4b24 22%, transparent 24%) 0 0 / 5px 5px, var(--avatar); }
+.avatar { --size: 44px; position: relative; display: inline-grid; place-items: center; flex: none; width: var(--size); height: var(--size); overflow: hidden; border-radius: 50%; border: 1.5px solid #251b4b; background: var(--avatar); }
 .avatar img { width: 88%; height: 88%; object-fit: contain; transform: translateY(6%); }
 .avatar.is-round img { width: 101%; height: 101%; transform: none; }
 .room-ink { color: #24204b; }
 .room-cream, .room-sky { color: #fff6df; }
 .room-sky { text-shadow: 0 .4cqw 0 #12385c, 0 0 1cqw #12385c, 0 0 3cqw #12385c99; }
 .ref-art .room-sky h2, .ref-art .room-cream h2 { font-size: 13cqw; line-height: .84; }
-.ref-art .avatar { --size: 9cqw; border-width: .35cqw; background-size: 1.1cqw 1.1cqw, auto; }
+.ref-art .avatar { --size: 9cqw; border-width: .35cqw; }
 
 .room-invite { position: absolute; z-index: 2; top: 8.6%; left: 16%; right: 16%; padding: 4.2cqw 3cqw 3.8cqw; text-align: center; color: #7f1631; background: #fff3dc; outline: .4cqw dashed #c8304f; outline-offset: -1.8cqw; box-shadow: .8cqw 1.2cqw 0 #7f163159; transform: rotate(-1.5deg); }
 .room-invite span { font: 700 2.9cqw/1 var(--ref-mono); letter-spacing: .12em; }

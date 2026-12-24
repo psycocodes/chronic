@@ -3,7 +3,7 @@
    middle of the room, --y the line it stands on, --w its width, all in cells; --s is what a wide window adds at the sides.
    Three rooms: from 900px everything stands in one row, below that in two, and phones get fewer things. */
 .home-footer { --floor: 200; padding-top: calc(var(--floor) * var(--c)); } /* The credits begin on this line. */
-.den { --back: 118; --s: 0px; --p: var(--c); position: absolute; inset: 0; isolation: isolate; overflow: hidden; background: linear-gradient(#1d120ebf, #1d120ebf), url(/assets/home/soil.webp) calc(50% + 100 * var(--c)) 100% / calc(320 * var(--c)) auto #1d120e; image-rendering: pixelated; }
+.den { --back: 118; --s: 0px; position: absolute; inset: 0; isolation: isolate; overflow: hidden; background: linear-gradient(#1d120ebf, #1d120ebf), url(/assets/home/soil.webp) calc(50% + 100 * var(--c)) 100% / calc(320 * var(--c)) auto #1d120e; image-rendering: pixelated; }
 @supports (width: round(down, 1px, 1px)) { .den { --s: round(down, clamp(0px, 50vw - 182 * var(--c), 44 * var(--c)), var(--c)); } }
 .den-stage { position: absolute; left: 50%; top: 0; width: 0; height: calc(250 * var(--c)); }
 @supports (width: round(down, 50%, 1px)) { .den-stage { left: round(down, 50%, 1px); } }
@@ -29,9 +29,9 @@ button.den-thing::after { content: ''; position: absolute; left: 50%; top: 50%; 
 /* The sofa stands with its front feet on the rug; everything on it and behind it goes by the same line. */
 .den-sofa { --x: -59; --y: 160; --w: 118; }
 .den-throw { --x: 5; --y: 138; --w: 40; }
-.den-pillow-dice { --x: -49; --y: 132; --w: 22; } .den-pillow-heart { --x: -40; --y: 141; --w: 25; }
-.den-pillow-check { --x: 25; --y: 132; --w: 24; } .den-pillow-eight { --x: 18; --y: 141; --w: 23; }
-.den-pals { --y: 141; position: absolute; left: calc(-20 * var(--c)); bottom: calc((250 - var(--y)) * var(--c)); display: flex; } .den-pals > .pal + .pal { margin-left: calc(-1 * var(--c)); }
+.den-pillow-dice { --x: -48; --y: 130; --w: 22; } .den-pillow-heart { --x: -46; --y: 141; --w: 25; }
+.den-pillow-check { --x: 25; --y: 130; --w: 24; } .den-pillow-eight { --x: 24; --y: 141; --w: 23; }
+.den-pals { --y: 141; position: absolute; left: calc(-20 * var(--p)); bottom: calc((250 - var(--y)) * var(--c)); display: flex; } .den-pals > .pal + .pal { margin-left: calc(-1 * var(--p)); }
 .den-strelitzia { --x: -86; --y: 142; --w: 44; } .den-strelitzia > img { height: calc(72 * var(--c)); }
 .den-sideboard { --x: -175; --y: 150; --w: 82; --far: -.5; }
 .den-tank { --x: -172; --y: 128; --w: 62; --far: -.5; }

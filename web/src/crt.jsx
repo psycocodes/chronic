@@ -91,8 +91,9 @@ function program(canvas, fragment) {
 }
 
 // Whether people want the bend. Someone who turned it on keeps it, even where it runs slowly.
+// Firefox starts flat every time: it paints its copy of the page without the graphics card, which is slow, and leaves pictures out of it.
 const KEY = 'chronic.bend', subs = new Set();
-let chosen = localStorage.getItem(KEY), bent = (canBend || canCopy) && chosen !== 'off';
+let chosen = localStorage.getItem(KEY), bent = canBend && chosen !== 'off';
 const setBent = (next) => { bent = next; subs.forEach((notify) => notify()); };
 const choose = (next) => { chosen = next ? 'on' : 'off'; localStorage.setItem(KEY, chosen); setBent(next); };
 const useBent = () => useSyncExternalStore((notify) => { subs.add(notify); return () => subs.delete(notify); }, () => bent);
