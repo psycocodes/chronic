@@ -279,6 +279,9 @@ img.ref-full { object-fit: cover; }
 
 /* Base styles are the finished frame; keyframes only hold where things start. */
 .hand { position: absolute; z-index: 3; font: 400 8cqw/.95 var(--ref-hand); white-space: nowrap; transform: rotate(var(--turn, -5deg)); transform-origin: left center; pointer-events: none; }
+.hand svg { display: block; margin: 0 auto; overflow: visible; }
+.hand path { fill: currentColor; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; filter: url(#boil); }
+.ref-export .hand path { filter: none; } /* A saved picture can't reach the filter. */
 .ref-playing .hand { animation: ref-write 620ms var(--wait, 0ms) steps(18) both; }
 @keyframes ref-write { from { clip-path: inset(-20% 100% -30% -5%); } to { clip-path: inset(-20% -10% -30% -5%); } }
 

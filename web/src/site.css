@@ -134,7 +134,7 @@ html:has(.xp-max[aria-pressed='true']) { overflow: hidden; }
 .ref-site.home .hero-go .btn.big:active:not(:disabled) { background: #251b4b; transform: translateY(1px); }
 .ref-site.home .hero-go .btn.big:focus-visible { outline: 2px solid #251b4b; outline-offset: 3px; }
 @media (max-width: 620px) { .ref-site.home .hero-go .btn.big { min-width: 250px; } }
-.beside { position: static; display: inline-block; margin-left: .45em; font-size: .38em; letter-spacing: 0; vertical-align: .22em; color: #d31f74; animation: ref-write 620ms 700ms steps(18) both; }
+.beside { position: static; display: inline-block; margin-left: .45em; font-size: .46em; letter-spacing: 0; vertical-align: .22em; color: #d31f74; animation: ref-write 620ms 700ms steps(18) both; }
 .hero-go .beside { position: absolute; left: 100%; bottom: -6px; margin-left: 20px; font-size: 38px; white-space: nowrap; }
 .ask-dialog { width: min(480px, 100vw - 32px); min-height: 0; padding: 0; background: none; border: 0; box-shadow: none; }
 .ask-dialog .win-body { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 18px 20px; padding: 24px 22px 20px; }
@@ -384,7 +384,7 @@ body:has(dialog[open]) .crt-bend { display: none; } /* A story covers the page, 
 .tap.spot { position: absolute; padding: 0; background: none; border: 2.5px solid #d9ff58; border-radius: 10px; }
 .phone.ph-chronic { color: #251b4b; background: #f7f0cf var(--ref-grid); background-size: auto, 17px 17px; }
 .ph-chronic > .ph-title { font: 400 25px/1 var(--ref-display); color: #3041b6; }
-.phone.is-ios:not(.ph-chronic) { background: #f2f2f7; }
+.phone.is-ios:not(.ph-chronic, .is-shot) { background: #f2f2f7; }
 .is-ios { border-radius: 40px; }
 .is-ios .ph-status::before { top: 8px; width: 54px; height: 16px; margin-left: -27px; }
 .is-ios .ph-title { font-weight: 700; } .is-ios.ph-chronic .ph-title { font: 400 32px/1 var(--ref-display); text-align: center; }

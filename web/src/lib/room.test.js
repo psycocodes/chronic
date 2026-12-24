@@ -6,6 +6,7 @@ import { keepsakeData, referenceDeck } from './reference-deck.js';
 import { redact } from './payload.js';
 import { sanitizeMember } from './sanitize.js';
 import { NOTES, noteFor } from './hand.js';
+import { PATHS } from './hand-paths.js';
 import { AVATARS, avatarOf, randomAvatar, randomName } from './avatars.js';
 import { pillowSpec } from './pillow.js';
 
@@ -45,6 +46,11 @@ test('every card gets a handwritten line that exists', () => {
     const note = noteFor(card);
     assert.ok(NOTES[note?.id], `card ${card.id} asks for ${note?.id}`);
   }
+});
+
+test('every handwritten line has been drawn', () => {
+  assert.deepEqual(Object.keys(PATHS).sort(), Object.keys(NOTES).sort());
+  for (const [width, height, base, line] of Object.values(PATHS)) assert.ok(width > 0 && height > 0 && base > 0 && line.startsWith('M'));
 });
 
 test('unknown avatars are dropped and replaced by a stable one', () => {

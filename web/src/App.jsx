@@ -370,7 +370,7 @@ function ConnectIos() {
   const [me] = useState(store.me);
   const recipe = <ol className="sc-list">
     <Action icon="＋" title={<>New shortcut, named <code>{SHORTCUT_NAME}</code></>}>Tap ⓘ. Under Receive choose <b>Text</b>, and set “If there’s no input” to <b>Continue</b>.</Action>
-    <Action icon="⏳" title="Get App & Website Activity">It starts on <b>Today</b>. Tap that and pick the last 7 days, or a range from 6 days ago to today. Then set the type to <b>Apps</b>.</Action>
+    <Action icon="⏳" title="Get App & Website Activity">It starts on <b>Today</b>. Tap that and pick <b>Last week</b>. Then tap <b>›</b> and set the type to <b>Apps</b>.</Action>
     <Action icon="↻" title="Repeat with Each">Item in <b>Activity</b>.</Action>
     <Action icon="T" title="Text, inside the repeat"><code>[Repeat Item › App]::[Repeat Item › Duration]</code></Action>
     <Action icon="≡" title="Combine Text">Repeat Results, separated by <b>New Lines</b>.</Action>
@@ -379,7 +379,7 @@ function ConnectIos() {
     <Action icon="↗" title="Open URLs">The text above.</Action>
   </ol>;
   const describe = `Make a shortcut named "${SHORTCUT_NAME}". It receives text as input, and continues if there is no input.
-1. Get App & Website Activity for the last 7 days (not just today), for apps.
+1. Get App & Website Activity for Last week (not Today), for apps.
 2. Repeat with each item in that data: make a text with the app's name, then ::, then its duration in seconds.
 3. Combine the repeat results with new lines.
 4. URL encode the combined text.
@@ -390,14 +390,15 @@ function ConnectIos() {
       body: <>{!here && <OnPhone path="/connect/ios" room={room} phone="iPhone" pair={pair} />}
         <p>Apple only lets Shortcuts read Screen Time, so that’s how your numbers get here. You need iOS 26 or later, and you only do this once.</p></>,
       action: SHORTCUT_ICLOUD && <a className="btn" href={SHORTCUT_ICLOUD}>Add the shortcut<Icon name="plus" /></a>,
-      phones: SHORTCUT_ICLOUD ? <IosScreens.Library name={SHORTCUT_NAME} /> : <><IosScreens.Add /><IosScreens.Build name={SHORTCUT_NAME} /><IosScreens.Library name={SHORTCUT_NAME} /></>,
+      phones: SHORTCUT_ICLOUD ? <IosScreens.Library name={SHORTCUT_NAME} /> : <><IosScreens.Add /><IosScreens.Build name={SHORTCUT_NAME} /><IosScreens.LastWeek /></>,
       stuck: <><details><summary>Let your iPhone build it</summary><p>On iOS 27, iPhones with Apple Intelligence can make a shortcut from a description. Copy this, open Shortcuts, tap <b>+</b>, and paste it. Check that it’s named <b>{SHORTCUT_NAME}</b> and matches the list below.</p><CopyText text={describe} label="Description of the shortcut" />
         <p><a href="https://support.apple.com/guide/shortcuts/create-a-custom-shortcut-apd84c576f8c/ios" target="_blank" rel="noreferrer">Apple’s page on making a shortcut</a></p></details>
         <details open={!SHORTCUT_ICLOUD}><summary>{SHORTCUT_ICLOUD ? 'Build it yourself instead' : 'Every action, in order'}</summary>{recipe}</details></> },
     { title: 'Run it and tap Allow', short: 'Run',
-      body: <p>The shortcut reads your last 7 days and opens your wrap in Safari.{!here && <> Then tap <b>Send to my computer</b>.</>}</p>,
+      body: <p>The shortcut reads your last week and opens your wrap in Safari.{!here && <> Then tap <b>Send to my computer</b>.</>}</p>,
       action: here && <a className="btn" href={iosRun(room)}>Run the shortcut<Icon name="play" /></a>,
-      phones: <><IosScreens.Library name={SHORTCUT_NAME} /><IosScreens.Allow name={SHORTCUT_NAME} /><IosScreens.Ready /></> },
+      phones: <><IosScreens.Library name={SHORTCUT_NAME} /><IosScreens.Allow name={SHORTCUT_NAME} /><IosScreens.Ready /></>,
+      stuck: <details><summary>My numbers look far too small</summary><p>The shortcut is probably reading only today. Open it and change <b>Today</b> to <b>Last week</b>, then run it again.</p><Phones><IosScreens.Edit name={SHORTCUT_NAME} /><IosScreens.LastWeek /></Phones></details> },
   ];
   return <Shell step={1}>
     <ConnectHead phone="iPhone" other="/connect/android" room={room} />

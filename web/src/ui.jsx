@@ -1,7 +1,7 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import QRCode from 'qrcode';
 import { AVATARS, isCutout } from './lib/avatars.js';
-import { NOTES } from './lib/hand.js';
+import { PATHS } from './lib/hand-paths.js';
 import { ICONS } from './icons.js';
 
 // ---------- tiny router ----------
@@ -96,7 +96,26 @@ export function TitleBar({ children, onClose }) {
     <button type="button" className="xp-max" aria-label="Maximise window" aria-pressed={max} title={max ? 'Restore' : 'Maximise'} onClick={() => setMax(!max)} />{onClose ? <button type="button" className="xp-close" aria-label="Close" onClick={onClose} /> : <i className="xp-close" />}</header>;
 }
 
-export const Hand = ({ id, className = '', style }) => <span className={`hand ${className}`} style={style} aria-hidden="true">{NOTES[id]}</span>;
+export function Hand({ id, className = '', style }) {
+  const [width, height, base, line] = PATHS[id];
+  // On a slide, the letters sit on the same line whatever sticks up above them.
+  return <span className={`hand ${className}`} style={style && { ...style, marginTop: `${.72 - base / 100}em` }} aria-hidden="true"><svg viewBox={`0 0 ${width} ${height}`} style={{ width: `${width / 100}em` }}><path d={line} /></svg></span>;
+}
+
+/** The ragged edge every handwritten line shares. It's redrawn eight times a second, so the ink seems to move while the letters stay put. */
+export function Boil() {
+  const noise = useRef(null);
+  useEffect(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    let seed = 1;
+    const timer = setInterval(() => { if (!document.hidden) noise.current.setAttribute('seed', seed = seed % 30 + 1); }, 120);
+    return () => clearInterval(timer);
+  }, []);
+  return <svg width="0" height="0" aria-hidden="true" style={{ position: 'absolute' }}><filter id="boil" x="-5%" y="-10%" width="110%" height="120%">
+    <feTurbulence ref={noise} type="fractalNoise" baseFrequency=".25" numOctaves="2" seed="1" result="n" />
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="5" result="d" />
+    <feComponentTransfer in="d"><feFuncA type="discrete" tableValues="0 0 1 1 1" /></feComponentTransfer></filter></svg>;
+}
 
 // The face-down side of a card, so nothing is given away early.
 export const CardBack = ({ n = 0 }) => <img className="card-back" src={`/assets/backs/${n % 6}.webp`} alt="" draggable="false" />;
