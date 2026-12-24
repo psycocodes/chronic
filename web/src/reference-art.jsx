@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Hand } from './ui.jsx';
 import { noteFor } from './lib/hand.js';
+import { Finale } from './finale.jsx';
 import { clock, number } from './lib/reference-deck.js';
 import { Calendar, Claw, Keys, Puzzle } from './deck/scenes.jsx';
 import { calendarPaper, inks, settled } from './deck/calendar.js';
@@ -294,6 +295,7 @@ function Personality({ data, animate, onReady }) {
   const canvas = useRef(null);
   const [flat, setFlat] = useState(false);
   const name = catKey(data.type), [l, r, nose] = TYPES[data.type].face;
+  const words = data.type.split(' '), lines = words.length > 2 ? [words.slice(0, 2).join(' '), words[2]] : words; // “Group Chat” stays on one line.
   useEffect(() => {
     let stop, alive = true;
     mountCat(canvas.current, { src: `/assets/room/cat-${name}.webp`, ufoSrc: '/assets/room/ufo.webp', bumps: [[...nose, (r[0] - l[0]) * .4, .07]], stage: true, animate })
@@ -305,7 +307,7 @@ function Personality({ data, animate, onReady }) {
   return <>
     <canvas ref={canvas} className="ref-full" />
     {flat && <Plate className={'ref-cat ' + name} src={`/assets/room/cat-${name}.webp`} />}
-    <div className="ref-type"><span>YOUR CHRONIC<br />TYPE</span><h2 style={{ fontSize: Math.min(15.3, 128 / Math.max(...data.type.split(' ').map((word) => word.length))) + 'cqw' }}>The<br />{data.type}</h2><p>{data.line}</p></div>
+    <div className="ref-type"><span>YOUR CHRONIC<br />TYPE</span><h2 style={{ fontSize: Math.min(15.3, 128 / Math.max(...lines.map((line) => line.length))) + 'cqw' }}>The<br />{data.type}</h2><p>{data.line}</p></div>
   </>;
 }
 
@@ -314,7 +316,7 @@ function Peak(props) {
   return <><Plate src={calendarPaper(month)} className="ref-full" /><div className="ref-full" style={{ color: inks[month - 1][2], '--wait': settled(props.data) + 'ms' }}><Calendar {...props} /></div></>;
 }
 
-const scenes = { 1: Keys, 2: Peak, 3: Receipt, 4: Balloons, 5: Unlocks, 6: Globe, 7: Nokia, 8: Claw, 11: Crt, 12: QuickChecks, 13: Puzzle, 15: Personality };
+const scenes = { 1: Keys, 2: Peak, 3: Receipt, 4: Balloons, 5: Unlocks, 6: Globe, 7: Nokia, 8: Claw, 11: Crt, 12: QuickChecks, 13: Puzzle, 15: Personality, end: Finale };
 // These call onReady themselves, once their artwork is drawn.
 const waits = [1, 2, 8, 13, 15];
 // These slides letter their own footer.

@@ -196,7 +196,6 @@ export async function mountCat(canvas, { src, bumps = [], stage = false, animate
   const skyBuffers = stage && buffers(sky.program, [['at', corners, 2]]), shipBuffers = stage && buffers(ship.program, [['at', corners, 2]]);
   const shipArt = stage && texture(ufoImg);
   const tall = stage ? CARD : 1;
-  const ground = +getComputedStyle(canvas).getPropertyValue('--foot') || 1.592, ceiling = .172 + (1.592 - ground) * .5; // A raised floor lowers the ship too, clear of the player's buttons.
   const beam = [.95, .13, .06];
   const pointer = { x: 0, eased: 0 };
   const follow = (event) => { const box = canvas.getBoundingClientRect(); pointer.x = Math.max(-1, Math.min(1, (event.clientX - box.left - box.width / 2) / innerWidth * 2.4)); };
@@ -218,13 +217,13 @@ export async function mountCat(canvas, { src, bumps = [], stage = false, animate
     const settled = animate ? span(t, 3, 4) : 0;
     const land = animate && t > 3.05 ? Math.sin((t - 3.05) * 15) * Math.exp((3.05 - t) * 5) * .1 : 0;
     const hover = settled * live;
-    const ufo = [mix(1.35, .655, arrive) + hover * Math.sin(t * .8) * .018, mix(-.12, ceiling, arrive) + live * Math.sin(t * 1.7) * .008];
-    const foot = [.665, ground, .3];
+    const ufo = [mix(1.35, .655, arrive) + hover * Math.sin(t * .8) * .018, mix(-.12, .172, arrive) + live * Math.sin(t * 1.7) * .008];
+    const foot = [.665, 1.592, .3];
     let place = [.5, .5, .92], yaw = -.18 + live * (Math.sin(t * .9) * .34) + pointer.eased * .7, pitch = live * Math.sin(t * .7) * .05, squash = [1, 1];
     if (stage) {
       const size = .6;
       const ratio = img.width / img.height;
-      const scale = Math.min(size, .56 / ratio * 1.04) * mix(.12, 1, down);
+      const scale = Math.min(size, .52 / ratio * 1.04) * mix(.12, 1, down);
       const lift = hover * (.012 + .012 * Math.sin(t * 1.5));
       place = [mix(ufo[0], .7, down), mix(ufo[1] + .1, foot[1] + .012 - scale * .5, down) - lift, scale];
       yaw = mix(-7.6, -.2, down) + hover * Math.sin((t - 3) * .95) * .42;

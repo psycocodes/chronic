@@ -1,9 +1,10 @@
 // Every sound on the site is made here with Web Audio, no files. It starts with the first tap, because browsers
 // allow it no sooner, and stays off if the person muted it or asked their device for reduced motion.
 import { useSyncExternalStore } from 'react';
+import { soundtrack } from './music.js';
 
 const KEY = 'chronic.sound';
-let ctx, master, beds, hiss, out;
+let ctx, master, beds, hiss, out, music;
 const live = new Set(); // Every scheduled one-off, so leaving a slide can stop them.
 const subs = new Set();
 const browser = typeof window !== 'undefined';
@@ -26,6 +27,7 @@ function audio() {
   hiss = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
   const data = hiss.getChannelData(0);
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  music = soundtrack(ctx, squash, hiss);
   ctx.onstatechange = () => { if (ctx.state === 'running') catchUp(); };
   return ctx;
 }
@@ -33,7 +35,7 @@ const running = () => on && ctx?.state === 'running';
 const wake = () => { if (on && audio() && ctx.state !== 'running') ctx.resume().catch(() => {}); };
 function catchUp() {
   if (waiting) { const { from, list } = waiting; waiting = null; schedule(list, performance.now() - from); }
-  if (wanted !== bed?.name) startBed(wanted);
+  if (wanted !== (bed?.name ?? null)) startBed(wanted);
 }
 function schedule(list, late = 0) {
   for (const [ms, name, value] of list) if (ms >= late) make(name, ctx.currentTime + (ms - late) / 1000, value);
@@ -45,7 +47,7 @@ export const sound = {
   set(next) {
     on = next;
     localStorage.setItem(KEY, next ? 'on' : 'off');
-    if (next) { wake(); if (running()) catchUp(); } else { stopAll(); endBed(.15); }
+    if (next) { wake(); if (running()) catchUp(); } else { stopAll(); endBed(.15); music?.play(null); }
     subs.forEach((notify) => notify());
   },
   wake,
@@ -69,7 +71,9 @@ export const sound = {
     track.stop = () => { track.stop = end; out.disconnect(tape); end(); };
     return track;
   },
-  /** The quiet noise of a place, faded over from the last one. Pass null for silence. */
+  /** Holds everything, notes included, while a film gets its next slide ready. */
+  async rest(still) { if (ctx && on) await (still ? ctx.suspend() : ctx.resume()).catch(() => {}); },
+  /** The music and the quiet noise of a place, faded over from the last one. Pass null for silence. */
   ambience(name) { wanted = name; if (running() && name !== bed?.name) startBed(name); },
 };
 export const useSound = () => useSyncExternalStore((notify) => { subs.add(notify); return () => subs.delete(notify); }, () => on);
@@ -152,7 +156,7 @@ const recipes = {
   thud: (t) => { tone(t, 'sine', 88, 38, .34, .003, .24); noise(t, 'lowpass', [700, 180], .7, .2, .002, .16); },
   static: (t) => { noise(t, 'highpass', [1800], .5, .06, .02, .42); tone(t, 'sine', 9000, 12500, .004, .1, .8); },
   flicker: (t) => [0, .1, .19, .31].forEach((at, i) => { noise(t + at, 'bandpass', [3100], 2, .045, .002, .03 + i * .012); tone(t + at, 'sawtooth', 120, 120, .025, .002, .05, 1500); }),
-  snap: (t, step = 0) => { const f = 330 * 1.0595 ** [0, 2, 4, 7, 9][step % 5] * (step > 9 ? 2 : 1); noise(t, 'bandpass', [2500], 1.2, .1, .001, .02); tone(t, 'triangle', f, f, .055, .002, .13); },
+  snap: (t, step = 0) => { const f = 261.6 * 1.0595 ** [0, 2, 4, 7, 9][step % 5] * (step > 9 ? 2 : 1); noise(t, 'bandpass', [2500], 1.2, .1, .001, .02); tone(t, 'triangle', f, f, .055, .002, .13); },
   ping: (t) => { tone(t, 'sine', 1175, 1175, .045, .003, .22); tone(t + .09, 'sine', 1568, 1568, .045, .003, .35); },
   ufo: (t, long = 1500) => { const s = long / 1000; for (let i = 0; i < s * 7; i++) tone(t + i / 7, 'sine', i % 2 ? 520 : 610, i % 2 ? 610 : 520, .03, .05, .1); noise(t, 'bandpass', [420, 900], 1.6, .03, s * .4, s * .6); },
   beam: (t) => { for (const f of [220, 277, 330]) tone(t, 'sawtooth', f, f * 2, .014, .5, 1.1, 1500); },
@@ -161,26 +165,29 @@ const recipes = {
   bubble: (t) => { const f = any(420, 900); tone(t, 'sine', f, f * 1.9, .03, .008, .07); },
   crackle: (t) => noise(t, 'bandpass', [any(1200, 3600)], 2, any(.01, .035), .001, .012),
   chirp: (t) => { const f = any(2300, 3400); for (let i = 0; i < 3; i++) tone(t + i * .11, 'sine', f, f * any(1.1, 1.35), .01, .01, .06); },
-  clock: (t) => { noise(t, 'bandpass', [2600], 4, .022, .001, .015); noise(t + .5, 'bandpass', [2000], 4, .018, .001, .015); },
+  text: (t) => { tone(t, 'sine', 784, 784, .05, .003, .09); tone(t + .07, 'sine', 1175, 1175, .05, .003, .2); },
+  count: (t, step = 0) => { const f = [523, 659, 784][step]; tone(t, 'triangle', f, f, .09, .003, .22); },
+  boot: (t) => [[0, 392], [.16, 523], [.32, 659], [.56, 988], [.56, 784], [.56, 262]].forEach(([at, f]) => { tone(t + at, 'triangle', f, f, .05, .02, 1.6); tone(t + at, 'sine', f * 2, f * 2, .016, .02, 1.9); }),
   drip: (t) => tone(t, 'sine', any(900, 1300), any(500, 700), .014, .002, .07),
 };
 
-// [noise filter, frequency, loudness, how fast and how far it wanders], a soft chord, and what is heard now and then.
+// Under the music: [noise filter, frequency, loudness, how fast and how far it wanders], an electric hum, and what is heard now and then.
 const places = {
   meadow: { air: ['lowpass', 420, .055, .09, 190], often: [['chirp', 5200], ['bubble', 2600]] },
   sky: { air: ['bandpass', 380, .1, .12, 180], often: [['chirp', 6000]] },
-  desk: { air: ['lowpass', 220, .06, .05, 40], often: [['clock', 1000, true]] },
+  desk: { air: ['lowpass', 220, .06, .05, 40] },
   shop: { air: ['lowpass', 320, .05, .07, 60], often: [['crackle', 900]] },
-  keyhole: { air: ['bandpass', 300, .1, .1, 140], chord: [98, 146.8], loud: .012 },
-  signal: { air: ['lowpass', 160, .07, .05, 40], chord: [110, 165, 220], loud: .01, often: [['blip', 520]] },
+  keyhole: { air: ['bandpass', 300, .1, .1, 140] },
+  signal: { air: ['lowpass', 160, .07, .05, 40], often: [['blip', 520]] },
   pocket: { air: ['lowpass', 300, .05, .05, 50], often: [['drip', 3400]] },
-  arcade: { air: ['lowpass', 260, .06, .08, 60], chord: [130.8, 196, 246.9], loud: .008, often: [['blip', 1700]] },
-  office: { air: ['lowpass', 190, .07, .05, 30], chord: [60, 120], loud: .008 },
-  attic: { air: ['lowpass', 260, .06, .06, 70], chord: [174.6, 220, 261.6], loud: .009, often: [['crackle', 420]] },
-  tube: { air: ['highpass', 5200, .006, .3, 900], chord: [60, 120, 180], loud: .012, often: [['crackle', 700]] },
-  night: { air: ['lowpass', 520, .07, .1, 160], chord: [120, 240], loud: .004, often: [['drip', 1400]] },
-  space: { air: ['lowpass', 170, .06, .04, 60], chord: [65.4, 98, 164.8, 246.9], loud: .013, often: [['glint', 5200]] },
-  den: { air: ['lowpass', 240, .05, .06, 60], chord: [146.8, 185, 220, 277.2], loud: .009, often: [['crackle', 260]] },
+  arcade: { air: ['lowpass', 260, .06, .08, 60], often: [['blip', 1700]] },
+  office: { air: ['lowpass', 190, .07, .05, 30], hum: [60, 120], loud: .008 },
+  attic: { air: ['lowpass', 260, .06, .06, 70], often: [['crackle', 420]] },
+  tube: { air: ['highpass', 5200, .006, .3, 900], hum: [60, 120, 180], loud: .012, often: [['crackle', 700]] },
+  boot: { air: ['lowpass', 260, .05, .06, 60] },
+  night: { air: ['lowpass', 520, .07, .1, 160], hum: [120, 240], loud: .004, often: [['drip', 1400]] },
+  space: { air: ['lowpass', 170, .06, .04, 60], often: [['glint', 5200]] },
+  den: { air: ['lowpass', 240, .05, .06, 60], often: [['crackle', 260]] },
 };
 
 function endBed(fade = 1.1) {
@@ -195,6 +202,7 @@ function endBed(fade = 1.1) {
 function startBed(name) {
   endBed();
   const place = places[name];
+  music.play(name);
   if (!place) return;
   const gain = ctx.createGain(), sources = [], timers = [], now = ctx.currentTime;
   gain.gain.setValueAtTime(0, now); gain.gain.setTargetAtTime(1, now, .5); gain.connect(beds);
@@ -203,14 +211,13 @@ function startBed(name) {
   air.buffer = hiss; air.loop = true; filter.type = type; filter.frequency.value = frequency; level.gain.value = loud * 2; wander.frequency.value = rate; far.gain.value = depth;
   wander.connect(far).connect(filter.frequency); air.connect(filter).connect(level).connect(gain);
   sources.push(air, wander);
-  (place.chord ?? []).forEach((f, i) => {
+  (place.hum ?? []).forEach((f, i) => {
     const wave = ctx.createOscillator(), soft = ctx.createGain(), slow = ctx.createOscillator(), sway = ctx.createGain();
     wave.type = i % 2 ? 'sine' : 'triangle'; wave.frequency.value = f; wave.detune.value = i % 2 ? 4 : -4;
     soft.gain.value = place.loud * 2; slow.frequency.value = .05 + i * .023; sway.gain.value = place.loud * .9;
     slow.connect(sway).connect(soft.gain); wave.connect(soft).connect(gain); sources.push(wave, slow);
   });
   sources.forEach((source) => source.start(now));
-  // `steady` keeps time, like a clock; the rest come when they like.
-  for (const [recipe, every, steady] of place.often ?? []) timers.push(setInterval(() => { if (running() && (steady || Math.random() < .55)) make(recipe, ctx.currentTime + (steady ? 0 : Math.random() * every / 1000)); }, every));
+  for (const [recipe, every] of place.often ?? []) timers.push(setInterval(() => { if (running() && Math.random() < .55) make(recipe, ctx.currentTime + Math.random() * every / 1000); }, every));
   bed = { name, gain, sources, timers };
 }

@@ -3,7 +3,7 @@
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 body { min-height: 100dvh; background: #f7f0cf; -webkit-font-smoothing: antialiased; }
 a { color: inherit; }
-button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+button { font: inherit; color: inherit; cursor: var(--hand); border: 0; background: none; }
 input, select { font: inherit; color: inherit; }
 
 @font-face {
@@ -120,7 +120,7 @@ input, select { font: inherit; color: inherit; }
 
 /* The wrap is a story: tap the sides, hold to pause, and it plays on by itself. */
 @media (max-width: 620px) { .is-story .ref-player-controls:not(:focus-within) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
-.is-story .ref-frame { cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.is-story .ref-frame { cursor: var(--hand); touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .is-story .ref-bars i { border: 1px solid #251b4b; height: 6px; background: #251b4b66; }
 .is-story .ref-bars .is-done { background: var(--fill); }
 .is-story .ref-player-actions { justify-content: flex-end; gap: 6px; }
@@ -169,7 +169,6 @@ input, select { font: inherit; color: inherit; }
   .ref-story-dialog .ref-art-14 .ref-above { height: 61.03%; object-fit: fill; }
   .ref-story-dialog .ref-art-15 .ref-above { height: 56.25%; image-rendering: pixelated; }
   .ref-story-dialog .ref-wipe { inset: calc(-1 * var(--above)) -50vw -100px; }
-  .ref-story-dialog .has-exit { --foot: 1.49; } /* Lifts the last cat clear of the button. */
   .ref-story-dialog .has-exit .ref-card-period { display: none; } /* The button sits there. */
 }
 .ref-debug { padding-bottom: 36px; }
@@ -260,7 +259,7 @@ img.ref-full { object-fit: cover; }
 .ref-type { position: absolute; left: 5.7%; top: 24%; width: 51%; }
 .ref-type span { font: 700 3.5cqw/1.05 var(--ref-mono); letter-spacing: .11em; }
 .ref-type h2 { color: #ff754f; font-size: 15.3cqw; }
-.ref-type p { margin-top: 4.5cqw; max-width: 18ch; font-size: 5.25cqw; line-height: 1.18; }
+.ref-type p { margin-top: 4.5cqw; max-width: 11.5ch; font-size: 5.25cqw; line-height: 1.18; }
 .ref-source, .ref-source-mount, .ref-fallback { position: absolute; inset: 0; }
 .ref-art-9 .ref-source { transform: scale(1.005); transform-origin: 50% 0; }
 .ref-source:not(.is-ready) { visibility: hidden; }
@@ -359,3 +358,26 @@ img.ref-full { object-fit: cover; }
 /* Parts of a slide, for the video: what stays put, and the writing alone. */
 :is(.is-back, .is-words) canvas, .is-words :is(img, svg.ref-full image) { visibility: hidden; }
 .ref-art.is-words { background: none !important; }
+
+/* The slide after the last one: your cat texts you, then the site moves on. */
+.ref-art-end > img.ref-full { object-position: 42% 100%; }
+.finale-chat { position: absolute; z-index: 1; inset: 19% 7% auto; padding: 0 1cqw 1cqw; background: #0855dd; border-radius: 2cqw 2cqw 0 0; box-shadow: inset 0 0 0 .25cqw #0831d9, .8cqw 1.4cqw 4cqw #0b1d5a80; }
+.finale-chat header { display: flex; align-items: center; gap: 1.6cqw; height: 8.4cqw; margin: 0 -1cqw; padding: 0 2cqw; color: #fff; font: 700 4cqw/1 'Trebuchet MS', 'Fira Sans', var(--ref-body); text-shadow: .25cqw .25cqw #0f1089; background: linear-gradient(#0831d9, #0997ff 4%, #0053ee 13%, #0050ee 42%, #0066ff 88%, #003dd7); border-radius: 2cqw 2cqw 0 0; }
+.finale-chat header img { width: 5cqw; image-rendering: pixelated; }
+.finale-chat header i { width: 5.6cqw; height: 5.6cqw; margin-left: auto; background: linear-gradient(45deg, transparent 44%, #fff 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, #fff 44% 56%, transparent 56%), #dc6527; border: .25cqw solid #fff; border-radius: .8cqw; }
+.finale-chat > div { position: relative; display: grid; justify-items: start; align-content: start; gap: 2.4cqw; height: 74cqw; padding: 6cqw 4cqw 4cqw; background: #fff; }
+.finale-chat > div > img { position: absolute; right: 2cqw; bottom: 0; height: 34cqw; }
+.finale-chat p { margin: 0; padding: 0 4cqw; height: 9.6cqw; color: #251b4b; font: 400 4.7cqw/9.6cqw var(--ref-body); white-space: nowrap; background: #dfe8f8; border-radius: 5cqw 5cqw 5cqw 1cqw; }
+.finale-chat span { position: absolute; left: 4cqw; top: calc(6cqw + var(--row) * 12cqw); display: flex; gap: 1.2cqw; align-items: center; height: 9.6cqw; padding: 0 4cqw; background: #dfe8f8; border-radius: 5cqw 5cqw 5cqw 1cqw; animation: finale-typing 750ms var(--at) both; }
+.finale-chat span i { width: 1.8cqw; height: 1.8cqw; background: #3041b6; border-radius: 50%; animation: finale-dot 500ms calc(var(--at) + var(--i, 0ms)) ease-in-out infinite alternate both; }
+.finale-chat span i:nth-child(2) { --i: 140ms; } .finale-chat span i:nth-child(3) { --i: 280ms; }
+.finale-timer { position: absolute; z-index: 2; top: 71.5%; left: 50%; margin: 0; padding: 2cqw 3cqw; translate: -50%; color: #1b1b1b; background: #ffffe1; border: .25cqw solid #1b1b1b; border-radius: 1.4cqw; font: 400 4.2cqw/1 var(--ref-mono); white-space: nowrap; box-shadow: .5cqw .7cqw 1.4cqw #0b1d5a70; }
+.finale-timer b { display: inline-grid; width: 1ch; font-weight: inherit; }
+.finale-timer b i { grid-area: 1 / 1; font-style: normal; opacity: 0; animation: finale-typing 1s var(--at) both; }
+.finale-timer b i:last-child { animation-duration: 9s; }
+.ref-playing .finale-chat { animation: ref-rise 420ms var(--ref-ease) both; }
+.ref-playing .finale-chat p { transform-origin: 0 100%; animation: finale-text 260ms var(--at) cubic-bezier(.3, 1.5, .5, 1) both; }
+.ref-playing .finale-timer { animation: ref-fade 200ms var(--at) both; }
+@keyframes finale-typing { from, to { opacity: 0; } 1%, 99% { opacity: 1; } }
+@keyframes finale-dot { to { transform: translateY(-1cqw); opacity: .4; } }
+@keyframes finale-text { from { opacity: 0; transform: scale(.7); } }

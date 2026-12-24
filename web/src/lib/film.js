@@ -27,6 +27,7 @@ export async function film(screen, scenes, { name, onProgress, signal }) {
       const { card } = scene, long = lengthOf(card) * 1000;
       const [still, words] = await Promise.all([scene.still(), scene.words?.()]), live = await scene.live?.();
       if (signal.aborted) { live?.stop(); break; }
+      await sound.rest(false);
       const { place, cues } = soundsOf(card);
       sound.ambience(place); sound.stop(); sound.cue(cues);
       if (recorder.state === 'inactive') recorder.start(1000); else recorder.resume();
@@ -49,12 +50,12 @@ export async function film(screen, scenes, { name, onProgress, signal }) {
         };
         requestAnimationFrame(draw);
       });
-      recorder.pause();
+      recorder.pause(); await sound.rest(true);
       live?.stop(); before = card.color; done += lengthOf(card);
       if (signal.aborted) break;
     }
   } finally {
-    sound.stop();
+    await sound.rest(false); sound.stop();
     if (recorder.state === 'inactive') recorder.onstop?.(); else recorder.stop();
     await finished;
     track?.stop(); stream.getTracks().forEach((one) => one.stop());

@@ -18,7 +18,7 @@ const pop = (event) => {
 export function Scenery({ clouds = false }) {
   const root = useRef(null), tank = useRef(null);
   // Above and below the headline, so they don't swim across the words.
-  useEffect(() => stockTank(tank.current, innerWidth < 620 ? 3 : 6, clouds ? [[.62, .84], [.08, .17], [.58, .78]] : [[.62, .9], [.3, .5], [.5, .8]]), [clouds]); // plain pages have small print along the top
+  useEffect(() => stockTank(tank.current, innerWidth < 620 ? 2 : 4, clouds ? [[.62, .84], [.08, .17], [.58, .78]] : [[.62, .9], [.3, .5], [.5, .8]]), [clouds]); // plain pages have small print along the top
   useEffect(() => {
     if (!matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) return;
     const drift = ({ clientX, clientY }) => {

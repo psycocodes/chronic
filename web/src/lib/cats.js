@@ -49,6 +49,24 @@ export const TYPES = {
     story: 'The Light Sleeper woke up to check whether the phone was asleep. It was not, after that.',
     face: [[0.223, 0.309], [0.426, 0.32], [0.309, 0.403], [0.309, 0.575], [0.003, 0.007], [0.756, 0.044]],
   },
+  'Deep Scroller': {
+    line: 'One short video, then all the others.', says: ['Watched one video.', 'Then the rest.'],
+    habit: 'Opens one short video and comes up for air an hour later.',
+    story: 'The Deep Scroller swiped once to see what came next, and something always did.',
+    face: [[0.342, 0.353], [0.597, 0.332], [0.477, 0.432], [0.47, 0.46], [0.002, 0.169], [0.735, 0.059]],
+  },
+  'Group Chat MVP': {
+    line: 'That chat would be silent without you.', says: ['Replies in seconds.', 'To every chat.'],
+    habit: 'Has read every message, including the forty about dinner.',
+    story: 'The Group Chat MVP put the phone down, and it buzzed until somebody picked it up again.',
+    face: [[0.28, 0.503], [0.735, 0.509], [0.526, 0.649], [0.526, 0.692], [0.016, 0.217], [0.956, 0.223]],
+  },
+  'Main Character': {
+    line: 'One app has the lead. The rest are extras.', says: ['Has a favourite app.', 'It’s not close.'],
+    habit: 'Opens the same app every time, and always acts surprised.',
+    story: 'The Main Character had plenty of apps, and only ever gave one of them any lines.',
+    face: [[0.352, 0.228], [0.672, 0.228], [0.503, 0.336], [0.503, 0.394], [0.003, 0.082], [0.991, 0.082]],
+  },
 };
 export const catKey = (type) => type.toLowerCase().replaceAll(' ', '-');
 
@@ -58,4 +76,10 @@ export function typeOf({ night, late, top, checks = 0, unlocks = 0 }) {
   if (late > .55 * night) return '3 AM Regular';
   if (checks >= 50 || unlocks >= 100) return 'Light Sleeper';
   return { video: 'Binge Watcher', messaging: 'Night Texter', social: 'Doomscroller', shortvid: 'Doomscroller' }[top] ?? 'Night Owl';
+}
+
+/** For phones that only share time per app, like iPhones. `daily` is seconds a day, `lead` the share of it in the top app. */
+export function typeByApps({ daily, top, lead = 0 }) {
+  if (daily < 2 * 3600) return 'Pacer';
+  return { shortvid: 'Deep Scroller', social: 'Doomscroller', video: 'Binge Watcher', messaging: 'Group Chat MVP' }[top] ?? (lead >= .4 ? 'Main Character' : 'Checker');
 }

@@ -1,5 +1,5 @@
 import { CATS } from './categories.js';
-import { TYPES, typeOf } from './cats.js';
+import { TYPES, typeByApps, typeOf } from './cats.js';
 import { nightShare, peakHour } from './compare.js';
 import { fmt, isoDate } from './payload.js';
 
@@ -178,9 +178,11 @@ export function referenceDeck(p) {
   }, `CHOOSER_ACTION events from ${recent} only. Android doesn't retain share-sheet history for the year.`);
 
   const late = p.hourly ? [2, 3, 4].reduce((sum, h) => sum + p.hourly[h], 0) / (p.hourly.reduce((x, y) => x + y, 0) || 1) : 0;
-  const type = typeOf({ night: nightShare(p), late, top: categories[0]?.key, checks: p.checks, unlocks: p.unlocks }), { line } = TYPES[type];
+  const top = categories[0]?.key, onlyApps = !p.hourly && p.checks == null && p.unlocks == null;
+  const type = onlyApps ? typeByApps({ daily: p.dailySecs, top, lead: p.apps[0]?.daily / p.dailySecs })
+    : typeOf({ night: nightShare(p), late, top, checks: p.checks, unlocks: p.unlocks }), { line } = TYPES[type];
   add(15, 'Your type', `The ${type}. ${line}`, { type, line },
-    `Derived from ${recent} hourly night share, top category and unlock frequency.`);
+    onlyApps ? `Derived from ${recent} daily average, top category and top app share. This phone sends no hours or unlocks.` : `Derived from ${recent} hourly night share, top category and unlock frequency.`);
   return cards;
 }
 

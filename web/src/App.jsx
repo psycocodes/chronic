@@ -11,6 +11,7 @@ import { ReferenceStory, useWarmDeck } from './reference-player.jsx';
 import Room from './Room.jsx';
 import { CodeScreen } from './crt.jsx';
 import { Gallery } from './gallery.jsx';
+import { finaleCard } from './lib/finale.js';
 import { placeOf, sound } from './sound.js';
 import { Scenery } from './scenery.jsx';
 import { Stepper, Phones, CopyText, AndroidScreens, IosScreens, Action } from './onboard.jsx';
@@ -472,6 +473,7 @@ function Me() {
           <div className="ready-actions"><Link to="/wrap" className="btn">{onPhone ? 'Open on this phone' : 'Play my wrap'}<Icon name="play" /></Link>{onPhone && <SendToComputer p={p} />}</div>
         </div>
       </div>
+      {p.src === 'android' && p.sharesTotal == null && <p className="old-app"><b>Some of your slides are missing.</b> The Chronic app on your phone is an old version that doesn’t send everything. <Link to="/connect/android">Get the new one</Link> and make your wrap again.</p>}
       <details open={!named}><summary>Change my name or face</summary>
         <div className="me-edit"><div className="name-field"><label className="field">Your name<input maxLength={24} value={p.name === 'you' ? '' : p.name} placeholder="What your friends call you" onChange={(e) => update({ name: e.target.value || 'you' })} /></label><NameIdea onClick={() => update({ name: randomName(p.name, p), avatar: randomAvatar(avatarOf(p), p) })}>Shuffle both</NameIdea></div>
           <AvatarPicker value={avatarOf(p)} onChange={(avatar) => update({ avatar })} /></div>
@@ -506,17 +508,16 @@ export function CreateRoom({ p, label = 'Start a room', className = 'btn alt' })
 
 function Wrap() {
   const [p] = useState(store.me);
-  const cards = useMemo(() => (p ? referenceDeck(redact(p)) : []), [p]);
+  const cards = useMemo(() => { const deck = p ? referenceDeck(redact(p)) : []; return p ? [...deck, finaleCard(deck.at(-1).data.type)] : deck; }, [p]);
   useEffect(() => { if (!p) go('/start', true); }, [p]);
   if (!p) return null;
-  return <div className="ref-site site-page"><Scenery clouds /><ReferenceStory cards={cards} name={`chronic-${p.name}`} onClose={() => go('/me')} onEnd={() => go('/done')}
-    exit={<Link to="/done" className="btn">Keep it or share it<Icon name="keep" /></Link>} /></div>;
+  return <div className="ref-site site-page"><Scenery clouds /><ReferenceStory cards={cards} name={`chronic-${p.name}`} onClose={() => go('/me')} onEnd={() => go('/done')} /></div>;
 }
 
 function Done() {
   const [p] = useState(store.me);
   const cards = useMemo(() => (p ? referenceDeck(redact(p)) : []), [p]);
-  useEffect(() => { if (!p) go('/start', true); }, [p]);
+  useEffect(() => { if (p) sound.play('boot'); else go('/start', true); }, [p]);
   if (!p) return null;
   return <Shell step={2}><h1>That was<br /><em>your {p.year ? 'year' : `${p.days} days`}</em>.</h1><Gallery cards={cards} name={`chronic-${p.name}`} friends={<Friends p={p} label="Start a room" />} /></Shell>;
 }

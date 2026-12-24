@@ -3,6 +3,7 @@ import { typed } from './keys.js';
 import { snaps } from './puzzle.js';
 import { clawTimes as claw } from './claw.js';
 import { flips, hops } from './calendar.js';
+import { COUNT, TEXTS } from '../lib/finale.js';
 import { number } from '../lib/reference-deck.js';
 
 const every = (from, step, times, name) => Array.from({ length: times }, (_, i) => [from + i * step, name, i]);
@@ -22,6 +23,7 @@ const slides = {
   13: () => ['space', [...snaps.map((at, i) => [at, 'snap', i]), [snaps.at(-1) + 700, 'ping'], [snaps.at(-1) + 1300, 'ping']]],
   14: (d) => ['desk', typing(['What you sent out', number(d.shares), ...lines(d.caption)])],
   15: () => ['space', [[0, 'ufo', 1500], [1450, 'beam'], [3050, 'boing']]],
+  end: () => ['boot', [...TEXTS.map((text) => [text.at, 'text']), ...every(COUNT, 1000, 3, 'count')]],
   cake: () => ['den', [[400, 'squish'], [1200, 'glint'], [1500, 'glint', 2]]],
   gumball: () => ['arcade', [[200, 'clunk'], ...every(500, 130, 9, 'drip')]],
   signpost: () => ['meadow', [[300, 'thud'], [900, 'clunk'], [1300, 'clunk']]],

@@ -201,15 +201,16 @@ export function DeckPlayer({ cards, name, closing = false, onClose, exit, onEnd,
   }, [reduce]);
   useEffect(() => { if (closing) sound.stop(); }, [closing]);
   useEffect(() => { if (ready && animate) sound.cue(soundsOf(card).cues); }, [visit.key, ready, animate]);
-  useEffect(() => { if (!closing) sound.ambience(soundsOf(card).place); }, [card.id, closing]);
+  useEffect(() => { if (!closing) sound.ambience(paused ? null : soundsOf(card).place); }, [card.id, closing, paused]);
   useEffect(() => () => clearTimeout(press.current.timer), []);
 
   const gestureMove = (index) => { sound.wake(); move(index); };
+  const forward = () => { if (last && onEnd) onEnd(); else gestureMove(visitRef.current.index + 1); };
   const keys = (event) => {
     if (event.target.closest('select, input, textarea') || event.altKey || event.metaKey || event.ctrlKey) return;
     if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
       event.preventDefault();
-      gestureMove(visitRef.current.index + (event.key === 'ArrowRight' ? 1 : -1));
+      if (event.key === 'ArrowRight') forward(); else gestureMove(visitRef.current.index - 1);
     }
   };
   // Press and hold stops the clock; letting go carries on without changing slide.
@@ -222,8 +223,7 @@ export function DeckPlayer({ cards, name, closing = false, onClose, exit, onEnd,
     if (press.current.held) { press.current.held = false; return; }
     const box = event.currentTarget.getBoundingClientRect();
     const back = event.clientX < box.left + box.width / 3;
-    if (last && !back && onEnd) onEnd();
-    else gestureMove(visitRef.current.index + (back ? -1 : 1));
+    if (back) gestureMove(visitRef.current.index - 1); else forward();
   };
   const replay = () => {
     sound.stop();
@@ -276,13 +276,13 @@ export function DeckPlayer({ cards, name, closing = false, onClose, exit, onEnd,
     </div>
     <div className="ref-player-controls">
       <button type="button" onClick={() => gestureMove(visit.index - 1)} disabled={visit.index === 0} aria-label="Previous card"><Icon name="back" />Previous</button>
-      <button type="button" onClick={() => gestureMove(visit.index + 1)} disabled={last} aria-label="Next card">Next<Icon name="forward" /></button>
+      <button type="button" onClick={forward} disabled={last && !onEnd} aria-label="Next card">Next<Icon name="forward" /></button>
     </div>
     <div className="ref-player-actions">
       <button type="button" className="ref-wide-only" onClick={replay} disabled={reduce}><Icon name="retry" /><span>Replay</span></button>
       <button type="button" onClick={pause} disabled={reduce}><Icon name={paused ? 'play' : 'pause'} /><span>{paused ? 'Resume' : 'Pause'}</span></button>
       <button type="button" onClick={() => { sound.set(!soundOn); }} aria-pressed={soundOn}><Icon name={soundOn ? 'sound' : 'mute'} /><span>{soundOn ? 'Mute' : 'Unmute'}</span></button>
-      <button type="button" onClick={save} disabled={saving}><Icon name="download" /><span>{saving ? 'Saving…' : 'Save card'}</span></button>
+      {card.id !== 'end' && <button type="button" onClick={save} disabled={saving}><Icon name="download" /><span>{saving ? 'Saving…' : 'Save card'}</span></button>}
       {!last && <button type="button" className="ref-wide-only" onClick={() => gestureMove(cards.length - 1)}><Icon name="skip" /><span>Skip to end</span></button>}
     </div>
     {error && <p role="alert">{error}</p>}

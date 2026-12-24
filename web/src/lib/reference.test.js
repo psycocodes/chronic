@@ -1,9 +1,10 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { referenceDeck, categorySplit } from './reference-deck.js';
-import { TYPES, catKey, typeOf } from './cats.js';
+import { TYPES, catKey, typeByApps, typeOf } from './cats.js';
 import { normalize, redact } from './payload.js';
-import { NOTES } from './hand.js';
+import { NOTES, noteFor } from './hand.js';
+import { COUNT, TEXTS, finaleCard } from './finale.js';
 import { sanitizeMember } from './sanitize.js';
 import { PHONE_PRESETS, PHONE_PRESET_META } from './phone-presets.js';
 
@@ -94,4 +95,30 @@ test('night people get told apart', () => {
   assert.equal(typeOf({ ...night, top: 'messaging' }), 'Night Texter');
   assert.equal(typeOf({ ...night, top: 'maps' }), 'Night Owl');
   for (const type of Object.keys(TYPES)) assert.ok(NOTES['type-' + catKey(type)]);
+});
+
+test('phones that only share app times get a type from their apps', () => {
+  const daily = 5 * 3600;
+  assert.equal(typeByApps({ daily: 3600, top: 'social' }), 'Pacer');
+  assert.equal(typeByApps({ daily, top: 'shortvid' }), 'Deep Scroller');
+  assert.equal(typeByApps({ daily, top: 'messaging' }), 'Group Chat MVP');
+  assert.equal(typeByApps({ daily, top: 'games', lead: .5 }), 'Main Character');
+  assert.equal(typeByApps({ daily, top: 'games', lead: .2 }), 'Checker');
+  const type = (raw) => referenceDeck(normalize(raw)).at(-1).data.type;
+  const apps = [{ n: 'WhatsApp', s: 7 * 3 * 3600 }, { n: 'Instagram', s: 7 * 3600 }];
+  assert.equal(type({ src: 'ios', days: 7, apps }), 'Group Chat MVP');
+  assert.equal(type({ src: 'android', days: 7, apps, unlocks: 7 * 60 }), 'Checker');
+});
+
+test('the closing slide fits in its seven seconds and has its handwriting', () => {
+  const card = finaleCard('Night Owl');
+  assert.ok(NOTES[noteFor(card).id]);
+  assert.ok(TEXTS.every(({ at }) => at < COUNT));
+  assert.ok(COUNT + 3000 <= 7000);
+});
+
+test('a wrap from the first Android app is recognised by what it leaves out', () => {
+  const first = { src: 'android', days: 7, daily: Array(7).fill(3600), hourly: Array(24).fill(1000), unlocks: 70, notifs: 70, apps: [{ n: 'YouTube', s: 9000, c: 2 }] };
+  assert.equal(normalize(first).sharesTotal, undefined);
+  assert.equal(normalize({ ...first, shares: 0 }).sharesTotal, 0);
 });
