@@ -133,6 +133,10 @@ input, select { font: inherit; color: inherit; }
 .ref-story-dialog .ref-bars { --fill: #fff; gap: 4px; }
 .ref-story-dialog .ref-bars i { height: 3px; border: 0; border-radius: 2px; }
 .ref-story-dialog .ref-bars i:not(.is-done) { background: #ffffff70; }
+/* The claw machine's card is white: dark bars there, and on a phone dark buttons too. */
+.ref-story-dialog .ref-player:has(.ref-art-8) .ref-bars { --fill: #251b4b; }
+.ref-story-dialog .ref-player:has(.ref-art-8) .ref-bars i:not(.is-done) { background: #251b4b40; }
+.ref-story-dialog .ref-player:has(.ref-art-8) .ref-player-head::before { content: none; }
 .ref-story-dialog .ref-x { position: absolute; top: 11px; right: 0; }
 .ref-story-dialog .ref-player-actions { position: absolute; z-index: 6; top: 17px; right: 48px; gap: 0; }
 .ref-story-dialog :is(.ref-player-actions button, .ref-x) { color: #fff; background: none; border: 0; filter: drop-shadow(0 1px 2px #0f0a24b0); }
@@ -158,6 +162,7 @@ input, select { font: inherit; color: inherit; }
   .ref-story-dialog .ref-player { --above: max(0px, 100dvh - 100vw * 16 / 9); --card-line: 0; overflow: hidden; display: flow-root; background: var(--card); transition: background-color 300ms; }
   .ref-story-dialog .ref-frame { width: min(100vw, calc(100dvh * 9 / 16)); margin: var(--above) auto 0; overflow: visible; transform: scaleX(clamp(1, tan(atan2(100vw, 100dvh * 9 / 16)), 1.08)); } /* A short screen widens the card a touch, to reach both sides. */
   /* The card sits at the bottom of the screen and its background carries on to the top. */
+  .ref-story-dialog .ref-player:has(.ref-art-8) :is(.ref-player-actions button, .ref-x) { color: #251b4b; filter: none; }
   .ref-story-dialog .ref-art { contain: size layout; overflow: visible; }
   .ref-story-dialog .ref-art > img.ref-full:first-child { top: calc(-1 * var(--above)); height: calc(100% + var(--above)); object-fit: fill; }
   /* Flipped, so it meets the card without a seam. --k stretches it; --cut skips a dark edge scanned into the picture. */
