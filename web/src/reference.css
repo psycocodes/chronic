@@ -155,7 +155,7 @@ input, select { font: inherit; color: inherit; }
   .ref-story-dialog .ref-player-controls button:last-child { left: calc(50% + var(--w) / 2 + 22px); }
 }
 @media (max-width: 620px) {
-  .ref-story-dialog .ref-player { --top: 62px; --above: max(0px, 100dvh - 100vw * 16 / 9); --card-line: 0; overflow: hidden; display: flow-root; background: var(--card); transition: background-color 300ms; }
+  .ref-story-dialog .ref-player { --above: max(0px, 100dvh - 100vw * 16 / 9); --card-line: 0; overflow: hidden; display: flow-root; background: var(--card); transition: background-color 300ms; }
   .ref-story-dialog .ref-frame { width: min(100vw, calc(100dvh * 9 / 16)); margin: var(--above) auto 0; overflow: visible; transform: scaleX(clamp(1, tan(atan2(100vw, 100dvh * 9 / 16)), 1.08)); } /* A short screen widens the card a touch, to reach both sides. */
   /* The card sits at the bottom of the screen and its background carries on to the top. */
   .ref-story-dialog .ref-art { contain: size layout; overflow: visible; }
@@ -169,8 +169,8 @@ input, select { font: inherit; color: inherit; }
   .ref-story-dialog .ref-art-14 .ref-above { height: 61.03%; object-fit: fill; }
   .ref-story-dialog .ref-art-15 .ref-above { height: 56.25%; image-rendering: pixelated; }
   .ref-story-dialog .ref-wipe { inset: calc(-1 * var(--above)) -50vw -100px; }
-  .ref-story-dialog .has-exit { --above: var(--top); }
-  .ref-story-dialog .has-exit .ref-frame { width: min(100vw, calc((100dvh - var(--top) - 80px) * 9 / 16)); margin-top: var(--top); transform: none; }
+  .ref-story-dialog .has-exit { --foot: 1.49; } /* Lifts the last cat clear of the button. */
+  .ref-story-dialog .has-exit .ref-card-period { display: none; } /* The button sits there. */
 }
 .ref-debug { padding-bottom: 36px; }
 .ref-debug-main { width: min(100% - 28px, 720px); display: grid; gap: 12px; margin: 24px auto 0; }
@@ -322,8 +322,6 @@ img.ref-full { object-fit: cover; }
 
 
 .ref-barcode { position: relative; }
-.ref-playing .ref-barcode::after { content: ''; position: absolute; inset: -1.6cqw 48% -1.6cqw 50%; background: #ff2036; box-shadow: 0 0 2cqw .5cqw #ff203699; opacity: 0; animation: ref-scan 1.1s 2.3s ease-in-out 2 alternate; }
-@keyframes ref-scan { from { transform: translateX(-24cqw); opacity: 1; } to { transform: translateX(24cqw); opacity: 1; } }
 .ref-playing .ref-led-on { filter: drop-shadow(0 0 5px currentColor); }
 
 /* Slides painted on a canvas: their words sit on top as text. */

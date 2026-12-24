@@ -30,31 +30,40 @@ export function textToB64url(text) {
 
 const safeURIDecode = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
 
-// "5400", "5400.5", "1:30:00", "1h 30m", "1 hr, 30 min", "45m", "2 hours 3 minutes", "30s"
-export function parseDuration(raw) {
-  const s = String(raw).trim().toLowerCase();
+// iPhones write numbers the local way: "3,226.479 sec", "3.226,479 Sek.", "3 226,479 s", "1,23,456 sec".
+const plainNumbers = (s, decimal) => s
+  .replace(decimal === ',' ? /(\d)[.'’ \u00a0\u202f](?=\d{3}(?!\d))/g : /(\d)[,'’ \u00a0\u202f](?=(?:\d{2},)*\d{3}(?!\d))/g, '$1')
+  .replace(/(\d),(?=\d)/g, '$1.');
+
+// "5400", "3,226.479 sec", "1:30:00", "1h30m", "1 hr, 30 min", "45m", "2 hours 3 minutes", "30s"
+export function parseDuration(raw, decimal = '.') {
+  const s = plainNumbers(String(raw).trim().toLowerCase(), decimal);
   if (/^\d+(\.\d+)?$/.test(s)) return Math.round(parseFloat(s));
   const colon = s.match(/^(\d+):(\d{1,2})(?::(\d{1,2}))?$/);
   if (colon) return colon[3] != null ? +colon[1] * 3600 + +colon[2] * 60 + +colon[3] : +colon[1] * 3600 + +colon[2] * 60;
   let secs = 0, hit = false;
-  for (const [, n, unit] of s.matchAll(/(\d+(?:[.,]\d+)?)\s*(h|hr|hrs|hour|hours|m|min|mins|minute|minutes|s|sec|secs|second|seconds)\b/g)) {
-    const v = parseFloat(n.replace(',', '.'));
+  for (const [, n, unit] of s.matchAll(/(\d+(?:\.\d+)?)\s*(h|hr|hrs|hour|hours|m|min|mins|minute|minutes|s|sec|secs|second|seconds)(?![a-z])/g)) {
+    const v = parseFloat(n);
     secs += unit.startsWith('h') ? v * 3600 : unit.startsWith('m') ? v * 60 : v;
     hit = true;
   }
+  // A lone number with a unit in another language ("3226.479秒"): Shortcuts gives seconds unless told otherwise.
+  if (!hit && /^\d+(\.\d+)?\D*$/.test(s)) return Math.round(parseFloat(s));
   return hit ? Math.round(secs) : NaN;
 }
 
 // One app per line: "Instagram::5400". Also tolerates tab or "|" separators.
 export function parseIosText(text) {
   const apps = [];
+  // Any time over 1,000 seconds shows which mark this iPhone uses for decimals.
+  const decimal = text.match(/\d[.,'’ \u00a0\u202f]\d{3}([.,])\d/)?.[1];
   for (const line of text.split(/\r?\n/)) {
     const t = line.trim();
     if (!t || /^chronic/i.test(t)) continue;
     const sep = t.includes('::') ? t.lastIndexOf('::') : Math.max(t.lastIndexOf('\t'), t.lastIndexOf('|'));
     if (sep <= 0) continue;
     const n = t.slice(0, sep).trim();
-    const s = parseDuration(t.slice(sep + (t.includes('::') ? 2 : 1)));
+    const s = parseDuration(t.slice(sep + (t.includes('::') ? 2 : 1)), decimal);
     if (n && Number.isFinite(s) && s > 0) apps.push({ n, s });
   }
   return apps;

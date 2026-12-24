@@ -19,7 +19,20 @@ test('durations from every format the Shortcut may emit', () => {
   assert.equal(parseDuration('1h 30m'), 5400);
   assert.equal(parseDuration('1 hr, 30 min'), 5400);
   assert.equal(parseDuration('2 hours 3 minutes'), 7380);
+  assert.equal(parseDuration('1h30m'), 5400);
+  assert.equal(parseDuration('3,226.479 sec'), 3226);
+  assert.equal(parseDuration('5,400'), 5400);
+  assert.equal(parseDuration('1,23,456.7 sec'), 123457);
+  assert.equal(parseDuration('91.999秒'), 92);
+  assert.equal(parseDuration('1,5 h'), 5400);
   assert.ok(Number.isNaN(parseDuration('lol')));
+});
+
+test('ios durations keep their thousands, in English and in European number formats', () => {
+  const secs = (text) => parseIosText(text).map((a) => a.s);
+  assert.deepEqual(secs('Instagram::12,345.678 sec\nClock::91.999 sec'), [12346, 92]);
+  assert.deepEqual(secs('Instagram::12.345,678 Sek.\nUhr::91,999 Sek.'), [12346, 92]);
+  assert.deepEqual(secs('Instagram::12\u202f345,678 s\nHorloge::91,999 s'), [12346, 92]);
 });
 
 test('ios text parses and normalizes to per-day averages', () => {

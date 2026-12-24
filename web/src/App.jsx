@@ -369,8 +369,8 @@ function ConnectIos() {
   const [me] = useState(store.me);
   const recipe = <ol className="sc-list">
     <Action icon="＋" title={<>New shortcut, named <code>{SHORTCUT_NAME}</code></>}>Tap ⓘ. Under Receive choose <b>Text</b>, and set “If there’s no input” to <b>Continue</b>.</Action>
-    <Action icon="⏳" title="Get App & Website Data">Range <b>Last 7 Days</b>, type <b>Apps</b>.</Action>
-    <Action icon="↻" title="Repeat with Each">Item in <b>Screen Time data</b>.</Action>
+    <Action icon="⏳" title="Get App & Website Activity">It starts on <b>Today</b>. Tap that and pick the last 7 days, or a range from 6 days ago to today. Then set the type to <b>Apps</b>.</Action>
+    <Action icon="↻" title="Repeat with Each">Item in <b>Activity</b>.</Action>
     <Action icon="T" title="Text, inside the repeat"><code>[Repeat Item › App]::[Repeat Item › Duration]</code></Action>
     <Action icon="≡" title="Combine Text">Repeat Results, separated by <b>New Lines</b>.</Action>
     <Action icon="%" title="URL Encode">The combined text.</Action>
@@ -378,8 +378,8 @@ function ConnectIos() {
     <Action icon="↗" title="Open URLs">The text above.</Action>
   </ol>;
   const describe = `Make a shortcut named "${SHORTCUT_NAME}". It receives text as input, and continues if there is no input.
-1. Get App & Website Data for the last 7 days, for apps.
-2. Repeat with each item in that data: make a text with the app's name, then ::, then its duration.
+1. Get App & Website Activity for the last 7 days (not just today), for apps.
+2. Repeat with each item in that data: make a text with the app's name, then ::, then its duration in seconds.
 3. Combine the repeat results with new lines.
 4. URL encode the combined text.
 5. Make this text: ${site}/import#days=7&room=[shortcut input]&ios=[URL encoded text]

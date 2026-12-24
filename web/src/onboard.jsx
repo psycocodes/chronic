@@ -62,7 +62,7 @@ export const AndroidScreens = {
 export const IosScreens = {
   Add: () => <Phone className="is-ios" caption={<>Open <b>Shortcuts</b> and tap <b>+</b>.</>}><div className="ph-bar"><span /><Tap>＋</Tap></div><b className="ph-title">Shortcuts</b><div className="ph-tiles"><span /><span /><span /><span /></div></Phone>,
   Build: ({ name }) => <Phone className="is-ios" caption="Add the actions in this order.">
-    <b className="ph-title is-small">{name}</b><ol className="ph-actions">{['Get App & Website Data', 'Repeat with Each', 'Text', 'Combine Text', 'URL Encode', 'Text', 'Open URLs'].map((action, i) => <li key={i} className={i === 2 ? 'is-inside' : ''}>{action}</li>)}</ol></Phone>,
+    <b className="ph-title is-small">{name}</b><ol className="ph-actions">{['Get App & Website Activity', 'Repeat with Each', 'Text', 'Combine Text', 'URL Encode', 'Text', 'Open URLs'].map((action, i) => <li key={i} className={i === 2 ? 'is-inside' : ''}>{action}</li>)}</ol></Phone>,
   Library: ({ name }) => <Phone className="is-ios" caption={<>Tap <b>{name}</b>.</>}><b className="ph-title">Shortcuts</b><div className="ph-tiles"><Tap>{name}</Tap><span /><span /><span /></div></Phone>,
   Allow: ({ name }) => <Phone className="is-ios" caption={<>iPhone asks once. Tap <b>Allow</b>.</>}><div className="ph-page"><Lines n={4} /></div><div className="ph-dialog"><b>“{name}” would like to use your Screen Time data</b><div><span>Don’t Allow</span><Tap>Allow</Tap></div></div></Phone>,
   Ready: () => <Phone className="is-ios ph-chronic" caption="Your wrap opens in Safari."><img className="ph-folder" src="/assets/reference/open-wrap-fish.png" alt="" /><b className="ph-title">It’s wrapped.</b><Tap className="wide">Play my wrap</Tap></Phone>,
