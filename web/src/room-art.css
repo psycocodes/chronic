@@ -32,8 +32,8 @@
 .room-machine-shadow { position: absolute; left: 20cqw; top: 146cqw; width: 68cqw; height: 11cqw; border-radius: 50%; background: radial-gradient(closest-side, #2f0d10b8, #2f0d1057 60%, transparent); }
 .room-machine { position: absolute; left: 22cqw; top: 46.5cqw; width: 55cqw; transform-origin: 50% 100%; }
 .room-machine > img:first-child { display: block; width: 100%; }
-.room-heap { position: absolute; left: 0; top: 20.69%; width: 100%; height: 31.03%; clip-path: ellipse(49.5% 64% at 50% 37%); }
-.room-heap i { position: absolute; aspect-ratio: 1; border-radius: 50%; background: url(/assets/room/gumballs.webp) no-repeat; }
+.room-heap { position: absolute; left: 0; top: 20.69%; width: 100%; height: 31.03%; }
+.room-heap i { position: absolute; aspect-ratio: 1; background: url(/assets/room/gumballs.webp) 0 0 / 800% 400%; }
 .room-crank { position: absolute; width: 25.8%; left: 32.1%; top: 64.5%; }
 .room-ball-spot { position: absolute; width: 0; height: 0; }
 .room-ball-shadow { position: absolute; left: calc(var(--size) * -.42); top: calc(var(--size) * -.17); width: calc(var(--size) * 1.12); height: calc(var(--size) * .28); border-radius: 50%; background: radial-gradient(closest-side, #2b0a0ed9, #2b0a0e66 55%, transparent); }
@@ -94,14 +94,10 @@
 /* Polaroids. Everything on one is in em. */
 .polaroid { position: relative; isolation: isolate; box-sizing: border-box; padding: .72em .72em 1.05em; color: #251b2e; font-family: var(--ref-body); font-weight: 500; line-height: 1.25; transform: rotate(var(--turn)); filter: drop-shadow(.06em .1em .08em #2a1d3a66) drop-shadow(.2em .5em .7em #2a1d3a40); }
 .polaroid-paper { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; }
-/* The picture bled to its edges, a little faded and warm, with the dark lip of the frame around it. */
+/* The built-in pictures are round. One is shown whole, over a blurred copy of itself that fills the corners, so nobody's head is cut off. */
 .polaroid-photo { position: relative; aspect-ratio: 1; overflow: hidden; background: #26202c; }
-.polaroid-photo .avatar { --size: 100%; width: 100%; height: 100%; border: 0; border-radius: 0; filter: contrast(.92) saturate(.88) brightness(1.06); }
-/* The pictures are round: this much larger, one fills the square. */
-.polaroid-photo .avatar.is-round img { position: absolute; left: -21%; top: -21%; width: 142%; height: 142%; max-width: none; }
-/* Somebody's own picture is square already. */
-.polaroid-photo .avatar.is-round img[src^='data:'] { left: 0; top: 0; width: 100%; height: 100%; }
-.polaroid-photo::after { content: ''; position: absolute; inset: 0; background: radial-gradient(70% 34% at 4% 104%, #ffe9cfb3, transparent), radial-gradient(40% 26% at 102% 98%, #ffd9c78c, transparent), linear-gradient(200deg, #9fe0e629, transparent 42%, #ffb98a24); box-shadow: inset 0 0 0 .05em #1c1622b3, inset 0 .1em .3em #1c162280; }
+.polaroid-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.polaroid-photo::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 .05em #1c1622b3, inset 0 .1em .3em #1c162266; }
 .polaroid h3 { margin: .42em 0 0; overflow: hidden; font: 400 1.75em/1.05 var(--ref-display); text-overflow: ellipsis; white-space: nowrap; }
 .polaroid p { margin: .1em 0 0; font-size: .84em; line-height: 1.3; overflow-wrap: anywhere; }
 .polaroid strong { font-weight: 700; }
@@ -113,16 +109,10 @@
 /* A push pin, one of five colours. */
 .polaroid-pin { position: absolute; z-index: 2; left: 50%; top: -.62em; width: 1.9em; height: 1.9em; margin-left: -.84em; background: url(/assets/room/pins.webp) calc(var(--pin) * 25%) 0 / 500% 100%; }
 /* A plain cork board in a pine frame. */
-.yearbook, .yb-page { color: #251509; background: linear-gradient(150deg, #fff3, #fff0 34%, #4a230f1f), url(/assets/room/cork.webp) 0 0 / 340px, #c6925c; border: 22px solid #dca262; border-image: url(/assets/room/cork-frame.webp) 48 stretch; }
-.yb-page { position: absolute; inset: 0; border-width: 3.6cqw; background-size: auto, 44cqw, auto; box-shadow: inset 0 0 5cqw #3a1c0a66; }
-.yb-title { position: absolute; top: 5cqw; left: 4cqw; right: 4cqw; text-align: center; text-shadow: 0 .2cqw 0 #ffe3bb8c; }
-.yb-title span { font: 700 3.2cqw/1 var(--ref-mono); letter-spacing: .08em; }
-.ref-art .yb-title h2 { margin-top: 1.4cqw; font: 400 14.5cqw/.86 var(--ref-display); letter-spacing: -.04em; }
-.yb-page > ul { position: absolute; top: 25cqw; left: -1.6cqw; right: -1.6cqw; bottom: 1.6cqw; display: flex; flex-wrap: wrap; align-content: space-evenly; justify-content: center; margin: 0; padding: 0 1.4cqw; list-style: none; }
-.yb-page > ul > li { width: 12.4em; }
-.yb-page > .is-pair { flex-flow: column; align-items: center; justify-content: space-evenly; }
-.yb-page > .is-pair > li { translate: -14cqw; }
-.yb-page > .is-pair > li + li { translate: 14cqw; }
+.yearbook { color: #251509; background: linear-gradient(150deg, #fff3, #fff0 34%, #4a230f1f), url(/assets/room/cork.webp) 0 0 / 340px, #c6925c; border: 22px solid #dca262; border-image: url(/assets/room/cork-frame.webp) 48 stretch; }
+/* The room's name and the garlands, drawn by lib/group-picture.js. They hang over the top of the board. */
+.board-top { position: relative; z-index: 1; margin-top: 56px; pointer-events: none; }
+.board-top canvas { display: block; width: 100%; }
 
 .ref-playing .room-invite { animation: room-invite 520ms var(--ref-ease) both; }
 .ref-playing .room-flag::before { animation: room-flag 420ms calc(1900ms + var(--i) * 220ms) cubic-bezier(.3, 1.5, .5, 1) both; }

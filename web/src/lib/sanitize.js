@@ -7,6 +7,8 @@ import { PHOTO_SIDE, isPhoto, photoSide } from './photo.js';
 const num = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : undefined);
 const str = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, '').slice(0, max) : undefined);
 const DAY = 86400;
+/** How many people fit in a room. */
+export const MAX_MEMBERS = 30;
 
 export function sanitizeMember(m) {
   if (!m || typeof m !== 'object' || !Array.isArray(m.apps)) throw new Error('bad member');

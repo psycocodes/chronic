@@ -5,15 +5,15 @@ import { FooterNav, ReferenceNav } from './reference-home.jsx';
 import { ReferenceArt } from './reference-art.jsx';
 import { ReferenceDialog, ReferenceStory } from './reference-player.jsx';
 import { Polaroid, Prize, roomScenes } from './room-art.jsx';
-import { ShareCard } from './gallery.jsx';
+import { BoardTop, GroupPicture } from './group-picture.jsx';
 import { Scenery } from './scenery.jsx';
 import { avatarOf } from './lib/avatars.js';
 import { ChangeFace } from './face.jsx';
 import { group, looksSame } from './lib/compare.js';
 import { fmt } from './lib/payload.js';
 import { memberOf } from './lib/reference-deck.js';
-import { duoDeck, groupCards, leaderboard, pagesOf, roomAwards, yearbook } from './lib/room-deck.js';
-import { publicIdOf } from './lib/sanitize.js';
+import { duoDeck, leaderboard, pagesOf, roomAwards, yearbook } from './lib/room-deck.js';
+import { MAX_MEMBERS, publicIdOf } from './lib/sanitize.js';
 
 // People who haven't changed stay the same objects, so a slide that's playing isn't interrupted.
 const merge = (was = [], now) => {
@@ -66,6 +66,8 @@ export default function Room({ code }) {
   const members = useMemo(() => state.members || [], [state.members]);
   const mine = members.find((m) => m.id === myId);
   const compare = mine && members.length > 1;
+  // Everything the pictures of the group are made of.
+  const whole = useMemo(() => compare && { name: state.name, everyone: yearbook(members), board: leaderboard(members), awards: roomAwards(members) }, [compare, members, state.name]);
   const twin = me && !mine && !notMe && members.find((m) => looksSame(m, me));
 
   const join = async () => {
@@ -77,7 +79,7 @@ export default function Room({ code }) {
         code, memberId: myKey ?? store.who(), member,
       }) });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error === 'room is full' ? 'This room is full.' : result.error === 'room is locked' ? 'The host has locked this room.' : 'Joining didn’t work. Try again.');
+      if (!response.ok) throw new Error(result.error === 'room is full' ? `This room is full. ${MAX_MEMBERS} people is the most it holds.` : result.error === 'room is locked' ? 'The host has locked this room.' : 'Joining didn’t work. Try again.');
       store.setRoom(code, result.memberId, result.publicId);
       store.setPending(null);
       // Shown at once: the reload takes seconds, and until then the join button would come back.
@@ -136,7 +138,7 @@ export default function Room({ code }) {
         <div>
           <h1>{compare || !state.members ? <>You’re <em>online</em><br />together.</> : mine ? <>So far, it’s<br />just <em>you</em>.</> : <>You’ve been<br /><em>invited</em>.<Hand id="invite" className="beside" /></>}</h1>
           <p>{compare ? 'Pick a friend and play your blend. Then see who won what.' : mine ? 'Send the link to your friends. This page fills up as they join.' : 'Add your screen time to see how you compare.'}</p>
-          {compare && <a className="btn" href="#slides">Play a blend<Icon name="play" /></a>}
+          {compare && <p className="room-links"><a className="btn" href="#slides">Play a blend<Icon name="play" /></a><GroupPicture kind="group" label="Get the group collage" title="The whole group" room={whole} quiet /></p>}
         </div>
         <Window title="room.exe" className="room-window">
           {state.name && <h2 className="room-name">{state.name}</h2>}
@@ -146,7 +148,7 @@ export default function Room({ code }) {
           <ul className="room-roster" aria-label="In this room">{members.map((m, i) => <li key={m.id} style={{ '--i': i }}><Avatar name={avatarOf(m)} size={54} /><b>{m.name}</b>
             {(m.host || m.id === myId) && <small>{m.id !== myId ? 'Host' : m.host ? 'You, host' : 'You'}</small>}{!m.host && host && <button type="button" className="room-kick" aria-label={`Remove ${m.name}`} title={`Remove ${m.name}`} onClick={() => setAsking(m)}><Icon name="close" /></button>}</li>)}</ul>
           {!state.error && <><p className="room-links"><button className="btn" onClick={share}>Invite friends<Icon name="invite" /></button><button className="link" onClick={() => setTick((t) => t + 1)}><Icon name="retry" />Refresh</button></p>
-              {state.at && <p className="room-fresh">Updated at {state.at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. {state.locked ? 'The host has locked it, so nobody new can join.' : 'New people show up by themselves.'}</p>}
+              {state.at && <p className="room-fresh">Updated at {state.at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. {state.locked ? 'The host has locked it, so nobody new can join.' : 'New people show up by themselves.'} {members.length} of {MAX_MEMBERS} places taken.</p>}
               <details><summary>Show a QR code</summary><QR text={link} label="Scan to join" /></details></>}
           {host && <fieldset className="room-host"><legend>Host controls</legend>
             <form key={state.name} onSubmit={rename}><label htmlFor="room-name">Room name</label><input id="room-name" name="name" type="text" defaultValue={state.name} maxLength={30} autoComplete="off" /><button type="submit" className="btn quiet">Save</button></form>
@@ -169,7 +171,7 @@ export default function Room({ code }) {
           : <div><h2>First, your numbers.</h2><p>Connect your phone, watch your own wrap, and you’ll land right back here.</p><Link className="btn" to={`/start?room=${code}`}>Make my wrap<Icon name="next" /></Link></div>}
       </Window>}
 
-      {compare && <Together code={code} members={members} myId={myId} />}
+      {compare && <Together code={code} members={members} myId={myId} whole={whole} />}
       {mine && me && <div className="room-end"><h2>New numbers?</h2><p>{myKey ? 'Your card here is a snapshot. Connect your phone again or change your face whenever you like, then update it.' : 'Your card here is a snapshot. You can update it on the device you joined with.'}</p>
           {myKey && <ChangeFace />}
           <p className="room-links">{myKey && <button className="btn" onClick={join} disabled={joining}>{joining ? 'Updating…' : 'Update my card'}<Icon name="retry" /></button>}<CreateRoom label="Start another room" className="link" /></p></div>}
@@ -184,7 +186,7 @@ export default function Room({ code }) {
   </div>;
 }
 
-function Together({ code, members, myId }) {
+function Together({ code, members, myId, whole }) {
   // Closest match first.
   const others = useMemo(() => group(members).pairs.filter(({ a, b }) => a.id === myId || b.id === myId).map(({ a, b }) => (a.id === myId ? b : a)), [members, myId]);
   const [pick, setPick] = useState(null);
@@ -192,14 +194,11 @@ function Together({ code, members, myId }) {
   const [front, setFront] = useState(null);
   const me = members.find((m) => m.id === myId), friend = others.find((m) => m.id === pick) ?? others[0];
   const cards = useMemo(() => duoDeck(me, friend).map((card) => ({ ...card, Scene: roomScenes[card.id] })), [me, friend]);
-  const book = useMemo(() => pagesOf(yearbook(members), 8), [members]);
+  const { awards, board } = whole, book = useMemo(() => pagesOf(whole.everyone, 8), [whole]);
   const [turned, setTurned] = useState(null), page = Math.min(turned ?? 0, book.length - 1), paper = useRef(null);
   // The next page starts at its top, wherever the last one was left.
   const turn = (to) => { setTurned(to); if (paper.current.getBoundingClientRect().top < 0) paper.current.scrollIntoView(); };
   const pager = <Pager page={page} count={book.length} onTurn={turn} label="Yearbook pages" />;
-  const awards = useMemo(() => roomAwards(members), [members]);
-  const whole = useMemo(() => groupCards(members).map((card) => ({ ...card, Scene: roomScenes.class })), [members]);
-  const board = useMemo(() => leaderboard(members), [members]);
   const inView = useReveal();
   // Face down until it has been played once.
   const blend = `${code}:${friend.id}`, played = store.blends().includes(blend);
@@ -238,8 +237,10 @@ function Together({ code, members, myId }) {
       <h2>And the awards<br />go to…<Hand id="awards" className="beside" /></h2>
       {awards.length > 0 && <ul className="prizes">{awards.map((award, i) => <Prize key={award.id} {...award} i={i} />)}</ul>}
       {awards.some((award) => award.of) && <p className="yb-note">iPhones don’t share unlocks, notifications or hours, so those awards are between the Android phones.</p>}
+      <BoardTop name={whole.name} />
       <div className="yearbook" ref={paper}>{pager}
         <ul key={page} className={turned == null ? undefined : 'is-turned'}>{book[page].map((m, i) => <li key={m.id} style={{ '--i': i }}><Polaroid {...m} i={i} /></li>)}</ul>{pager}</div>
+      <p className="yb-share"><GroupPicture kind="yearbook" label="Share the yearbook" title="The yearbook" room={whole} /></p>
     </section>
 
     <section id="leaderboard" className="room-board" ref={inView}>
@@ -248,8 +249,7 @@ function Together({ code, members, myId }) {
         <span className="board-place">{i + 1}</span><Avatar name={m.avatar} size={i ? 58 : 86} />
         <div><b>{m.name}</b>{m.app && <small>Mostly {m.app}</small>}<i /></div><strong>{m.time}</strong>
       </li>)}</ol>
-      <p>Ranked by average time per day, so a 7-day iPhone and a 10-day Android compete fairly.</p>
-        <ShareCard cards={whole} name="chronic-room">Share the whole group</ShareCard></Window>
+      <p>Ranked by average time per day, so a 7-day iPhone and a 10-day Android compete fairly.</p></Window>
     </section>
   </>;
 }

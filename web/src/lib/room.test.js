@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { demoRoom, sampleProfile } from './demo.js';
-import { duoDeck, groupCards, leaderboard, pagesOf, roomAwards, yearbook } from './room-deck.js';
+import { duoDeck, leaderboard, pagesOf, roomAwards, yearbook } from './room-deck.js';
 import { keepsakeData, memberOf, referenceDeck, typeFor } from './reference-deck.js';
 import { redact } from './payload.js';
 import { sanitizeMember } from './sanitize.js';
@@ -10,6 +10,7 @@ import { TYPES } from './cats.js';
 import { PATHS } from './hand-paths.js';
 import { AVATARS, avatarOf, randomAvatar, randomName } from './avatars.js';
 import { pillowSpec } from './pillow.js';
+import { lettersOf, setLetters, spread } from './group-picture.js';
 
 const room = demoRoom();
 
@@ -27,8 +28,6 @@ test('everyone is in the yearbook once and every award lands on somebody', () =>
   const people = yearbook(room);
   assert.deepEqual(people.map((m) => m.id).sort(), room.map((m) => m.id).sort());
   assert.equal(people.flatMap((m) => m.awards).length, roomAwards(room).length);
-  const crowd = Array.from({ length: 30 }, (_, i) => ({ ...room[i % 4], id: 'm' + i }));
-  assert.deepEqual(groupCards(crowd).flatMap((card) => card.data.people.map((m) => m.id)).sort(), crowd.map((m) => m.id).sort());
 });
 
 test('pages hold everyone in order, never too many, and nobody alone on the last one', () => {
@@ -36,6 +35,27 @@ test('pages hold everyone in order, never too many, and nobody alone on the last
     const list = Array.from({ length: n }, (_, i) => i), pages = pagesOf(list, most);
     assert.deepEqual(pages.flat(), list);
     assert.ok(pages.every((page) => page.length > 1 && page.length <= most), `${n} people, ${pages.map((page) => page.length)}`);
+  }
+});
+
+test('a room name becomes cut-out letters that always fit', () => {
+  assert.equal(lettersOf('  Café № 5: Ana’s 🎉 crew '), 'CAFE NO 5 ANAS CREW');
+  for (const nothing of [undefined, '', '🎉🎉', 'दोस्त']) assert.match(lettersOf(nothing), /^CLASS OF \d{4}$/);
+  for (const name of ['A', 'the boys', 'W'.repeat(30), 'chronically online support grp', 'a b c d e f g h i j k l m n o']) for (const [wide, tall] of [[270, 190], [330, 190], [1100, 210]]) {
+    const { lines, size } = setLetters(lettersOf(name), wide, tall, 96), long = Math.max(...lines.map((line) => line.length));
+    assert.equal(lines.join('').replaceAll(' ', ''), lettersOf(name).replaceAll(' ', ''));
+    assert.ok(size >= 18 && size * (long * .9 + .3) <= wide + 1e-6 && lines.length * size * 1.16 + 8 <= tall + 1e-6, `${name} at ${wide}: ${size}`);
+  }
+});
+
+test('things pinned up never touch, however many there are', () => {
+  for (let n = 1; n <= 9; n++) for (const [w, h] of [[960, 1300], [520, 400], [480, 460]]) {
+    const spots = spread(n, 0, 0, w, h, 1.4);
+    assert.equal(spots.length, n);
+    for (const [i, [x, y, size]] of spots.entries()) {
+      assert.ok(x - size / 2 >= 0 && x + size / 2 <= w && y - size * .7 >= 0 && y + size * .7 <= h);
+      assert.ok(spots.slice(i + 1).every(([x2, y2]) => Math.abs(x - x2) >= size - 1e-6 || Math.abs(y - y2) >= size * 1.4 - 1e-6), `${n} in ${w} by ${h}`);
+    }
   }
 });
 

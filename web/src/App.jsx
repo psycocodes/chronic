@@ -6,7 +6,7 @@ import { SENSITIVE, CATS } from './lib/categories.js';
 import { avatarOf, randomAvatar, randomName } from './lib/avatars.js';
 import { isPhoto } from './lib/photo.js';
 import { AvatarPicker, ChangeFace } from './face.jsx';
-import { MEMBER_RE, ROOM_RE, newMemberId } from './lib/sanitize.js';
+import { MAX_MEMBERS, MEMBER_RE, ROOM_RE, newMemberId } from './lib/sanitize.js';
 import { memberOf, referenceDeck } from './lib/reference-deck.js';
 import { FooterNav, ReferenceHome, ReferenceNav } from './reference-home.jsx';
 import { ReferenceStory, useWarmDeck } from './reference-player.jsx';
@@ -51,7 +51,7 @@ function RoomDoor() {
       </form>
       <div className="door-new">
         <h2>No code yet?</h2>
-        <p>Start a room and send the link. You’ll get a blend with each friend, a yearbook full of awards, and a leaderboard. Android and iPhone play on the same terms.</p>
+        <p>Start a room and send the link. You’ll get a blend with each friend, a yearbook full of awards, and a leaderboard. Android and iPhone play on the same terms. A room holds up to {MAX_MEMBERS} people.</p>
         <p className="door-friends">{['smug-yellow', 'rainbow-unicorn', 'white-rabbit', 'megamind'].map((name, i) => <span key={name} style={{ '--i': i }}><Avatar name={name} size={62} /></span>)}</p>
         {me && <ChangeFace />}
         <div className="door-actions">{me ? <CreateRoom /> : <Link to="/start" className="btn alt">Make my wrap first<Icon name="next" /></Link>}</div>

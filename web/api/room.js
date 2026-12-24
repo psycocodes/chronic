@@ -1,7 +1,6 @@
 import { put, list, get, del } from '@vercel/blob';
-import { sanitizeMember, newMemberId, publicIdOf, roomName, ROOM_RE, MEMBER_RE } from '../src/lib/sanitize.js';
+import { sanitizeMember, newMemberId, publicIdOf, roomName, MAX_MEMBERS, ROOM_RE, MEMBER_RE } from '../src/lib/sanitize.js';
 
-const MAX_MEMBERS = 30;
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const rand = (n, chars) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (x) => chars[x % chars.length]).join('');
 // The memberId is the client's write secret; only its hash is ever stored in a path or returned by GET.

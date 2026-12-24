@@ -8,7 +8,7 @@ RAMPS = dict(  # dark to light; the shadows lean to blue or red, the lights to y
     B=['#191d3d', '#28325f', '#384884', '#4d63a3', '#6c88c2', '#9ab4dc'],  # the sofa
     S=['#2b3b35', '#42564a', '#5a705c', '#748b70', '#90a484'],             # the wall
     G=['#4b3414', '#7b5a22', '#ac8434', '#d6b152', '#f3dd8c'],             # brass
-    C=['#85705c', '#b59f82', '#dac9a6', '#f7edd2'],                        # cream
+    C=['#85705c', '#b59f82', '#dac9a6', '#f7edd2', '#fffdf6'],             # cream, white
     A=['#9a4514', '#d9741d', '#f7a233', '#ffce5c', '#fff0a8'],             # lamp light
     R=['#541a1a', '#8a2a22', '#c04030', '#e86a3c'],
     L=['#18342a', '#27553a', '#418047', '#6ea850', '#a8cf66'],             # leaves
@@ -20,7 +20,6 @@ RAMPS = dict(  # dark to light; the shadows lean to blue or red, the lights to y
     D=['#5c2438', '#8f3f55', '#ba5f74', '#d98a99', '#efb7bc'],             # the knitted throw
     T=['#142032', '#25405a', '#40687c', '#719ba4', '#bcd5ca'],             # glazed clay
     Y=['#a6cbea', '#cfe6f8'],                                              # a drawn sky
-    F=['#4c240f', '#6e3817', '#935020', '#b86d30', '#d9934c'],             # capybara plush
     N=['#14131b', '#2b2934'],
     K=['#ee86a0'], I=['#1d120e'], X=['#1d120e'])
 NAMES = [f'{r}{i}' for r, cs in RAMPS.items() for i in range(len(cs))]
@@ -117,7 +116,7 @@ class Art:
 
     def outline(self, m=None):
         """One dark cell around the shape, tinted by the material beside it."""
-        tint = {'W': 'W0', 'B': 'B0', 'S': 'S0', 'G': 'G0', 'C': 'W1', 'A': 'W1', 'R': 'R0', 'L': 'L0', 'E': 'E0', 'Q': 'Q0', 'V': 'V0', 'N': 'N0', 'K': 'R0', 'I': 'I0', 'X': 'I0', 'U': 'U0', 'P': 'P0', 'F': 'F0', 'D': 'D0', 'T': 'T0', 'Y': 'B1'}
+        tint = {'W': 'W0', 'B': 'B0', 'S': 'S0', 'G': 'G0', 'C': 'W1', 'A': 'W1', 'R': 'R0', 'L': 'L0', 'E': 'E0', 'Q': 'Q0', 'V': 'V0', 'N': 'N0', 'K': 'R0', 'I': 'I0', 'X': 'I0', 'U': 'U0', 'P': 'P0', 'D': 'D0', 'T': 'T0', 'Y': 'B1'}
         src, out = self.a.copy(), self.a.copy()
         solid = (src != OFF) & (src != AT['X0'])
         if m is not None: solid &= m

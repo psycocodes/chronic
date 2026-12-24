@@ -277,6 +277,16 @@ body:has(dialog[open]) .crt-glass.is-flat { visibility: visible; }
 @keyframes pal-hop { 0%, 83% { translate: 0 0; } 84% { translate: 0 calc(-1 * var(--p)); } 85% { translate: 0 calc(-2 * var(--p)); } 86% { translate: 0 calc(-3 * var(--p)); } 89% { translate: 0 calc(-2 * var(--p)); } 90% { translate: 0 calc(-1 * var(--p)); } 91%, 100% { translate: 0 0; } }
 @keyframes pal-pat { 0% { background-position-x: 75%; } 22% { background-position-x: 87.5%; } 36% { background-position-x: 100%; } 64% { background-position-x: 87.5%; } 80%, 100% { background-position-x: 75%; } }
 @keyframes heart { from { opacity: 0; transform: none; } 18% { opacity: 1; } 70% { opacity: 1; } to { opacity: 0; transform: translate(var(--drift), -76px); } }
+/* Asleep while the room is dark: eyes shut, a slow breath, and small letters z that rise. */
+.pal.is-asleep { cursor: inherit; }
+.pal.is-asleep > span { background-position-x: 75%; animation: pal-sleep 4.4s steps(1) infinite; }
+.pal.is-usagi.is-asleep > span { animation-delay: -1.6s; }
+.pal > b svg { position: absolute; left: calc(14 * var(--p)); top: calc(1 * var(--p)); width: calc(4 * var(--p) * var(--z)); fill: #dfe9ff; translate: calc(var(--dx) * var(--p)) calc(var(--dy) * var(--p)); animation: pal-z 4.5s steps(9) infinite both; }
+.pal > b svg:nth-child(1) { --z: .5; --dx: 0; --dy: 0; } .pal > b svg:nth-child(2) { --z: .75; --dx: 3; --dy: -5; animation-delay: .7s; } .pal > b svg:nth-child(3) { --z: 1; --dx: 7; --dy: -11; animation-delay: 1.4s; }
+.pal.is-hachiware > b svg { left: calc(4 * var(--p)); } .pal.is-hachiware > b svg:nth-child(2) { --dx: -3; } .pal.is-hachiware > b svg:nth-child(3) { --dx: -7; }
+@media (prefers-reduced-motion: reduce) { .pal > b svg { animation: none; } }
+@keyframes pal-sleep { 0% { background-position-x: 75%; } 50%, 100% { background-position-x: 87.5%; } }
+@keyframes pal-z { 0% { opacity: 0; transform: none; } 20%, 60% { opacity: 1; } 85%, 100% { opacity: 0; transform: translateY(calc(-3 * var(--p))); } }
 /* The credits lie on the last boards of the room, where the floor sinks into the dark. No boxes: the room is the footer. */
 .home-credits p, .footer-makers { font: 400 clamp(17px, 5.6vw, 28px)/1 var(--ref-display); }
 .home-credits :is(p, b, span, a) { text-shadow: 0 2px 0 #1d120e; }
@@ -460,7 +470,7 @@ body:has(dialog[open]) .crt-glass.is-flat { visibility: visible; }
 
 /* ---------- room ---------- */
 .room-main { width: min(100% - 32px, 1160px); margin: 0 auto; padding-bottom: 90px; }
-.room-hero { display: grid; grid-template-columns: 1.2fr .8fr; align-items: center; gap: clamp(28px, 5vw, 80px); padding: clamp(36px, 6vw, 76px) 0 clamp(50px, 7vw, 90px); }
+.room-hero { display: grid; grid-template-columns: 1.2fr .8fr; align-items: start; gap: clamp(28px, 5vw, 80px); padding: clamp(36px, 6vw, 76px) 0 clamp(50px, 7vw, 90px); }
 .room-hero h1 { font-size: clamp(56px, 9.2vw, 132px); line-height: .8; animation: ref-rise 340ms var(--ref-ease) both; }
 .room-hero > div > p { max-width: 34ch; margin: 24px 0; font-size: 21px; line-height: 1.35; }
 .room-window { animation: win-open 420ms 120ms cubic-bezier(.3, 1.25, .5, 1) both; }
@@ -531,15 +541,15 @@ body:has(dialog[open]) .crt-glass.is-flat { visibility: visible; }
 .prizes small { display: block; max-width: 26ch; margin: 6px auto 0; font-size: 14px; line-height: 1.35; }
 .prizes + .yb-note { max-width: 60ch; margin: 30px auto 0; font-size: 15px; text-align: center; }
 /* The yearbook: everybody's polaroid, pinned up. */
-.yearbook { position: relative; margin-top: 56px; padding: 46px clamp(12px, 3vw, 40px) 40px; font-size: 16px; box-shadow: 0 1px 2px #3a1c0a80, 0 16px 34px #251b4b40, inset 0 2px 9px #3a1c0a99, inset 0 0 60px #3a1c0a40; }
-.yearbook > ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(214px, 1fr)); align-items: start; gap: 40px 32px; margin: 0; padding: 0; list-style: none; }
+.yearbook { position: relative; padding: 118px clamp(12px, 3vw, 40px) 40px; font-size: 16px; box-shadow: 0 1px 2px #3a1c0a80, 0 16px 34px #251b4b40, inset 0 2px 9px #3a1c0a99, inset 0 0 60px #3a1c0a40; }
+.yearbook > ul { display: flex; flex-wrap: wrap; justify-content: center; align-items: start; gap: 40px 32px; margin: 0; padding: 0; list-style: none; }
 .pager { display: flex; justify-content: center; align-items: center; gap: 14px; font-size: 17px; }
 .pager .btn { min-width: 48px; padding: 0; justify-content: center; }
 .pager .btn:disabled { opacity: .35; }
-.share-dialog .pager { margin-top: 14px; }
 .yearbook { scroll-margin-top: 16px; } .yearbook .pager:nth-of-type(1) { margin: -6px 0 34px; } .yearbook > ul + .pager { margin-top: 44px; }
+.yearbook > ul > li { flex: 0 0 230px; min-width: 0; } .yearbook > ul:has(> :nth-child(5)):not(:has(> :nth-child(7))) { max-width: 760px; margin-inline: auto; }
+.yb-share { margin: 26px 0 0; text-align: center; }
 .room-board .win { margin-top: 40px; }
-.room-board .win-body > .btn { justify-self: start; }
 .room-board ol { margin: 0; padding: 0; list-style: none; }
 .room-board li { display: grid; grid-template-columns: 52px 88px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 13px 0; border-bottom: 1.5px dashed #251b4b4d; }
 .room-board li > .avatar { justify-self: center; }
@@ -602,8 +612,8 @@ body:has(dialog[open]) .crt-glass.is-flat { visibility: visible; }
   .blend-pick button { flex: none; }
   .prizes { gap: 40px 18px; } .prizes h3 { font-size: 23px; }
   .prizes li { width: calc(50% - 9px); }
-  .yearbook { padding: 32px 10px 26px; font-size: 14px; border-width: 13px; }
-  .yearbook > ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 16px; }
+  .yearbook { padding: 78px 10px 26px; font-size: 14px; border-width: 13px; }
+  .yearbook > ul { gap: 30px 16px; } .yearbook > ul > li { flex-basis: calc(50% - 8px); }
   .room-board li { grid-template-columns: 30px 60px minmax(0, 1fr) auto; gap: 9px; }
   .room-board .win-body { padding: 14px; }
   .room-board li > .avatar { --size: 52px !important; }
@@ -757,8 +767,19 @@ body:has(dialog[open]) .crt-glass.is-flat { visibility: visible; }
 .share-dialog { width: min(100% - 18px, 760px); min-height: 0; padding: 0; background: none; border: 0; box-shadow: none; }
 .share-dialog .win-body { grid-template-columns: minmax(0, 260px) minmax(0, 1fr); align-items: center; gap: 26px; }
 .share-dialog .win-body img { display: block; width: 100%; max-height: 72dvh; object-fit: contain; }
+.group-dialog { width: min(100% - 18px, 900px); }
+.group-dialog .win-body { grid-template-columns: minmax(0, 400px) minmax(0, 1fr); }
+.group-screen { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; width: min(100%, 74dvh / var(--tall)); aspect-ratio: 1 / var(--tall); margin: 0 auto; background: #3a6ea5; box-shadow: 0 2px 9px #0005; }
+.group-dialog .win-body .group-screen > img { height: 100%; max-height: none; }
+.group-side { display: grid; gap: 18px; min-width: 0; } .group-side h2 { font-size: clamp(32px, 4.6vw, 52px); line-height: .9; }
+.group-failed { display: grid; justify-items: center; gap: 14px; padding: 18px; color: #fff; text-align: center; } .group-failed p { margin: 0; font-size: 17px; }
+.xp-wait { width: min(100% - 24px, 320px); } .ref-site .xp-wait .win-body { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 16px; } .xp-wait p { margin: 0; font-size: 16px; line-height: 1.35; } .xp-wait small { font-size: 14px; }
+.share-dialog .xp-wait header img { width: 18px; } .xp-wait :is(.xp-min, .xp-max) { display: none; } .xp-wait .xp-progress { overflow: hidden; } .xp-wait .xp-progress i { position: relative; width: 33px; animation: xp-walk 1.8s steps(22) infinite; }
+@media (prefers-reduced-motion: reduce) { .xp-wait .xp-progress i { animation: none; } }
+@keyframes xp-walk { from { left: -34px; } to { left: 100%; } }
 @media (max-width: 640px) {
   .keep-door .win-body, .film .win-body, .share-dialog .win-body { grid-template-columns: minmax(0, 1fr); }
   .film-screen { width: min(56vw, 230px); margin: 0 auto; }
   .share-dialog .win-body img { max-height: 46dvh; }
+  .group-dialog .win-body { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 12px; } .group-screen { width: min(100%, 50dvh / var(--tall)); } .group-side { gap: 12px; } .group-side h2 { display: none; }
 }

@@ -140,7 +140,7 @@ export async function liveCard(card) {
 }
 
 // Seconds on screen: the motion, then time to read. Slides not listed get 7.
-const seconds = { 2: 9, 3: 8.5, 8: 11, 9: 8.5, 14: 9.5, 15: 8.5 };
+const seconds = { 2: 9, 3: 8.5, 8: 11, 9: 8.5, 14: 9.5, 15: 8.5, blend: 9 };
 
 export function DeckPlayer({ cards, name, closing = false, onClose, exit, onEnd, debug = false }) {
   const [visit, setVisit] = useState({ index: 0, run: true, key: 0, wipe: null });

@@ -2,7 +2,9 @@ import { Avatar } from './ui.jsx';
 import { LiveCat } from './live-cat.jsx';
 import { Painted } from './deck/scenes.jsx';
 import { short } from './lib/fit-name.js';
+import { isPhoto } from './lib/photo.js';
 import { blendFiles, blendScene } from './lib/room-blend.js';
+import { SATIN } from './lib/room-deck.js';
 import { cakeFiles, cakePieces, cakeScene } from './lib/room-cake.js';
 
 const prop = (name) => `/assets/room/${name}.webp`;
@@ -38,11 +40,12 @@ function Cake({ data, animate, onReady }) {
 
 // Where each ball comes to rest on the floor: centre x, bottom y, size.
 const ballSpots = { 1: [[50, 171, 29]], 2: [[24, 169, 28], [76, 170, 28]] };
-// The balls at the front of the globe: centre and radius in the picture, 900 by 540. Each one rattles by itself, over the full globe in the photo, so nothing opens up behind it.
-const loose = [[82, 116, 48], [125, 160, 51], [60, 211, 47], [148, 240, 50], [102, 290, 49], [229, 190, 50], [192, 335, 48], [278, 285, 52], [293, 130, 48], [338, 198, 52], [413, 140, 49], [496, 185, 51], [533, 130, 49], [573, 71, 46],
-  [608, 187, 50], [422, 262, 52], [550, 283, 50], [670, 280, 48], [707, 168, 51], [633, 113, 48], [818, 153, 50], [742, 298, 46], [603, 357, 48], [476, 357, 49], [365, 350, 49], [280, 392, 49], [418, 433, 49], [530, 437, 48], [614, 453, 44], [330, 473, 47], [798, 212, 40]];
+// The balls at the front of the globe: centre and radius on the 900 by 540 heap, later ones lie in front. Each is a whole ball of its own (gumballs.webp, eight to a row) in a dark
+// hollow of the machine's picture, so nothing is cut off when they rattle.
+const loose = [[84, 115, 51], [126, 163, 52], [61, 211, 48], [103, 291, 50], [149, 240, 51], [293, 133, 49], [229, 191, 51], [193, 336, 49], [278, 287, 54], [413, 140, 50], [573, 72, 47], [633, 115, 50], [533, 131, 51], [338, 200, 54], [818, 154, 54],
+  [795, 218, 48], [709, 177, 54], [608, 190, 53], [496, 187, 53], [550, 285, 52], [742, 298, 50], [670, 281, 52], [422, 264, 54], [279, 394, 52], [366, 352, 51], [330, 473, 48], [605, 360, 52], [614, 453, 45], [476, 358, 51], [418, 434, 51], [530, 438, 49]];
 const pct = (n) => `${Math.round(n * 1e4) / 100}%`;
-const rattle = loose.map(([x, y, r], i) => ({ left: pct((x - r) / 900), top: pct((y - r) / 540), width: pct(r / 450), backgroundSize: pct(450 / r), backgroundPosition: `${pct((x - r) / (900 - 2 * r))} ${pct((y - r) / (540 - 2 * r))}`,
+const rattle = loose.map(([x, y, r], i) => ({ left: pct((x - r) / 900), top: pct((y - r) / 540), width: pct(r / 450), backgroundPosition: `${pct(i % 8 / 7)} ${pct(Math.floor(i / 8) / 3)}`,
   '--dx': cq(((i * 5) % 7 - 3) * .16), '--dy': cq(-.3 - (i * 3) % 5 * .2), '--at': `${-(i * 47) % 170}ms` }));
 // The colours of the gumballs in the globe.
 const gum = ['#0f6fae', '#d0230f'];
@@ -129,18 +132,16 @@ function Blend({ data, animate, onReady }) {
   </>;
 }
 
-/** One person's polaroid, pinned to the board: their picture, with their numbers and awards printed under it. Sizes are in em, so it works on a page and on a card. */
-export const Polaroid = ({ name, avatar, time, likely, awards, leads, i = 0, most = 9 }) => <div className="polaroid" style={{ '--turn': `${[-2.2, 1.4, -.8, 2.4, -1.6][i % 5]}deg` }}>
+/** One person's polaroid, pinned to the board: their picture, with their numbers and awards printed under it. */
+export const Polaroid = ({ name, avatar, time, likely, awards, leads, i = 0 }) => <div className="polaroid" style={{ '--turn': `${[-2.2, 1.4, -.8, 2.4, -1.6][i % 5]}deg` }}>
   <img className="polaroid-paper" src={prop('polaroid')} alt="" draggable="false" /><i className="polaroid-pin" style={{ '--pin': i % 5 }} />
-  <div className="polaroid-photo"><Avatar name={avatar} /></div>
+  <div className="polaroid-photo"><img src={isPhoto(avatar) ? avatar : prop(`photo-${avatar}`)} alt="" draggable="false" /></div>
   <h3>{short(name, 24)}</h3>
   <p><strong>{time}</strong> a day</p>
-  {awards.length > 0 ? <ul>{awards.slice(0, most).map((award) => <li key={award.id} title={award.line}><b>{award.title}</b><span>{award.value}</span></li>)}</ul> : <p>{likely}.</p>}
-  {most > 3 && leads.length > 0 && <p className="polaroid-leads"><b>First in</b> {leads.slice(0, 3).join(' · ')}{leads.length > 3 && ` and ${leads.length - 3} more`}</p>}
+  {awards.length > 0 ? <ul>{awards.map((award) => <li key={award.id} title={award.line}><b>{award.title}</b><span>{award.value}</span></li>)}</ul> : <p>{likely}.</p>}
+  {leads.length > 0 && <p className="polaroid-leads"><b>First in</b> {leads.slice(0, 3).join(' · ')}{leads.length > 3 && ` and ${leads.length - 3} more`}</p>}
 </div>;
 
-// Satin ribbon colours, one per award: the fold in the light, the ribbon, the fold in the shade.
-const satin = { grass: ['#8fd08a', '#2f8f4a', '#12532c'], loyal: ['#ff9db4', '#dc2f5c', '#7f1033'], tabs: ['#a9c8ff', '#2f66d0', '#143479'], unlocks: ['#ffd98a', '#eb9a16', '#8d4d05'], notifs: ['#d5b3ff', '#7e45c8', '#421c7a'], night: ['#9db0dc', '#2f3f7c', '#141c44'] };
 const spoke = (turn, r) => [100 + r * Math.sin(turn), 100 - r * Math.cos(turn)].map((n) => n.toFixed(1)).join(' ');
 // A ring of folded ribbon. Every fold has a side that catches the light from the top left and a side that does not.
 const pleats = (count, inner, outer, [lit, plain, dark]) => Array.from({ length: count }, (_, i) => {
@@ -153,7 +154,7 @@ const pleats = (count, inner, outer, [lit, plain, dark]) => Array.from({ length:
 
 /** What the room hands out: the winner's cat on a gold podium, with a ribbon for the winner. */
 export function Prize({ id, title, line, value, who, type, i }) {
-  const [lit, plain, dark] = satin[id];
+  const [lit, plain, dark] = SATIN[id];
   return <li style={{ '--i': i, '--lit': lit, '--plain': plain, '--satin': dark }}>
     <div className="prize-stage">
       <div className="prize-niche"><i /></div>
@@ -178,15 +179,4 @@ export function Prize({ id, title, line, value, who, type, i }) {
   </li>;
 }
 
-function ClassPhoto({ data }) {
-  const count = data.people.length, few = count <= 4;
-  // Two people stand one above the other; the pictures are as large as both the width and the height allow.
-  const columns = count <= 2 ? 1 : count <= 6 ? 2 : 3, rows = Math.ceil(count / columns);
-  const size = Math.min(89 / (columns * 13.2), 144 / (rows * (few ? 23.8 : 20.4)));
-  return <div className="yb-page">
-    <div className="yb-title"><span>TOGETHER, {data.total.toUpperCase()} A DAY{data.page && ` · PAGE ${data.page.toUpperCase()}`}</span><h2>Class of {new Date().getFullYear()}.</h2></div>
-    <ul className={columns === 1 ? 'is-pair' : undefined} style={{ fontSize: cq(size), columnGap: cq((96 - columns * 12.4 * size) / columns) }}>{data.people.map((m, i) => <li key={m.id}><Polaroid {...m} i={i} most={few ? 2 : 1} /></li>)}</ul>
-  </div>;
-}
-
-export const roomScenes = { cake: Cake, gumball: Gumball, signpost: Signpost, spill: Spill, blend: Blend, class: ClassPhoto };
+export const roomScenes = { cake: Cake, gumball: Gumball, signpost: Signpost, spill: Spill, blend: Blend };

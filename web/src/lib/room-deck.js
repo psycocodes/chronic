@@ -5,7 +5,6 @@ import { short } from './fit-name.js';
 import { fmt } from './payload.js';
 import { typeFor } from './reference-deck.js';
 
-const sum = (values) => values.reduce((total, value) => total + value, 0);
 const person = (m) => ({ id: m.id, name: m.name, avatar: avatarOf(m) });
 const topCat = (m) => Object.entries(m.cats).filter(([key]) => key !== 'other').sort((a, b) => b[1] - a[1])[0]
   ?? Object.entries(m.cats)[0];
@@ -77,6 +76,9 @@ export function roomAwards(members) {
   return awards;
 }
 
+/** Satin ribbon colours, one set per award: the fold in the light, the ribbon, the fold in the shade. */
+export const SATIN = { grass: ['#8fd08a', '#2f8f4a', '#12532c'], loyal: ['#ff9db4', '#dc2f5c', '#7f1033'], tabs: ['#a9c8ff', '#2f66d0', '#143479'], unlocks: ['#ffd98a', '#eb9a16', '#8d4d05'], notifs: ['#d5b3ff', '#7e45c8', '#421c7a'], night: ['#9db0dc', '#2f3f7c', '#141c44'] };
+
 /** Everybody gets a page in the yearbook: their awards, the categories they lead, and one thing they're likely to be doing. */
 export function yearbook(members) {
   const awards = roomAwards(members), { champions } = group(members);
@@ -91,15 +93,6 @@ export function yearbook(members) {
 export function pagesOf(list, most) {
   const count = Math.ceil(list.length / most), size = Math.ceil(list.length / count);
   return Array.from({ length: count }, (_, i) => list.slice(i * size, (i + 1) * size));
-}
-
-/** The whole group, nine people to a picture. */
-export function groupCards(members) {
-  const total = fmt(sum(members.map((m) => m.dailySecs)));
-  return pagesOf(yearbook(members).map((m, i) => ({ ...m, place: i + 1 })), 9).map((people, i, { length }) => ({
-    id: 'class', label: 'The group', color: '#f7f5ee', alt: `Together: ${total} a day. ${people.map((m) => `${m.place}. ${m.name}, ${m.time}`).join('; ')}`,
-    data: { people, total, page: length > 1 ? `${i + 1} of ${length}` : null },
-  }));
 }
 
 export function leaderboard(members) {

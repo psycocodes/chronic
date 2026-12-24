@@ -20,44 +20,45 @@ def picture(*names):
 
 
 # ---------- the sofa and what is on it ----------
-def sofa(w, seats):
-    a = Art(w, 51); arm = 13; mid = w / 2; inner = w - 2 * arm
-    a.put(a.round(arm - 4, 5, inner + 8, 38, 4), 'B1')
+def sofa(w, seats, h=51):
+    'Higher sofas get a higher back; the seat and the arms keep their size.'
+    a = Art(w, h); k = h - 51; arm = 13 + (k > 0) * 2; inner = w - 2 * arm
+    a.put(a.round(arm - 4, 5, inner + 8, 38 + k, 4), 'B1')
     step = inner / seats
     for i in range(seats):  # back cushions
         x0, x1 = arm - 1 + i * (inner + 2) / seats, arm - 1 + (i + 1) * (inner + 2) / seats
         top = 1 if seats == 3 and i == 1 else 2
-        m = a.round(round(x0), top, round(x1) - round(x0), 29, (6, 6, 2, 2))
-        v = 1 - (a.y - top) / 30 - .16 * np.abs((a.x - (x0 + x1) / 2) / step * 2) ** 3
+        m = a.round(round(x0), top, round(x1) - round(x0), 29 + k, (6, 6, 2, 2))
+        v = 1 - (a.y - top) / (30 + k) - .16 * np.abs((a.x - (x0 + x1) / 2) / step * 2) ** 3
         a.band(m, 'B1-4', v * .92 + .06, .55)
         a.put(a.edge(m) & (a.y > 5) & (a.x > round(x1) - 1), 'B1')
         a.put(a.path([(round(x0) + 6, top), (round(x1) - 7, top)]), 'B5')
-        for k, (fx, fy, n) in enumerate([(.3, 12, 4), (.62, 17, 5), (.42, 21, 3)]):  # soft folds
-            x = round(x0 + step * fx); a.put(a.path([(x, fy), (x + n, fy + 1)]), 'B2')
+        for fx, fy, n in ((.3, 12, 4), (.62, 17, 5), (.42, 21, 3)):  # soft folds
+            x = round(x0 + step * fx); a.put(a.path([(x, fy + k // 2), (x + n, fy + k // 2 + 1)]), 'B2')
     for i in range(seats):  # seat cushions
         x0, x1 = round(arm - 2 + i * (inner + 4) / seats), round(arm - 2 + (i + 1) * (inner + 4) / seats)
-        a.put(a.round(x0, 26, x1 - x0, 12, (3, 3, 2, 2)), 'B3')
-        a.put(a.round(x0 + 1, 26, x1 - x0 - 2, 5, (3, 3, 1, 1)), 'B4')
-        a.put(a.path([(x0 + 3, 26), (x1 - 4, 26)]), 'B5')
-        a.put(a.box(x0, 35, x1 - x0, 2) & ((a.y > 36) | ((a.x + a.y).astype(int) % 2 == 0)), 'B2')
-        a.put(a.path([(x1 - 1, 28), (x1 - 1, 36)]), 'B1')
-    a.put(a.box(6, 37, w - 12, 10), 'B2')
-    a.put(a.box(6, 37, w - 12, 1), 'B0'); a.put(a.box(6, 38, w - 12, 1), 'B3'); a.put(a.box(6, 45, w - 12, 2), 'B1')
-    a.put(a.box(6, 41, w - 12, 1) & (a.x.astype(int) % 3 > 0), 'B1')
+        a.put(a.round(x0, 26 + k, x1 - x0, 12, (3, 3, 2, 2)), 'B3')
+        a.put(a.round(x0 + 1, 26 + k, x1 - x0 - 2, 5, (3, 3, 1, 1)), 'B4')
+        a.put(a.path([(x0 + 3, 26 + k), (x1 - 4, 26 + k)]), 'B5')
+        a.put(a.box(x0, 35 + k, x1 - x0, 2) & ((a.y > 36 + k) | ((a.x + a.y).astype(int) % 2 == 0)), 'B2')
+        a.put(a.path([(x1 - 1, 28 + k), (x1 - 1, 36 + k)]), 'B1')
+    a.put(a.box(6, 37 + k, w - 12, 10), 'B2')
+    a.put(a.box(6, 37 + k, w - 12, 1), 'B0'); a.put(a.box(6, 38 + k, w - 12, 1), 'B3'); a.put(a.box(6, 45 + k, w - 12, 2), 'B1')
+    a.put(a.box(6, 41 + k, w - 12, 1) & (a.x.astype(int) % 3 > 0), 'B1')
     for side in (0, 1):  # arms, rolled at the front
-        b = Art(w, 51)
-        m = b.round(1, 15, arm + 1, 32, (6, 6, 1, 1)); b.band(m, 'B1-4', .95 - (b.x - 1) / 15 - (b.y - 15) / 70, .35)
-        roll = b.oval(7.5, 21, 6, 6); b.put(roll, 'B3'); b.put(b.oval(7, 20, 4.6, 4.6), 'B4'); b.put(b.edge(b.oval(7.5, 21, 3.4, 3.4)), 'B2'); b.put(b.oval(7.5, 21, 1.2, 1.2), 'B1')
-        b.put(b.path([(4, 15), (10, 15)]), 'B5'); b.put(b.path([(3, 27), (3, 44)]), 'B4'); b.put(b.path([(11, 28), (11, 45)]), 'B1')
-        b.put(b.box(1, 45, arm + 1, 2), 'B1')
+        b = Art(w, h); y = 15 + k
+        m = b.round(1, y, arm + 1, 32, (6, 6, 1, 1)); b.band(m, 'B1-4', .95 - (b.x - 1) / (arm + 2) - (b.y - y) / 70, .35)
+        cx = 7.5 + (arm - 13) / 2; roll = b.oval(cx, y + 6, 6, 6); b.put(roll, 'B3'); b.put(b.oval(cx - .5, y + 5, 4.6, 4.6), 'B4'); b.put(b.edge(b.oval(cx, y + 6, 3.4, 3.4)), 'B2'); b.put(b.oval(cx, y + 6, 1.2, 1.2), 'B1')
+        b.put(b.path([(4, y), (arm - 3, y)]), 'B5'); b.put(b.path([(3, y + 12), (3, y + 29)]), 'B4'); b.put(b.path([(arm - 2, y + 13), (arm - 2, y + 30)]), 'B1')
+        b.put(b.box(1, y + 30, arm + 1, 2), 'B1')
         if side: b.flip()
         a.paste(b, 0, 0)
-    for x in (4, w - 9): a.put(a.box(x, 47, 5, 3), 'W2'); a.put(a.box(x, 47, 5, 1), 'W1')
-    out = Art(w + 2, 53); out.paste(a, 1, 0); out.outline(); out.shade(w / 2 + 1, 49.5, w / 2, 3.4)
+    for x in (4, w - 9): a.put(a.box(x, 47 + k, 5, 3), 'W2'); a.put(a.box(x, 47 + k, 5, 1), 'W1')
+    out = Art(w + 2, h + 2); out.paste(a, 1, 0); out.outline(); out.shade(w / 2 + 1, h - 1.5, w / 2, 3.4)
     return out
 
 
-picture('sofa')(lambda: sofa(116, 3))
+picture('sofa')(lambda: sofa(146, 3, 60))
 picture('sofa-small')(lambda: sofa(86, 2))
 
 
@@ -129,25 +130,22 @@ def throw():
 
 
 # ---------- the left side ----------
-@picture('bench')
-def bench():
-    'A low one for the phone.'
-    a = Art(56, 14); a.put(a.poly((4, 0), (52, 0), (55, 4), (1, 4)), 'W4'); a.put(a.box(8, 2, 16, 1) | a.box(30, 1, 12, 1), 'W3')
-    a.put(a.box(1, 4, 54, 2), 'W3'); a.put(a.box(1, 4, 54, 1), 'W5'); a.put(a.box(1, 6, 54, 1), 'W0'); a.put(a.box(3, 7, 50, 3), 'W2'); a.put(a.box(3, 9, 50, 1), 'W1')
-    for x in (4, 47): a.put(a.box(x, 9, 5, 4), 'W2'); a.put(a.box(x, 9, 1, 4), 'W3'); a.put(a.box(x + 4, 9, 1, 4), 'W1')
-    a.outline(); a.shade(28, 12.4, 27, 1.6); return a
-
-
-@picture('drawer')
-def drawer():
-    'One drawer of the sideboard, pulled out: we look down into it, and the front comes closer.'
+def drawer(n):
+    'One drawer of the sideboard, pulled out: we look down into it, and the front comes closer. Each has its own things in it.'
     a = Art(28, 20)
     a.put(a.poly((3, 0), (25, 0), (27, 8), (1, 8)), 'W1'); a.put(a.poly((4, 0), (24, 0), (25.5, 7), (2.5, 7)), 'I0'); a.put(a.box(3, 0, 22, 1), 'W0')
-    # letters, a roll of film and a ball of wool
-    a.draw('ccccccc\ncdccdcc\ncccrccc', 5, 3, c='C2', d='C1', r='R2'); a.put(a.oval(16, 5, 2.8, 2.4), 'V1'); a.put(a.path([(14, 4), (17, 6)]), 'V2'); a.put(a.box(20, 3, 3, 4), 'G2'); a.put(a.box(20, 3, 3, 1), 'G4'); a.put(a.box(21, 5, 1, 1), 'G0')
+    if n == 1:    # letters, a roll of film and a ball of wool
+        a.draw('ccccccc\ncdccdcc\ncccrccc', 5, 3, c='C2', d='C1', r='R2'); a.put(a.oval(16, 5, 2.8, 2.4), 'V1'); a.put(a.path([(14, 4), (17, 6)]), 'V2'); a.put(a.box(20, 3, 3, 4), 'G2'); a.put(a.box(20, 3, 3, 1), 'G4'); a.put(a.box(21, 5, 1, 1), 'G0')
+    elif n == 2:  # a cassette, a key and two sweets
+        a.draw('ppppppppp\npcccccccp\npcncccncp\npppnnnppp', 4, 2, p='P3', c='C3', n='N0'); a.draw('.gg....\ng..gggg\n.gg.g.g', 14, 2, g='G4'); a.draw('r.rr.r\nrrrrrr', 15, 5, r='R3'); a.draw('q.q\nqqq', 22, 4, q='Q4')
+    else:         # a game pad, a rubber duck and a pair of dice
+        a.draw('.eeeeeeee.\neneeeeerre\nnnneeeerre\nene....eee', 4, 2, e='E3', n='N0', r='R2'); a.draw('.yy.\noyny\n.yyyy\n.yyyy', 15, 2, y='A3', o='R3', n='N0'); a.draw('ccc\ncnc\nccc', 21, 3, c='C3', n='N0')
     a.put(a.box(1, 7, 26, 12), 'W3'); a.put(a.box(1, 7, 26, 1), 'W5'); a.put(a.box(1, 7, 1, 12), 'W4'); a.put(a.box(1, 18, 26, 1), 'W1'); a.put(a.box(26, 8, 1, 11), 'W1')
-    for gx, gy, n in ((4, 10, 7), (16, 11, 6), (5, 15, 6), (14, 16, 8)): a.put(a.path([(gx, gy), (gx + n, gy)]), 'W2')
+    for gx, gy, m in ((4, 10, 7), (16, 11, 6), (5, 15, 6), (14, 16, 8)): a.put(a.path([(gx, gy), (gx + m, gy)]), 'W2')
     a.draw('.ggg.\nghhgg\ngggdd\n.ddd.\n.kkk.', 12, 11, g='G3', h='A4', d='G1', k='W1'); a.outline(); return a
+
+
+picture('drawer-1')(lambda: drawer(1)); picture('drawer-2')(lambda: drawer(2)); picture('drawer-3')(lambda: drawer(3))
 
 
 @picture('sideboard')
@@ -167,7 +165,8 @@ def sideboard():
     a.outline(); a.shade(41, 25.5, 40, 2.6); return a
 
 
-def tank(narrow=False):
+@picture('tank')
+def tank():
     a = Art(62, 49)
     # the case: a lid with a slanted top, the front, a side with vents
     a.put(a.round(1, 5, 60, 41, (3, 3, 3, 3)), 'G2')
@@ -203,13 +202,7 @@ def tank(narrow=False):
     s = w & (a.y > 37 + .8 * np.sin(a.x / 4)); a.put(s, 'G3'); a.put(s & (a.y > 39) & ((a.x + a.y).astype(int) % 2 == 0), 'G2'); a.put(a.edge(s) & (a.y < 39) & (a.x > 6) & (a.x < 48), 'G4')
     # the glass catches the light
     on(a.box(7, 11, 1, 20), 'Q4'); on(a.box(9, 11, 1, 6), 'Q3')
-    if narrow:  # without the column of vents; the knob moves under the glass
-        b = Art(54, 49); b.a[:, :50] = a.a[:, :50]; b.a[:, 50:] = a.a[:, 58:]; b.put(b.box(50, 0, 3, 7) & (b.y < 7), 'G3'); b.put(b.poly((49, 0), (54, 0), (54, 7), (52.6, 6)), None)
-        b.put(b.box(49, 0, 1, 1) | b.box(49, 1, 2, 1), 'G4'); b.put(b.box(38, 42, 11, 1), 'G2'); b.put(b.oval(46, 43, 1.6, 1.6), 'G4'); b.put(b.box(43, 46, 5, 2), 'G0'); a = b
     a.outline(); a.shade(a.w / 2, 47.5, a.w / 2 - 2, 1.6); return a
-
-
-picture('tank')(tank); picture('tank-small')(lambda: tank(True))
 
 
 def fish(rows, **key):
@@ -249,13 +242,20 @@ rerrrr
 
 @picture('books')
 def books():
-    a = Art(25, 18); x = 1
-    for w, h, c, d, g, band in ((3, 15, 'Q0', 'N0', 'G3', (3, 9)), (3, 14, 'C2', 'C1', 'G1', (2, 7)), (2, 13, 'C3', 'C1', 'R2', (4,)), (3, 15, 'W2', 'W1', 'G3', (2, 11)),
-                                (3, 16, 'S3', 'S2', 'C3', (4, 8, 12)), (3, 14, 'G2', 'G1', 'W1', (3, 9)), (3, 15, 'R1', 'R0', 'G3', (2, 5)), (2, 13, 'G1', 'G0', 'G4', (3,))):
-        a.put(a.box(x, 17 - h, w, h), c); a.put(a.box(x + w - 1, 17 - h, 1, h), d)
-        for b in band: a.put(a.box(x, 17 - h + b, w - 1, 1), g)
-        x += w
-    a.put(a.box(x, 16, 1, 1), None); a.outline(); return a
+    'Four frames: standing, then tipping to the right until the last one leans on the rabbit.'
+    frames = []
+    for turn in (0, 7, 14, 20):
+        a = Art(32, 19); x = 1
+        for w, h, c, d, g, bands in ((3, 15, 'Q0', 'N0', 'G3', (3, 9)), (3, 14, 'C2', 'C1', 'G1', (2, 7)), (2, 13, 'C3', 'C1', 'R2', (4,)), (3, 15, 'W2', 'W1', 'G3', (2, 11)),
+                                     (3, 16, 'S3', 'S2', 'C3', (4, 8, 12)), (3, 14, 'G2', 'G1', 'W1', (3, 9)), (3, 15, 'R1', 'R0', 'G3', (2, 5))):
+            b = Art(w, h + 2); b.put(b.box(0, 0, w, h), c); b.put(b.box(w - 1, 0, 1, h), d)
+            for y in bands: b.put(b.box(0, y, w - 1, 1), g)
+            b = lean(b, turn) if turn else b; ys, xs = np.nonzero(b.on()); low = xs[ys == ys.max()].min()
+            for j, i in zip(ys, xs):
+                if 0 <= x + i - low < 31: a.a[17 + j - ys.max(), x + i - low] = b.a[j, i]
+            x += w
+        a.outline(); frames.append(a)
+    return strip(frames)
 
 
 @picture('miffy')
@@ -400,7 +400,8 @@ picture('lamp')(lambda: lamp(True)); picture('lamp-off')(lambda: lamp(False))
 
 
 # ---------- the record table and what stands on it ----------
-def table(one=False):
+@picture('table')
+def table():
     a = Art(62, 50)
     def disc(cx, cy, rx, ry, label=True):
         a.put(a.oval(cx, cy + 1.6, rx, ry), 'N0'); a.put(a.oval(cx, cy, rx, ry), 'N1')
@@ -410,8 +411,6 @@ def table(one=False):
     def post(x, y0, y1):
         a.put(a.box(x - 1.5, y0, 3, y1 - y0), 'N1'); a.put(a.box(x - 1.5, y0, 1, y1 - y0), 'E0')
         for y in (y0 + 3, y1 - 5): a.put(a.box(x - 2.5, y, 5, 2), 'N1'); a.put(a.box(x - 2.5, y, 2, 1), 'E1')
-    if one:
-        a = Art(36, 36); a.put(a.oval(18, 32, 11, 2.4), 'N1'); a.put(a.path([(9, 31), (26, 31)]), 'E0'); post(18.5, 7, 32); disc(18, 6, 17, 4.6); a.outline(); a.shade(18, 33.5, 15, 2); return a
     a.put(a.poly((8, 41), (54, 41), (51, 46), (38, 45), (36, 48), (26, 48), (24, 45), (11, 46)), 'N1'); a.put(a.poly((9, 41), (53, 41), (52, 42), (10, 42)), 'E0')
     post(15.5, 8, 41); post(46.5, 12, 41); disc(15.5, 6, 14, 4.2); disc(46.5, 10, 14, 4.2)
     post(31.5, 28, 44); disc(31.5, 26, 19, 5, False)
@@ -419,24 +418,23 @@ def table(one=False):
     a.shade(31, 47.5, 26, 2.4); return a
 
 
-picture('table')(table); picture('table-small')(lambda: table(True))
-
-
 @picture('flowers')
 def flowers():
-    'Pink lilies in a pale blue vase, after a photo of them.'
-    img = Image.open(REF / 'lilies.webp').convert('RGB').crop((8, 48, 556, 692)); w, h = 40, 47
-    big = np.asarray(img, float); r, g, b = big[..., 0], big[..., 1], big[..., 2]; lum = big.mean(2); yy = np.arange(big.shape[0])[:, None]
-    pink = (r > g + 26) & (b > g + 4); green = (lum < 92) & (g + 6 > r) | (lum < 60); vase = (b > r + 4) & (yy > 440); stem = (g > b + 22) & (g > r - 8) & (yy < 460)
+    'Yellow lilies, blue hydrangeas and white roses in a white vase with a feathered glaze, after a photo of them.'
+    img = Image.open(REF / 'bouquet.webp').convert('RGB'); w, h = 46, 53; big = np.asarray(img.filter(ImageFilter.MedianFilter(3)), float); H, W = big.shape[:2]; r, g, b = big[..., 0], big[..., 1], big[..., 2]
+    yy, xx = np.mgrid[0:H, 0:W]; spot = lambda x, y, rx, ry: ((xx - x) / rx) ** 2 + ((yy - y) / ry) ** 2 <= 1
+    vase = spot(271, 512, 104, 100) & (yy < 611) | (np.abs(xx - 268) < 44) & (yy > 380) & (yy < 440); up = (yy < 460) & ~(vase & (yy > 402))
+    white = np.zeros((H, W), bool)
+    for s in ((337, 96, 30, 26), (472, 137, 38, 38), (337, 181, 44, 34), (362, 268, 52, 52), (434, 246, 28, 30), (287, 230, 50, 30), (42, 303, 33, 40), (120, 344, 28, 40)): white |= spot(*s)
+    yellow = up & (r > 165) & (g > 120) & (b < g - 55) & (r > g - 5); green = up & (g > r + 3) & (g > b + 22); blue = up & (b > r + 26)
     cover = lambda m: np.asarray(Image.fromarray((m * 255).astype(np.uint8)).resize((w, h), Image.BOX), float) / 255
-    a = Art(w, h); m = cover((pink | green | vase | stem) & ~((yy > 560) & (r > b + 12))) > .46
-    for ramp, part, c in ((['L0-3'], green | stem, 1.5), (['Q3-4', 'E3-4'], vase, 1.2), (['P0-5'], pink, 1.3)):
-        p = photo(img, w, h, ramp, c, 26 if ramp == ['P0-5'] else 0); k = m & (cover(part) > .3); a.a[k] = p.a[k]
-    v = Art(w, h); body = v.oval(20.5, 38.5, 6.6, 6) | v.box(17, 30, 7, 5) | v.box(16, 44, 9, 2); v.band(body, ['Q2', 'B4', 'B5', 'Q4'], 1 - (v.x - 13) / 17 - (v.y - 36) / 60, .5); v.put(v.box(16, 35, 2, 4), 'C3')
-    for x, y in ((21, 37), (24, 40), (19, 41), (22, 42)): v.put(v.box(x, y, 1, 1), 'G2')
-    low = a.y > 33; a.a[low & v.on()] = v.a[low & v.on()]; a.a[low & ~v.on() & (a.y > 40)] = OFF
-    for x, y in ((9, 12), (27, 8), (24, 13), (12, 19), (30, 21), (21, 25)): a.put(a.path([(x, y), (x + 1, y - 2)]) & a.on(), 'A3'); a.put(a.box(x + 1, y - 3, 1, 1) & a.on(), 'W0')
-    a.outline(); wide = Art(46, 47); wide.paste(a, 3, 0); return sway(wide, 31, 4)
+    parts = [(vase, ['C2-4', 'E4-4'], 1.3, 40), (white & up, ['C2-4', 'E3-4'], 1.6, 14), (green, ['L1-4'], 1.4, 6), (blue, ['B2-5'], 1.35, 0), (yellow, ['A2-4', 'G4-4'], 1.5, 34)]
+    seen = np.array([cover(m) for m, *_ in parts]); best = seen.argmax(0); a = Art(w, h)
+    for n, (_, ramp, c, light) in enumerate(parts): p = photo(img, w, h, ramp, c, light); k = (best == n) & (seen.max(0) > .36); a.a[k] = p.a[k]
+    pale = {'C4': 'E4', 'C3': 'E4', 'E4': 'E3', 'E3': 'C1', 'C2': 'C1'}; body = (best == 0) & (a.y > 34) & a.on(); old = a.a.copy()
+    for c, d in pale.items(): a.a[body & (old == AT[c]) & (((a.y.astype(int)) % 3 == 0) & ((a.x + (a.y.astype(int) // 3 % 2) * 2).astype(int) % 4 > 0) | (a.y.astype(int) % 3 == 1) & ((a.x + (a.y.astype(int) // 3 % 2) * 2).astype(int) % 4 == 0))] = AT[d]  # feathers in the glaze
+    a.put(a.box(19, 40, 2, 3), 'C4')
+    a.outline(); wide = Art(52, 54); wide.paste(a, 3, 1); return sway(wide, 34, 4)
 
 
 @picture('mug-moth')
@@ -499,41 +497,81 @@ def clock_tail():
     return strip(f)
 
 
-@picture('tapestry')
-def tapestry():
-    'The framed picture on the wall.'
-    a = Art(48, 42); a.put(a.box(1, 1, 46, 40), 'G1'); a.put(a.box(1, 1, 46, 1), 'G4'); a.put(a.box(1, 1, 1, 40), 'G3'); a.put(a.box(2, 2, 44, 1), 'G2'); a.put(a.box(2, 40, 45, 1), 'G0'); a.put(a.box(46, 2, 1, 39), 'G0')
-    a.put(a.box(3, 3, 42, 36), 'G3'); a.put(a.box(4, 4, 40, 34), 'G0'); img = Image.open(REF / 'photo.webp').convert('RGB'); sky = img.crop((0, 34, 290, 278))
-    p = photo(sky.filter(ImageFilter.MedianFilter(5)), 38, 32, ['Y0-1', 'B4-4', 'C3-3', 'P4-4', 'A4-4'])
-    ink = np.asarray(sky.convert('L'), float) < 120; ink = np.asarray(Image.fromarray((ink * 255).astype(np.uint8)).resize((38, 32), Image.BOX), float) / 255; p.put(ink > .3, 'W0'); a.paste(p, 5, 5)
-    a.outline(); return a
+HUGGED = '''
+.......nn.nn.....
+......npnnnpn....
+......npnnnpn....
+......nyn.nyn....
+....nnnyynyynnn..
+...nyyyyyyyyyyyn.
+..nyyyyyyyyyyyyyn
+..nyynnyyyynnyyyn
+..nyynwyyyynwyyyn
+..nyynnyyyynnyyyn
+..npppyynnyypppyn
+..npppyyyyyypppyn
+...nyyyynyyyyyyn.
+....nyyyyyyyyyn..
+....nyyyyyyyyyn..
+...nynyyyyyyynyn.
+....nnyyyyyyynn..
+.....nyyyyyyyn...
+.....nyyynyyyn...
+.....nnnn.nnnn...
+'''
+
+
+@picture('portrait')
+def portrait():
+    'Hachiware and Usagi in a chrome frame with round corners. Five frames, tipped to the left, straight, tipped to the right.'
+    img = Image.open(REF / 'hug.webp').convert('RGB'); w, h = 42, 46; big = np.asarray(img, float); r, g, b = big[..., 0], big[..., 1], big[..., 2]; lum = big.mean(2)
+    cover = lambda m: np.asarray(Image.fromarray((m * 255).astype(np.uint8)).resize((w, h), Image.BOX), float) / 255
+    kinds = [('Y1', (b > 225) & (r < 222)), ('Y0', (b > 215) & (r < 192) & (r > 150)), ('B4', (b > 190) & (r < 150)), ('C3', (r > 244) & (b > 235)), ('G4', (r > 230) & (b < 222) & (g > 222)), ('P4', (r > 225) & (g < 214))]
+    k = np.array([cover(m & (lum > 110)) for _, m in kinds]).argmax(0); p = Art(w, h); p.a[:] = np.array([AT[n] for n, _ in kinds])[k]; p.a[p.a == AT['G4']] = AT['A4']; p.a[p.a == AT['C3']] = AT['C4']; p.put(cover(lum < 105) > .36, 'I0')
+    p.put(p.oval(22.5, 23.5, 16, 7.4) | p.oval(30, 30, 8, 7) & (p.a == AT['I0']), 'C4')
+    eye, cheek = '.nn.\nnwwn\nnwnn\nnnnn\n.nn.', '.pppp.\npnpnpp\nnpnpnp\n.pppp.'  # the faces are too small for the photo: drawn by hand, and never turned
+    faces = ((eye, 16, 20), (eye, 27, 18), (cheek, 9, 25), (cheek, 33, 21), ('nn', 17, 17), ('nn', 27, 15), ('n..n..n\n.nn.nn.', 20, 24), (HUGGED, 22, 25))
+    f = Art(52, 56); m = f.round(0, 0, 52, 56, 10); f.put(m, 'E0')
+    for d, lit, dim in ((1, 'E3', 'E1'), (2, 'C4', 'E3'), (3, 'E4', 'E2'), (4, 'E2', 'E4')):  # chrome: every step of the round edge mirrors something else
+        ring = f.round(d, d, 52 - 2 * d, 56 - 2 * d, 10 - d); f.put(ring, dim); f.put(ring & (f.x * 56 + f.y * 52 < 2912), lit)
+        if d in (2, 3): f.put(ring & (np.abs(f.x + f.y - 84) < 5), 'C4')  # a window mirrored in the lower corner
+    inner = f.round(5, 5, 42, 46, 5); pic = Art(52, 56); pic.paste(p, 5, 5); f.a[inner] = pic.a[inner]
+    frames = []
+    for turn in (-6, -3, 0, 3, 6):
+        o = Art(68, 68); s, c = math.sin(math.radians(turn)), math.cos(math.radians(turn)); slide = round(-.45 * turn); o.paste(lean(f, turn, room=8) if turn else f, slide if turn else 8, 0 if turn else 8)
+        for rows, x, y in faces:
+            r = rows.strip('\n').split('\n'); w2, h2 = len(r[0]) / 2, len(r) / 2; u, v = x + 5 + w2 - 26, y + 5 + h2 - 54
+            o.draw(rows, round(34 + slide + u * c - v * s - w2), round(62 + u * s + v * c - h2), n='I0', w='C4', y='A4', p='P4')
+        frames.append(o)
+    return strip(frames)
 
 
 @picture('sconce')
 def sconce():
-    'A folded paper star on the wall, with a shelf for the lamp.'
-    a = Art(42, 43); c = (21, 21); pts = []
+    'A wooden star on the wall, with a shelf for the lamp.'
+    a = Art(50, 50); c = (25, 25); pts = []
     for k in range(16):
-        r = (20 if k % 4 == 0 else 17.5) if k % 2 == 0 else 9.5; t = math.radians(22.5 * k - 90); pts.append((c[0] + r * math.cos(t), c[1] + r * math.sin(t)))
+        r = (24 if k % 4 == 0 else 20) if k % 2 == 0 else 11.5; t = math.radians(22.5 * k - 90); pts.append((c[0] + r * math.cos(t), c[1] + r * math.sin(t)))
     m = a.poly(*pts)
-    for k in range(16):  # folded points: one half in the light
-        a.put(a.poly(c, pts[k], pts[(k + 1) % 16]) & m, ('R2' if k in (0, 11, 13, 14, 15, 12) else 'R1') if k not in (4, 5, 6, 7, 8, 9) else 'R1' if k in (5, 7, 9) else 'R0')
-    a.put(a.box(7, 26, 28, 2), 'W3'); a.put(a.box(7, 26, 28, 1), 'W5'); a.put(a.box(9, 28, 24, 2), 'W2'); a.put(a.box(7, 28, 28, 1) & (a.x.astype(int) % 4 < 2), 'W1'); a.outline(); return a
+    for k in range(16):  # carved points: one half in the light
+        a.put(a.poly(c, pts[k], pts[(k + 1) % 16]) & m, 'R3' if k in (0, 13, 15) else 'R2' if k in (1, 2, 3, 11, 12, 14) else 'R1')
+    a.put(m & ((a.x * .4 + a.y).astype(int) % 6 == 0) & ((a.x.astype(int) // 5) % 3 > 0) & (a.a == AT['R2']), 'R1')
+    a.put(a.box(11, 31, 28, 2), 'W4'); a.put(a.box(11, 31, 28, 1), 'W5'); a.put(a.box(13, 33, 24, 2), 'W2'); a.outline(); return a
 
 
 def shell(on):
-    'An open clam with a pearl in it, after a photo of one. Lit, the pearl glows pink and the inside with it.'
-    img = Image.open(REF / 'shell.webp').convert('RGB'); w, h = 34, 32; px = lambda *pts: [((x - 55) / 460 * w, (y - 70) / 445 * h) for x, y in pts]
-    a = Art(w + 2, h + 2); b = Art(w, h); inside, outside = (['P1-5', 'P2-5'], ['P0-3']) if on else (['C0-3'], ['W1-1', 'C0-2'])
+    'An open clam, pink outside, after a photo of one. The pearl is a faded yellow, and lit it fills the shell with yellow light.'
+    img = Image.open(REF / 'shell.webp').convert('RGB'); w, h = 25, 23; px = lambda *pts: [((x - 55) / 460 * w, (y - 70) / 445 * h) for x, y in pts]
+    a = Art(w + 2, h + 2); b = Art(w, h)
     lid = b.poly(*px((62, 292), (70, 240), (118, 196), (130, 160), (190, 130), (222, 100), (280, 92), (322, 76), (370, 84), (416, 98), (440, 130), (452, 176), (448, 206), (386, 236), (333, 262), (300, 262), (200, 290), (118, 314)))
     bowl = b.poly(*px((114, 312), (200, 290), (300, 258), (340, 262), (400, 290), (490, 316), (508, 360), (490, 420), (440, 470), (380, 490), (320, 508), (262, 508), (200, 480), (140, 446), (96, 412), (90, 370)))
     lining = b.poly(*px((74, 298), (150, 218), (240, 138), (330, 106), (420, 124), (440, 182), (380, 226), (330, 254), (210, 284), (120, 308))) | b.poly(*px((116, 330), (210, 300), (330, 272), (400, 300), (486, 330), (478, 384), (420, 426), (330, 450), (230, 458), (140, 424), (102, 380)))
     crop = img.crop((55, 70, 515, 515)); grey = np.asarray(crop.convert('L').resize((w, h), Image.BOX), float) / 255
-    rib = .1 * np.sin(np.arctan2(b.y - 19, b.x - 17) * 13)
-    b.band(lid | bowl, ['P0', 'P1', 'P2', 'P3'] if on else ['W1', 'C0', 'C1', 'C2'], grey * 1.15 + rib, .4)
-    b.band(lining, ['P1', 'P2', 'P3', 'P4', 'P5'] if on else ['C0', 'C1', 'C2'], (grey - .3) * 1.5 + rib * .8, .4)
-    b.put(b.edge(bowl) & (b.y < 21) & ~b.edge(lid | bowl), 'P1' if on else 'W2')
-    b.ball((288 - 55) / 460 * w, (351 - 70) / 445 * h, 5.6, 5.4, ['P4', 'P5', 'C3', 'C3'] if on else ['C0', 'C1', 'C2', 'C3'], light=(-.2, -.6), bias=.18 if on else 0)
+    rib = .1 * np.sin(np.arctan2(b.y - 14, b.x - 12.5) * 11)
+    b.band(lid | bowl, ['P1', 'P2', 'P3', 'P4'] if on else ['P1', 'D2', 'D3', 'P3', 'P4'], grey * 1.3 + rib, .3)
+    b.band(lining, ['A1', 'A2', 'A2', 'A3', 'A3'] if on else ['D3', 'P3', 'P4', 'P4'], (grey - .25) * 1.6 + rib * (2.6 if on else .8), .3)
+    b.put(b.edge(bowl) & (b.y < 15) & ~b.edge(lid | bowl), 'P2' if on else 'D2')
+    b.ball((288 - 55) / 460 * w, (351 - 70) / 445 * h, 4.4, 4.3, ['A4', 'P5', 'P5'] if on else ['A3', 'G4', 'A4', 'C4'], light=(-.3, -.6), bias=.2 if on else .05)
     a.paste(b, 1, 1); a.outline(); return a
 
 
@@ -542,89 +580,11 @@ picture('shell')(lambda: shell(True)); picture('shell-off')(lambda: shell(False)
 
 @picture('beads')
 def beads():
-    a = Art(28, 40)
-    for x, n, cs in ((3, 27, ('C3', 'R2', 'E3')), (8, 33, ('E4', 'G3', 'V2')), (13, 38, ('P4', 'Q3', 'P3')), (18, 31, ('C3', 'Q3', 'G3')), (23, 25, ('E3', 'P4', 'R3'))):
-        for k in range(n):
-            a.put(a.box(x, k, 1, 1), 'W1' if k % 4 == 3 else cs[k // 4 % 3])
-            if k // 4 % 3 == 1 and k % 4 in (0, 1, 2): a.put(a.box(x + 1, k, 1, 1), cs[1])
+    a = Art(28, 21)
+    for x, n, cs in ((3, 13, ('C3', 'R3', 'E4')), (10, 18, ('E4', 'G4', 'V2')), (17, 16, ('Q3', 'C3', 'P4')), (24, 11, ('C3', 'P3', 'R3'))):
+        for k in range(n): a.put(a.box(x, k, 1 + (k % 4 == 1), 1), 'W1' if k % 4 == 3 else cs[k // 4 % 3])
         a.put(a.box(x - 1, n - 1, 3, 1) | a.box(x, n, 1, 1), cs[0])
-    b = Art(28, 40); b.a = a.a[::-1].copy(); s = sway(b, 39.5, 4); s.a = s.a[::-1].copy(); return s
-
-
-# ---------- plushies: round shapes in one light, then their faces ----------
-@picture('capybara')
-def capybara():
-    'Sitting up, seen from the side, after a photo of the plush. It keeps the blue cap.'
-    img = Image.open(REF / 'capybara.webp').convert('RGB'); w, h = 38, 50; big = np.asarray(img, float); cover = np.asarray(Image.fromarray((((big[..., 0] - big[..., 2]) > 26) | (big.mean(2) < 90)).astype(np.uint8) * 255).resize((w, h), Image.BOX), float) / 255
-    p = photo(img, w, h, ['F0-4', 'W0-0'], 1.25, 10); p.a[cover < .5] = OFF; p.put(p.on() & (p.y > 40) & (p.a == AT['W0']), 'F0')
-    a = Art(44, 60); a.paste(p, 3, 8)
-    a.outline()
-    # sleepy eye, the tip of the nose, the line of the mouth
-    a.put(a.oval(12.5, 19.5, 5.6, 4.6) & a.on(), 'F0'); a.put(a.path([(9, 16), (14, 16)]), 'F1'); a.draw('n..n\n.nn.\n.n..\n.n..', 8, 18, n='I0'); a.put(a.path([(7, 25), (10, 23), (15, 25)]), 'I0')
-    a.draw('nnnnn\n.nnn.', 21, 18, n='I0'); a.put(a.path([(21, 16), (24, 16)]), 'F4')
-    c = Art(44, 60); c.put(c.round(8, 1, 19, 11, (7, 7, 2, 2)), 'Q3'); c.put(c.round(9, 2, 7, 6, 3), 'Q4'); c.put(c.box(21, 3, 6, 9) & c.on(), 'Q2'); c.put(c.path([(17, 1), (17, 9)]), 'Q2'); c.put(c.box(16, 0, 3, 1), 'Q4')
-    c.put(c.poly((3, 13), (8, 10), (21, 10), (23, 13), (8, 15)), 'Q4'); c.put(c.poly((3, 13), (23, 13), (8, 15)), 'Q2'); c.draw('.n.\nnnn\nn.n', 11, 6, n='Q0'); c.outline(); a.paste(c, 0, 0)
-    a.shade(23, 56.5, 18, 2.8); return a
-
-
-def eeyore():
-    a = Art(35, 44); fur = 'E0-3'
-    def add(*balls, ramp=fur, **k):
-        b = Art(35, 44)
-        for x in balls: b.ball(*x[:4], ramp, *x[4:], **k)
-        b.outline(); a.paste(b, 0, 0)
-    add((17.5, 31, 9, 9)); a.put(a.oval(17.5, 32, 5.5, 7), 'E3')                       # body, belly
-    add((5.5, 33, 3.4, 6, 25)); add((29.5, 33, 3.4, 6, -25))                           # arms
-    add((8, 38.5, 6, 4)); add((27, 38.5, 6, 4)); a.put(a.oval(7, 39, 3, 2.4), 'E4'); a.put(a.oval(28, 39, 3, 2.4), 'E4')  # feet
-    for s in (0, 1):                                                                   # long ears, violet inside
-        b = Art(35, 44); b.ball(5.8, 21, 4, 10, fur, 14); b.put(b.oval(5.2, 22, 2, 7.5, 14), 'V1'); b.put(b.oval(4.8, 23, 1.2, 5.5, 14), 'V2'); b.outline()
-        if s: b.flip()
-        a.paste(b, 0, 0)
-    add((17.5, 15, 9.5, 9.5), bias=.05)                                                # head
-    b = Art(35, 44); b.ball(17.5, 23, 9, 6.4, 'E2-4', bias=.12); b.outline(); a.paste(b, 0, 0)   # muzzle
-    a.draw('nn......nn', 13, 21, n='E0'); a.put(a.path([(13, 26), (16, 27), (19, 27), (22, 26)]), 'E0')
-    a.draw('dd......dd\nwww....www\nwnw....wnw\nwnw....wnw\n.w......w.', 13, 11, d='E0', w='C3', n='N0')
-    a.draw('.nn......nn.\nn..........n', 12, 9, n='E0')                                # worried brows
-    a.draw('...n..n....\n.n.nn.n.n..\n.nnnnnnnn.n\nn.nnnmnnnn.\n.nnnnnnmnn.\n..nnmnnnn..\n...nnnnn...\n....nn.....', 12, 0, n='N0', m='N1')
-    a.shade(17.5, 41.5, 15, 2.4); return a
-
-
-def tigger():
-    a = Art(33, 44); fur = ['A0', 'R3', 'A1', 'A2']
-    def add(*x, ramp=fur, marks=(), **k):
-        b = Art(33, 44); m = b.ball(*x[:4], ramp, *x[4:], **k)
-        for p in marks: b.put(b.path(p, 1) & m, 'N1')
-        b.outline(); a.paste(b, 0, 0)
-    add(16.5, 29, 8, 9.5); a.put(a.oval(16.5, 29.5, 5, 7.8), 'A3'); a.put(a.oval(15.5, 27.5, 3, 5), 'G4')
-    for y in (26, 30, 34): a.put(a.box(9, y, 2, 1) | a.box(22, y, 2, 1), 'N1')
-    add(5, 28.5, 3.4, 7, 22, marks=([(1, 25), (8, 27)], [(1, 29), (8, 31)])); add(28, 28.5, 3.4, 7, -22, marks=([(25, 27), (32, 25)], [(25, 31), (32, 29)]), bias=-.08)
-    add(7.5, 38, 6.2, 4.4, marks=([(9, 33), (11, 38)], [(12, 34), (13, 37)])); add(25.5, 38, 6.2, 4.4, marks=([(23, 33), (21, 38)], [(20, 34), (19, 37)]), bias=-.05)
-    a.put(a.oval(6, 39, 3, 2.4), 'A3'); a.put(a.oval(27, 39, 3, 2.4), 'A3')
-    for s in (0, 1):
-        b = Art(33, 44); b.ball(6, 5.5, 4, 4, ['A1', 'A2']); b.put(b.oval(6, 5.8, 2.2, 2.4), 'A3'); b.outline()
-        if s: b.flip()
-        a.paste(b, 0, 0)
-    add(16.5, 11.5, 9, 9.5, bias=.04)
-    a.put(a.oval(16.5, 11.5, 5.2, 4), 'A3')                                             # yellow round the eyes
-    a.draw('..nnn..\n.......\nn.nnn.n\nnn...nn', 13, 2, n='N1')
-    a.draw('nn\n..\nnnn', 8, 10, n='N1'); a.draw('.nn\n...\nnnn', 22, 10, n='N1')
-    b = Art(33, 44); b.ball(16.5, 17, 6.6, 4.6, ['A1', 'A3', 'G4'], bias=.15); b.outline(); a.paste(b, 0, 0)
-    a.put(a.oval(16.5, 14.6, 3.6, 2.2), 'R1'); a.put(a.box(14, 13, 4, 1), 'R2')
-    a.draw('w..w\nn..n\nn..n', 14, 9, w='C3', n='N0'); a.draw('w\nw', 13, 9, w='C3'); a.draw('w\nw', 18, 9, w='C3')
-    a.put(a.path([(12, 18), (14, 20), (18, 20), (21, 18)]), 'W1')
-    a.shade(16.5, 41.5, 14, 2.4); return a
-
-
-def beside(art, degrees, dark):
-    'Turned a little to the side and leaning on a friend: narrower, tipped over, and the far side in the shade.'
-    a = lean(art, degrees, .88); on = a.on(); xs = np.nonzero(on)[1]; far = (a.x - xs.min()) / (xs.max() - xs.min()); far = far if dark > 0 else 1 - far
-    old = a.a.copy(); shade = {f'{r}{i}': f'{r}{i - 1}' for r, n in (('E', 5), ('A', 5), ('V', 3), ('C', 4)) for i in range(1, n)}; shade |= {'R3': 'R2', 'R2': 'R1', 'E0': 'E0', 'G4': 'G3', 'A1': 'R3', 'A0': 'R1'}
-    for c, k in shade.items(): a.a[on & (old == AT[c]) & ((far - .72) * 3.2 > a.bayer)] = AT[k]
-    ys = np.nonzero(on)[0]; b = Art(a.w, ys.max() - ys.min() + 4); b.a[1:b.h] = np.vstack([a.a[ys.min():ys.max() + 1], np.full((b.h - 1 - (ys.max() + 1 - ys.min()), a.w), OFF)]); b.shade((xs.min() + xs.max()) / 2 + .5, b.h - 3, (xs.max() - xs.min()) / 2 + 1, 2.4)
-    xs = np.nonzero(b.on())[1]; c = Art(xs.max() - xs.min() + 1, b.h); c.a = b.a[:, xs.min():xs.max() + 1].copy(); return c
-
-
-picture('eeyore')(lambda: beside(eeyore(), 13, -1)); picture('tigger')(lambda: beside(tigger(), -12, 1))
+    b = Art(28, 21); b.a = a.a[::-1].copy(); s = sway(b, 20.5, 4); s.a = s.a[::-1].copy(); return s
 
 
 # ---------- plants ----------
@@ -645,13 +605,18 @@ def pot(a, cx, y, w, h, ramp):
 
 @picture('monstera')
 def monstera():
-    W, H = 52, 62; a = Art(W, H); foot = (26, 49)
-    for p in ((20, 13), (38, 16), (11, 28), (41, 34), (28, 30), (17, 40)): a.put(a.curve(foot, ((foot[0] + p[0]) / 2 + (p[0] - 26) * .1, p[1] + 6), p), 'L2')
+    'One great leaf over a few smaller ones, in a rough round clay pot, after a photo of it.'
+    W, H = 70, 80; a = Art(W, H); foot = (34, 62)
+    for x, p in ((-4, (29, 12)), (3, (49, 20)), (1, (41, 26)), (-2, (25, 41)), (0, (19, 54)), (2, (51, 44)), (3, (49, 55))):
+        c = a.curve((foot[0] + x, foot[1]), (foot[0] + x * 1.2, p[1] + 14), p, t=2 if p[1] < 30 else 1); a.put(c, 'L3'); a.put(c & ~np.roll(c, 1, 1), 'L4')
     a.outline()
-    for x, y, s, t, b in ((40, 32, 10, -34, -.14), (13, 27, 12, 48, -.1), (18, 38, 8, 36, -.18), (36, 14, 14, -42, -.02), (28, 27, 12, -10, -.06), (21, 6, 18, 12, .1)):
-        l = Art(W, H); leaf(l, x, y, s, t, s > 9, b); l.outline(); a.paste(l, 0, 0)
-    p = Art(W, H); pot(p, 26, 47, 15, 12, ['E1', 'E2', 'E3', 'E4']); p.put(p.box(19, 47, 14, 1), 'W1'); p.outline(); a.paste(p, 0, 0)
-    a.shade(26, 59.5, 10, 1.8); return sway(a, 48, 4)
+    for x, y, s, t, cuts, b in ((48, 55, 8, -78, False, -.1), (50, 44, 9, -66, False, -.16), (20, 54, 8, 74, False, 0), (25, 41, 13, 34, False, .14), (41, 26, 16, -8, False, -.2), (49, 18, 21, -44, True, -.12), (28, 11, 31, 12, True, .12)):
+        l = Art(W, H); leaf(l, x, y, s, t, cuts, b); l.outline(); a.paste(l, 0, 0)
+    p = Art(W, H); m = p.poly((24, 60), (44, 60), (45, 66), (44, 72), (41, 77), (27, 77), (24, 72), (23, 66)); v = 1.02 - (p.x - 23) / 24 - (p.y - 60) / 60
+    p.band(m, ['W1', 'C0', 'C0', 'C1', 'C2', 'C2'], v, .5); rng = np.random.default_rng(6)
+    for x, y in zip(rng.integers(24, 44, 26), rng.integers(62, 77, 26)): p.put(p.box(x, y, int(rng.integers(1, 4)), 1) & m, 'S3' if rng.random() < .6 else 'C0')
+    p.put(p.box(25, 60, 18, 2), 'W0'); p.put(p.box(24, 60, 20, 1), 'C2'); p.outline(); a.paste(p, 0, 0)
+    a.a[:, :5] = OFF; a.shade(34, 77.5, 13, 1.8); return sway(a, 60, 4)
 
 
 @picture('strelitzia')
@@ -717,29 +682,47 @@ def doorway():
     return a.flip()
 
 
+ROD = [(45, 50), (58, 42), (72, 55), (65, 72), (45, 78), (25, 66), (18, 44), (30, 21), (60, 12), (100, 24), (135, 55), (165, 92), (195, 130), (225, 158), (260, 172), (290, 165), (312, 140), (312, 110), (295, 86), (267, 78), (244, 92), (240, 115), (256, 131), (278, 124)]
+
+
+def rod_line():
+    'The rod as points, one cell apart: a scroll, a long slope down to the right, and a second scroll.'
+    p = [np.array(((x - 18) * .292 + 2, (y - 12) * .23 + 2)) for x, y in ROD]; p = [p[0]] + p + [p[-1]]; out = []
+    for a, b, c, d in zip(p, p[1:], p[2:], p[3:]):
+        for s in np.arange(0, 1, .06): out.append(tuple(.5 * (2 * b + (c - a) * s + (2 * a - 5 * b + 4 * c - d) * s ** 2 + (3 * b - a - 3 * c + d) * s ** 3)))
+    return out
+
+
 @picture('rod')
 def rod():
-    'A brass rod over the doorway; both ends curl round and round.'
-    a = Art(92, 30); a.put(a.box(15, 6, 62, 2), 'G3'); a.put(a.box(15, 6, 62, 1), 'G4'); a.put(a.box(15, 8, 62, 1), 'G1')
-    for side in (0, 1):
-        b = Art(92, 30); m = b.curl(14, 17.5, 11, 2.1, -90, -1, 2); b.put(m, 'G2'); b.a[m & ~np.roll(m, 1, 0)] = AT['G4']; b.a[m & ~np.roll(m, -1, 0)] = AT['G1']
-        b.put(b.oval(14, 18, 2, 2), 'G3'); b.put(b.box(13, 17, 1, 1), 'G4'); b.draw('.ww.\nwggw\nwggw\nwddw\n.ww.', 17, 5, w='G1', g='G4', d='G2')
-        if side: b.flip()
-        a.paste(b, 0, 0)
+    'A brass rod over the doorway, wrought into one long curve.'
+    a = Art(92, 43); line = [(x - .5, y - .5) for x, y in rod_line()]
+    for p in ([(42, 17), (47, 12), (49, 16)], [(40, 15), (43, 10), (39, 8)], [(63, 35), (66, 29), (62, 27)]): a.put(a.curve(*p, t=2), 'G2'); a.put(a.curve(*p), 'G4')
+    m = a.path(line, 3); a.put(m, 'G2'); a.a[m & ~np.roll(m, 1, 0)] = AT['G4']; a.a[m & ~np.roll(m, -1, 0)] = AT['G1']
+    for x, y in ((44, 18), (65, 36), (83, 18)): a.draw('.ggg.\nghhdg\ngggdd\n.ddd.', x - 2, y - 1, g='G3', h='A4', d='G1')
+    for x, y in (line[0], line[-1]): a.draw('.g.\nghg\n.d.', round(x), round(y), g='G3', h='A4', d='G1')
     a.outline(); return a
 
 
 @picture('curtain')
 def curtain():
-    'Lace on the right of the doorway. Six frames: held back by its beads, then falling over the steps, then closed.'
+    'Lace that hangs from the slope of the rod. Six frames: held back by its beads, then falling over the steps, then closed.'
     W, H = 56, 98; frames = []
+    slope = rod_line(); first = min(range(len(slope)), key=lambda i: slope[i][1]); slope = [(x - 18, y - 5) for x, y in slope[first:first + 105] if x < 76]
+    top = np.interp(np.arange(W) + .5, [p[0] for p in slope], [p[1] for p in slope])[None, :] + 4.5
     for k in (0, .14, .4, .72, 1.06, 1):
-        l = Art(W, H); t = np.clip((l.y - 1) / 60, 0, 1); low = np.clip((l.y - 61) / 36, 0, 1)
-        tied = np.where(l.y < 61, 31 + 10 * t ** 1.4, 41 - 6 * low ** .8); left = np.maximum(1, tied + (1.6 - tied) * np.clip(k * (1.15 - .25 * np.abs(l.y / H - .5)), 0, 1.02)); m = (l.x > left) & (l.x < W - 2) & (l.y > 1) & (l.y < H - 1 - (2 if k == 0 else 0))
-        fold = np.sin((l.x - left) / np.maximum(W - 2 - left, 1) * (9.5 + 9 * k) + .6 + .5 * k * np.sin(l.y / 15))
-        l.band(m, 'C0-3', .6 + .34 * fold - .1 * low, .45); eyelet = m & (l.x.astype(int) % 4 == 0) & (l.y.astype(int) % 5 == 1); l.put(eyelet & (fold > -.2), 'C1'); l.put(eyelet & (fold <= -.2), 'C0')
+        l = Art(W, H); t = np.clip((l.y - 4) / 57, 0, 1); low = np.clip((l.y - 61) / 36, 0, 1)
+        tied = np.where(l.y < 61, 3 + 38 * t ** 1.5, 41 - 6 * low ** .8); left = np.maximum(3, tied + (3 - tied) * np.clip(k * (1.15 - .25 * np.abs(l.y / H - .5)), 0, 1.02))
+        m = (l.x > left) & (l.x < W - 2) & (l.y > top + .8 * np.sin(l.x * .9)) & (l.y < H - 1 - (2 if k == 0 else 0))
+        fold = np.sin((l.x - left) / np.maximum(W - 2 - left, 1) * (15 + 5 * k) + .6 + .5 * k * np.sin(l.y / 15))
+        l.band(m, 'C0-3', .64 + .32 * fold - .1 * low, .45); eyelet = m & (l.x.astype(int) % 4 == 0) & (l.y.astype(int) % 5 == 1); l.put(eyelet & (fold > -.2), 'C1'); l.put(eyelet & (fold <= -.2), 'C0')
+        l.put(m & (l.y > top + 3) & (l.y < top + 4) & (l.x.astype(int) % 3 > 0), 'C1')
         for y in (H - 9, H - 6): l.put(m & (l.y > y) & (l.y < y + 1) & (l.x.astype(int) % 3 > 0), 'C1')
-        l.put(l.edge(m) & (l.x < left + 1.5) & (l.y.astype(int) % 2 == 0), 'C3'); l.outline(); frames.append(l)
+        l.put(l.edge(m) & (l.x < left + 1.5) & (l.y.astype(int) % 2 == 0), 'C3')
+        for x in range(4, W - 3, 7): y = int(top[0, x]); l.put(l.box(x, y - 3, 1, 4), 'C3')  # loops over the rod
+        for y in range(int(top[0, 4]) + 4, H - 6, 9):  # tassels down the open side
+            x = int(left[y, 0]); l.put(l.box(x - 1, y, 2, 1), 'C2'); l.put(l.box(x - 2, y + 1, 2, 3), 'C3')
+        l.outline(); frames.append(l)
     return strip(frames)
 
 
@@ -800,7 +783,7 @@ def wall(h, dado):
     return a
 
 
-picture('wall')(lambda: wall(118, 34)); picture('wall-small')(lambda: wall(112, 26))
+picture('wall')(lambda: wall(118, 34)); picture('wall-small')(lambda: wall(92, 26))
 
 
 def floor(late=0):
@@ -829,18 +812,30 @@ def floor(late=0):
     return a
 
 
-picture('floor')(floor); picture('floor-late')(lambda: floor(30))
+picture('floor')(floor); picture('floor-small')(lambda: floor(-20))
 FADE = [(54, 74), (66, 84), (76, 94), (86, 106), (98, 130)]
 
 
-# ---------- light: grey rings in five steps, every step dithered into the next; den.css gives them their colour ----------
-def glow(w, h, steps=6):
-    y, x = np.mgrid[0:h, 0:w] + .5; r = np.hypot((x - w / 2) / (w / 2), (y - h / 2) / (h / 2)); b = np.tile(BAYER, (h // 4 + 1, w // 4 + 1))[:h, :w]
-    k = np.clip(np.floor((1 - r) * steps * 1.25 + (b - .5) * .5), 0, steps) / steps
-    return Image.fromarray((k ** .8 * 255).astype(np.uint8), 'L').convert('RGB')
+# ---------- light: grey pictures that fall off softly, each step dithered into the next; den.css gives them their colour ----------
+def light(v, steps=20):
+    h, w = v.shape; b = np.tile(BAYER, (h // 4 + 1, w // 4 + 1))[:h, :w]
+    return Image.fromarray((np.clip(np.floor(np.clip(v, 0, 1) * steps + b), 0, steps) / steps * 255).astype(np.uint8), 'L').convert('RGB')
 
 
-picture('glow-room')(lambda: glow(480, 340, 7)); picture('glow-lamp')(lambda: glow(150, 150)); picture('glow-small')(lambda: glow(64, 64, 5))
+def glow(w, h, hard=2.2):
+    y, x = np.mgrid[0:h, 0:w] + .5; r = np.clip(np.hypot((x - w / 2) / (w / 2), (y - h / 2) / (h / 2)), 0, 1)
+    return light((1 - r ** 1.5) ** hard)
+
+
+def cone():
+    'What the ceiling lamp does: a halo round the shade, a soft cone below it and a pool of light on the floor. The shade ends at (240, 66).'
+    y, x = np.mgrid[0:250, 0:480] + .5; x = np.abs(x - 240); halo = np.exp(-(x / 62) ** 2 - ((y - 56) / 44) ** 2)
+    down = np.clip((y - 60) / 8, 0, 1); beam = down * np.exp(-(x / (30 + (y - 60).clip(0) * .85)) ** 4) * (1 - .3 * (y - 60).clip(0) / 190)
+    pool = np.exp(-(x / 150) ** 2 - ((y - 160) / 44) ** 2); room = np.exp(-(x / 210) ** 2 - ((y - 100) / 105) ** 2)
+    return light((.52 * room + .3 * halo + .28 * beam + .32 * pool) * np.clip((228 - y) / 62, 0, 1), 24)
+
+
+picture('glow-room')(cone); picture('glow-lamp')(lambda: glow(150, 150)); picture('glow-small')(lambda: glow(64, 64, 1.8))
 
 
 if __name__ == '__main__':
