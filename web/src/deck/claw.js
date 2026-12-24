@@ -49,6 +49,8 @@ export function clawScene({ app, pile = [] }, [cabinet, body, finger, coils]) {
     const swing = (ring(ms, T.slide + 900, 210, 620) * (1 - drop) * 5 + ring(ms, T.lift, 330, 1500) * part(ms, T.lift, T.lift + 700) * 5 + rest * Math.sin(ms / 1050) * 1.5) * Math.PI / 180;
     const x = TARGET[0] + across, held = ms >= T.lift;
     ctx.save(); ctx.scale(1.5, 1.5);
+    // The stylesheet rounds the corners too, but a film only sees the canvas.
+    ctx.clearRect(0, 0, 640, 820); ctx.beginPath(); ctx.roundRect(0, 0, 640, 820, 24.3); ctx.clip();
     ctx.drawImage(cabinet, 0, 0, 640, 820);
     ctx.save(); ctx.beginPath(); ctx.rect(57, 0, 559, 796); ctx.clip();
 
