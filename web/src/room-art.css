@@ -4,7 +4,7 @@
 .avatar.is-round img { width: 101%; height: 101%; transform: none; }
 .room-ink { color: #24204b; }
 .room-cream, .room-sky { color: #fff6df; }
-.room-sky { text-shadow: 0 .4cqw 0 #12385c, 0 0 3cqw #12385c99; }
+.room-sky { text-shadow: 0 .4cqw 0 #12385c, 0 0 1cqw #12385c, 0 0 3cqw #12385c99; }
 .ref-art .room-sky h2, .ref-art .room-cream h2 { font-size: 13cqw; line-height: .84; }
 .ref-art .avatar { --size: 9cqw; border-width: .35cqw; background-size: 1.1cqw 1.1cqw, auto; }
 
@@ -26,10 +26,9 @@
 .room-flag span:not(.avatar) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 3.1cqw/1.2 var(--ref-body); }
 .ref-art .room-flag .avatar { grid-row: 1 / 3; --size: 8.6cqw; }
 
-.room-floor { position: absolute; left: 0; right: 0; top: 138cqw; bottom: 0; overflow: hidden; perspective: 62cqw; background: #d8bf9c; }
-.room-floor i { position: absolute; left: -90%; top: 0; width: 280%; height: 130cqw; transform-origin: 50% 0; transform: rotateX(62deg); background: repeating-conic-gradient(#f3e3c6 0 25%, #c8413f 0 50%) 50% 0 / 21cqw 21cqw; }
+.room-floor { position: absolute; left: 0; right: 0; top: 138cqw; bottom: 0; overflow: hidden; background: #d8bf9c url('/assets/room/floor.webp') 0 0 / 100% 39.8cqw; }
 .room-floor::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#5a1f1f73, transparent 26%), linear-gradient(90deg, #5a1f1f30, transparent 30% 70%, #5a1f1f30); box-shadow: inset 0 .7cqw 0 #fff4dc, inset 0 1.1cqw 0 #8c3b36; }
-.ref-art-gumball .ref-card-period { bottom: 1.4%; color: #6b1a22; }
+.ref-art-gumball .ref-card-period { left: 0; right: auto; bottom: 1.4%; padding: 1.2cqw 4.2cqw; color: #6b1a22; background: #fff3dc; }
 .room-machine-shadow { position: absolute; left: 20cqw; top: 146cqw; width: 68cqw; height: 11cqw; border-radius: 50%; background: radial-gradient(closest-side, #2f0d10b8, #2f0d1057 60%, transparent); }
 .room-machine { position: absolute; left: 22cqw; top: 46.5cqw; width: 55cqw; }
 .room-machine > img:first-child { display: block; width: 100%; }
@@ -93,13 +92,23 @@
 .room-ink-stat > span:last-child { max-width: 100%; margin-top: .8cqw; overflow: hidden; font: 700 3.2cqw/1.2 var(--ref-body); text-overflow: ellipsis; white-space: nowrap; }
 .ref-art-blend .ref-card-period { color: #1d1b26; }
 
-/* School portraits. Everything on a photo is in em. */
-.yb-photo { position: relative; width: 12.4em; aspect-ratio: 5 / 6.3; background: radial-gradient(#0d205c30 26%, transparent 28%) 0 0 / .26em .26em, radial-gradient(75% 60% at 46% 34%, #7fa7e6, #3a62b4 58%, #1d3a7f); }
-.yb-photo > span:first-child { position: absolute; inset: 0; overflow: hidden; }
-.yb-cut img { position: absolute; left: 4%; bottom: -5%; width: 92%; height: 88%; object-fit: contain; object-position: 50% 100%; }
-.yb-oval img { position: absolute; left: 5%; top: 14%; width: 90%; aspect-ratio: 1; border-radius: 50%; box-shadow: 0 0 0 .22em #f6efdd, 0 .5em 1em #0a1c4b99; }
-.yb-sign { position: absolute; left: 50%; bottom: .1em; color: #d3122c; font-family: var(--ref-hand); line-height: 1; white-space: nowrap; translate: -50% 0; rotate: var(--turn); mix-blend-mode: normal; }
-.yb-star { position: absolute; width: 2.5em; height: 2.5em; margin: -.9em; filter: drop-shadow(.08em .14em .08em #0008); }
+/* Polaroids. Everything on one is in em. */
+.polaroid { position: relative; isolation: isolate; box-sizing: border-box; padding: .72em .72em 1.05em; color: #251b2e; font-family: var(--ref-body); font-weight: 500; line-height: 1.25; transform: rotate(var(--turn)); filter: drop-shadow(.06em .1em .08em #2a1d3a66) drop-shadow(.2em .5em .7em #2a1d3a40); }
+.polaroid-paper { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; }
+/* The picture bled to its edges, a little faded and warm, with the dark lip of the frame around it. */
+.polaroid-photo { position: relative; aspect-ratio: 1; overflow: hidden; background: #26202c; }
+.polaroid-photo .avatar { --size: 100%; width: 100%; height: 100%; border: 0; border-radius: 0; filter: contrast(.92) saturate(.88) brightness(1.06); }
+/* The pictures are round: this much larger, one fills the square. */
+.polaroid-photo .avatar.is-round img { position: absolute; left: -21%; top: -21%; width: 142%; height: 142%; max-width: none; }
+.polaroid-photo::after { content: ''; position: absolute; inset: 0; background: radial-gradient(70% 34% at 4% 104%, #ffe9cfb3, transparent), radial-gradient(40% 26% at 102% 98%, #ffd9c78c, transparent), linear-gradient(200deg, #9fe0e629, transparent 42%, #ffb98a24); box-shadow: inset 0 0 0 .05em #1c1622b3, inset 0 .1em .3em #1c162280; }
+.polaroid h3 { margin: .42em 0 0; overflow: hidden; font: 400 1.75em/1.05 var(--ref-display); text-overflow: ellipsis; white-space: nowrap; }
+.polaroid p { margin: .1em 0 0; font-size: .84em; line-height: 1.3; overflow-wrap: anywhere; }
+.polaroid strong { font-weight: 700; }
+.polaroid ul { display: grid; gap: .35em; margin: .55em 0 0; padding: .5em 0 0; list-style: none; border-top: .06em solid #251b2e40; }
+.polaroid li { font-size: .84em; line-height: 1.25; }
+.polaroid li :is(b, span) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.polaroid li b, .polaroid-leads b { color: #a8182b; }
+.polaroid .polaroid-leads { margin-top: .6em; }
 /* The printer's own marks: a grey scale, the inks, and lines to line the plates up with. */
 .yb-greys, .yb-inks { position: absolute; top: 18px; width: 150px; height: 13px; border: 1px solid #555; }
 .yb-greys { left: 60px; background: linear-gradient(90deg, #111 0 12.5%, #333 0 25%, #555 0 37.5%, #777 0 50%, #999 0 62.5%, #bbb 0 75%, #ddd 0 87.5%, #fff 0); }
@@ -108,14 +117,14 @@
 .yb-greys::after { left: -46px; } .yb-inks::after { right: -46px; }
 .yb-page { position: absolute; inset: 0; color: #17131a; background: #fdfcf8; }
 .yb-page > :is(.yb-greys, .yb-inks) { top: 3.4cqw; width: 26cqw; height: 2.1cqw; } .yb-page > .yb-greys { left: 10cqw; } .yb-page > .yb-inks { right: 10cqw; }
-.yb-title { position: absolute; top: 9.5cqw; left: 6cqw; right: 6cqw; text-align: center; }
+.yb-title { position: absolute; top: 7.6cqw; left: 6cqw; right: 6cqw; text-align: center; }
 .yb-title span { font: 700 3.2cqw/1 var(--ref-mono); letter-spacing: .08em; }
 .ref-art .yb-title h2 { margin-top: 1.4cqw; font: 400 14.5cqw/.86 var(--ref-display); letter-spacing: -.04em; }
-.yb-page ul { position: absolute; top: 33cqw; left: 0; right: 0; bottom: 6cqw; display: grid; align-content: space-evenly; justify-content: space-evenly; margin: 0; padding: 0 3cqw; list-style: none; }
-.yb-page li p { display: flex; justify-content: space-between; gap: .6em; margin: .9em 0 0; font: 700 1.05em/1.1 var(--ref-body); }
-.yb-page li p b:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .yb-page li p b:last-child { white-space: nowrap; }
-.yb-page li { min-width: 0; }
-.yb-page li small { display: block; margin-top: .3em; overflow: hidden; font: 400 .88em/1.15 var(--ref-body); text-overflow: ellipsis; white-space: nowrap; }
+.yb-page > ul { position: absolute; top: 28cqw; left: 0; right: 0; bottom: 4cqw; display: flex; flex-wrap: wrap; align-content: space-evenly; justify-content: center; margin: 0; padding: 0 2cqw; list-style: none; }
+.yb-page > ul > li { width: 12.4em; }
+.yb-page > .is-pair { flex-flow: column; align-items: center; justify-content: space-evenly; }
+.yb-page > .is-pair > li { translate: -14cqw; }
+.yb-page > .is-pair > li + li { translate: 14cqw; }
 .yb-page .yb-more { display: grid; place-items: center; width: 6em; height: 7em; font: 400 2em/1 var(--ref-display); }
 
 .ref-playing .room-invite { animation: room-invite 520ms var(--ref-ease) both; }

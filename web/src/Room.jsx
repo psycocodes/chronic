@@ -4,13 +4,13 @@ import { CreateRoom, Window } from './App.jsx';
 import { FooterNav, ReferenceNav } from './reference-home.jsx';
 import { ReferenceArt } from './reference-art.jsx';
 import { ReferenceDialog, ReferenceStory } from './reference-player.jsx';
-import { Portrait, roomScenes } from './room-art.jsx';
+import { Polaroid, Prize, roomScenes } from './room-art.jsx';
 import { ShareCard } from './gallery.jsx';
 import { Scenery } from './scenery.jsx';
 import { avatarOf } from './lib/avatars.js';
 import { group, looksSame } from './lib/compare.js';
 import { fmt, redact } from './lib/payload.js';
-import { duoDeck, groupCard, leaderboard, yearbook } from './lib/room-deck.js';
+import { duoDeck, groupCard, leaderboard, roomAwards, yearbook } from './lib/room-deck.js';
 import { publicIdOf, sanitizeMember } from './lib/sanitize.js';
 
 // People who haven't changed stay the same objects, so a slide that's playing isn't interrupted.
@@ -153,6 +153,7 @@ function Together({ code, members, myId }) {
   const me = members.find((m) => m.id === myId), friend = others.find((m) => m.id === pick) ?? others[0];
   const cards = useMemo(() => duoDeck(me, friend).map((card) => ({ ...card, Scene: roomScenes[card.id] })), [me, friend]);
   const people = useMemo(() => yearbook(members), [members]);
+  const awards = useMemo(() => roomAwards(members), [members]);
   const whole = useMemo(() => ({ ...groupCard(members), Scene: roomScenes.class }), [members]);
   const board = useMemo(() => leaderboard(members), [members]);
   const inView = useReveal();
@@ -173,14 +174,10 @@ function Together({ code, members, myId }) {
 
     <section id="awards" className="room-awards" ref={inView}>
       <h2>And the awards<br />go to…<Hand id="awards" className="beside" /></h2>
+      {awards.length > 0 && <ul className="prizes">{awards.map((award, i) => <Prize key={award.id} {...award} i={i} />)}</ul>}
+      {awards.some((award) => award.of) && <p className="yb-note">iPhones don’t share unlocks, notifications or hours, so those awards are between the Android phones.</p>}
       <div className="yearbook"><i className="yb-greys" /><i className="yb-inks" />
-        <ul>{people.map((m, i) => <li key={m.id} style={{ '--i': i }}>
-          <Portrait {...m} i={i} stars={m.awards.length} />
-          <h3>{m.name}</h3><p>{m.likely}.</p>
-          {m.awards.length > 0 && <ul>{m.awards.map((award) => <li key={award.id} title={award.line}><b>{award.title}</b>{award.value}</li>)}</ul>}
-          {m.leads.length > 0 && <p className="yb-leads"><b>First in</b> {m.leads.join(' · ')}</p>}
-        </li>)}</ul>
-        {people.some((m) => m.awards.some((award) => award.of)) && <p className="yb-note">iPhones don’t share unlocks, notifications or hours, so those awards are between the Android phones.</p>}</div>
+        <ul>{people.map((m, i) => <li key={m.id} style={{ '--i': i }}><Polaroid {...m} i={i} /></li>)}</ul></div>
     </section>
 
     <section id="leaderboard" className="room-board" ref={inView}>

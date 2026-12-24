@@ -67,7 +67,7 @@ export function roomAwards(members) {
   const lowest = [...members].sort((a, b) => a.dailySecs - b.dailySecs)[0];
   rank('grass', 'Touches grass', 'Least screen time in the room.', (m) => (m === lowest ? 1 : 0), (m) => `${fmt(m.dailySecs)} a day`);
   rank('loyal', 'One-app wonder', 'Biggest share of the day in a single app.',
-    (m) => (topApp(m) && m.dailySecs ? topApp(m).daily / m.dailySecs : null), (m) => `${Math.min(100, Math.round(100 * topApp(m).daily / m.dailySecs))}% ${topApp(m).name}`);
+    (m) => (topApp(m) && m.dailySecs ? topApp(m).daily / m.dailySecs : null), (m) => `${Math.min(100, Math.round(100 * topApp(m).daily / m.dailySecs))}% ${short(topApp(m).name, 20)}`);
   rank('tabs', 'App collector', 'Most apps opened for more than five minutes a day.',
     (m) => m.apps.filter((a) => a.daily >= 300).length, (m) => `${m.apps.filter((a) => a.daily >= 300).length} apps`);
   rank('unlocks', 'Just checking', 'Most unlocks per day.', (m) => m.unlocks ?? null, (m) => `${m.unlocks} unlocks`);
@@ -82,7 +82,7 @@ export function yearbook(members) {
   return leaderboard(members).map((m) => ({
     ...m, awards: awards.filter(({ who }) => who.id === m.id),
     leads: champions.filter(({ cat, who }) => cat !== 'other' && who.id === m.id).map(({ cat, secs }) => `${CATS[cat].label}, ${fmt(secs)}`),
-    likely: m.app ? `Most likely to be on ${m.app}` : 'Most likely to say nothing',
+    likely: m.app ? `Most likely to be on ${short(m.app, 24)}` : 'Most likely to say nothing',
   }));
 }
 
