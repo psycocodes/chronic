@@ -34,8 +34,8 @@ export async function film(screen, scenes, { name, onProgress, signal }) {
       await new Promise((resolve) => {
         let spent = 0, last;
         const draw = (now) => {
-          // A hidden tab stops drawing; the film waits for it instead of jumping.
-          spent += Math.min(100, now - (last ?? now)); last = now;
+          // A hidden tab stops drawing; the film waits for it instead of jumping. A slow phone still draws a few times a second, and keeps to the clock.
+          spent += Math.min(500, now - (last ?? now)); last = now;
           const t = Math.min(1, spent / long), push = live ? 1 : 1 + .045 * (1 - (1 - t) ** 2);
           ctx.setTransform(1, 0, 0, 1, 0, 0);
           ctx.fillStyle = card.color; ctx.fillRect(0, 0, FILM_W, FILM_H);

@@ -8,11 +8,11 @@ import { newMemberId, publicIdOf } from './sanitize.js';
 globalThis.blobs = new Map();
 const fake = `const all = globalThis.blobs;
 export const put = async (path, text) => { all.set(path, text); };
-export const del = async (path) => { all.delete(path); };
+export const del = async (paths) => { [paths].flat().forEach((path) => all.delete(path)); };
 export const list = async ({ prefix }) => ({ blobs: [...all.keys()].filter((path) => path.startsWith(prefix)).map((pathname) => ({ pathname, uploadedAt: new Date() })) });
 export const get = async (path) => ({ statusCode: 200, stream: new Response(all.get(path)).body });`;
 registerHooks({ resolve: (name, context, next) => (name === '@vercel/blob' ? { url: `data:text/javascript,${encodeURIComponent(fake)}`, shortCircuit: true } : next(name, context)) });
-const { GET, POST, DELETE } = await import('../../api/room.js');
+const { GET, POST, PATCH, DELETE } = await import('../../api/room.js');
 
 const send = (handler, body) => handler(new Request('https://x.test/api/room', { method: 'POST', body: JSON.stringify(body) }));
 const look = async (code) => (await (await GET(new Request(`https://x.test/api/room?code=${code}`))).json()).members ?? [];
@@ -46,4 +46,29 @@ test('two devices with the same id are one person in a room', async () => {
   assert.equal(publicId, await publicIdOf(who));
   assert.equal((await look(code)).filter((m) => m.id === publicId && m.host).length, 1);
   assert.equal((await look(code)).length, 2);
+});
+
+test('the host can lock the room and close it, and nobody else can', async () => {
+  const [ana, bo, cy] = demoRoom(), lock = (code, memberId, locked) => send(PATCH, { code, memberId, locked });
+  const host = await (await send(POST, { member: ana })).json(), { code } = host;
+  const guest = await (await send(POST, { code, member: bo })).json();
+
+  assert.equal((await lock(code, guest.memberId, true)).status, 403);
+  assert.equal((await lock(code, host.memberId, 'yes')).status, 400);
+  assert.equal((await lock(code, host.memberId, true)).status, 200);
+  assert.equal((await send(POST, { code, member: cy })).status, 403);
+  // People already inside can still update their card, and the lock isn't a person.
+  assert.equal((await send(POST, { code, memberId: guest.memberId, member: bo })).status, 200);
+  assert.equal((await look(code)).length, 2);
+  // Someone who was removed stays out until it's open again.
+  await send(DELETE, { code, memberId: host.memberId, id: guest.publicId });
+  assert.equal((await send(POST, { code, memberId: guest.memberId, member: bo })).status, 403);
+  await lock(code, host.memberId, false);
+  assert.equal((await send(POST, { code, memberId: guest.memberId, member: bo })).status, 200);
+
+  await lock(code, host.memberId, true);
+  assert.equal((await send(DELETE, { code, memberId: guest.memberId, all: true })).status, 403);
+  assert.equal((await send(DELETE, { code, memberId: host.memberId, all: true })).status, 200);
+  assert.equal([...globalThis.blobs.keys()].filter((path) => path.includes(code)).length, 0);
+  assert.equal((await send(POST, { code, member: cy })).status, 404);
 });

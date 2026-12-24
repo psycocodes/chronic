@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Avatar, CardBack, Hand, Icon, Link, QR, TitleBar, store, Who } from './ui.jsx';
+import { Avatar, CardBack, Hand, Icon, Link, QR, TitleBar, go, store, Who } from './ui.jsx';
 import { CreateRoom, Window } from './App.jsx';
 import { FooterNav, ReferenceNav } from './reference-home.jsx';
 import { ReferenceArt } from './reference-art.jsx';
@@ -25,7 +25,8 @@ export default function Room({ code }) {
   const [tick, setTick] = useState(0);
   const [status, setStatus] = useState('');
   const [joining, setJoining] = useState(false);
-  const [kicking, setKicking] = useState(null);
+  // What the host is being asked to confirm: a person to remove, or 'close' for the whole room.
+  const [asking, setAsking] = useState(null);
   const [notMe, setNotMe] = useState(false);
   const { publicId: myId, memberId: myKey } = store.rooms()[code] || {};
   const me = store.me();
@@ -45,8 +46,9 @@ export default function Room({ code }) {
           const who = store.who(), id = await publicIdOf(who);
           if (result.members.some((m) => m.id === id)) store.setRoom(code, who, id);
         }
-        if (response.ok) setState((was) => ({ members: merge(was.members, result.members), at: new Date() }));
-        else throw new Error(response.status === 404 ? 'There’s no room with this code. Check it with whoever sent it.' : 'The room couldn’t be loaded. Try refreshing.');
+        if (response.ok) setState((was) => ({ members: merge(was.members, result.members), locked: result.locked, at: new Date() }));
+        else if (response.status === 404) setState((was) => ({ error: was.members ? 'The host closed this room.' : was.error ?? 'There’s no room with this code. Check it with whoever sent it.' }));
+        else throw new Error('The room couldn’t be loaded. Try refreshing.');
       } catch (error) {
         if (controller.signal.aborted) return;
         // A look that fails later on changes nothing on the page; the next one may work.
@@ -74,7 +76,7 @@ export default function Room({ code }) {
         code, memberId: myKey ?? store.who(), member,
       }) });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error === 'room is full' ? 'This room is full.' : 'Joining didn’t work. Try again.');
+      if (!response.ok) throw new Error(result.error === 'room is full' ? 'This room is full.' : result.error === 'room is locked' ? 'The host has locked this room.' : 'Joining didn’t work. Try again.');
       store.setRoom(code, result.memberId, result.publicId);
       store.setPending(null);
       // Shown at once: the reload takes seconds, and until then the join button would come back.
@@ -83,10 +85,26 @@ export default function Room({ code }) {
     } catch (error) { setStatus(error instanceof TypeError ? 'Joining didn’t work. Check your connection.' : error.message); }
     finally { setJoining(false); }
   };
+  const host = mine?.host && myKey;
+  const asHost = async (method, what) => {
+    const response = await fetch('/api/room', { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code, memberId: myKey, ...what }) });
+    if (!response.ok) throw new Error();
+  };
+  const lock = async (locked) => {
+    try {
+      await asHost('PATCH', { locked });
+      setState((s) => ({ ...s, locked }));
+      setStatus(locked ? 'Locked. Nobody new can join.' : 'Unlocked. Anyone with the code can join.');
+      setTick((t) => t + 1);
+    } catch { setStatus(`The room couldn’t be ${locked ? 'locked' : 'unlocked'}. Check your connection and try again.`); }
+  };
+  const close = async () => {
+    try { await asHost('DELETE', { all: true }); store.forgetRoom(code); go('/'); }
+    catch { setStatus('The room couldn’t be closed. Check your connection and try again.'); }
+  };
   const kick = async (person) => {
     try {
-      const response = await fetch('/api/room', { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code, memberId: store.rooms()[code].memberId, id: person.id }) });
-      if (!response.ok) throw new Error();
+      await asHost('DELETE', { id: person.id });
       setState((s) => ({ ...s, members: s.members.filter((m) => m.id !== person.id) }));
       setStatus(`${person.name} is out of the room.`);
       setTick((t) => t + 1);
@@ -113,11 +131,15 @@ export default function Room({ code }) {
           <p className="room-code"><span>Room code</span><b>{code}</b></p>
           {state.loading && <p>Loading the room…</p>}
           {state.error && <p role="alert">{state.error}</p>}
-          <ul className="room-roster" aria-label="In this room">{members.map((m, i) => <li key={m.id} style={{ '--i': i }}><Avatar name={avatarOf(m)} size={54} /><b>{m.name}{m.id === myId && m.name !== 'You' ? ' (you)' : ''}</b>
-            {m.host ? <small>Host</small> : mine?.host && myKey && <button type="button" className="room-kick" aria-label={`Remove ${m.name}`} title={`Remove ${m.name}`} onClick={() => setKicking(m)}><Icon name="close" /></button>}</li>)}</ul>
+          <ul className="room-roster" aria-label="In this room">{members.map((m, i) => <li key={m.id} style={{ '--i': i }}><Avatar name={avatarOf(m)} size={54} /><b>{m.name}</b>
+            {(m.host || m.id === myId) && <small>{m.id !== myId ? 'Host' : m.host ? 'You, host' : 'You'}</small>}{!m.host && host && <button type="button" className="room-kick" aria-label={`Remove ${m.name}`} title={`Remove ${m.name}`} onClick={() => setAsking(m)}><Icon name="close" /></button>}</li>)}</ul>
           {!state.error && <><p className="room-links"><button className="btn" onClick={share}>Invite friends<Icon name="invite" /></button><button className="link" onClick={() => setTick((t) => t + 1)}><Icon name="retry" />Refresh</button></p>
-              {state.at && <p className="room-fresh">Updated at {state.at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. New people show up by themselves.</p>}
+              {state.at && <p className="room-fresh">Updated at {state.at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. {state.locked ? 'The host has locked it, so nobody new can join.' : 'New people show up by themselves.'}</p>}
               <details><summary>Show a QR code</summary><QR text={link} label="Scan to join" /></details></>}
+          {host && <fieldset className="room-host"><legend>Host controls</legend>
+            <button type="button" className="btn quiet" onClick={() => lock(!state.locked)}>{state.locked ? 'Unlock the room' : 'Lock the room'}<Icon name="lock" /></button>
+            <button type="button" className="btn quiet" onClick={() => setAsking('close')}>Close the room<Icon name="bin" /></button>
+            <p>{members.length > 1 ? 'To remove someone, tap the ✕ on their picture. Lock the room to keep them out.' : 'Lock the room once everyone’s in, so nobody else can join.'}</p></fieldset>}
           <p className="room-status" role="status">{status}</p>
         </Window>
       </div>
@@ -126,6 +148,7 @@ export default function Room({ code }) {
         {twin ? <><Avatar name={avatarOf(twin)} size={110} /><div><h2>Is this you?</h2>
           <p><b>{twin.name}</b> is already in this room with almost the same numbers as yours.</p>
           <p className="room-links"><button className="btn" onClick={() => { store.setRoom(code, undefined, twin.id); store.setPending(null); setState((s) => ({ ...s })); }}>Yes, that’s me<Icon name="join" /></button><button className="btn quiet" onClick={() => setNotMe(true)}>No, that’s someone else<Icon name="next" /></button></p></div></>
+          : state.locked ? <div><h2>This room is locked.</h2><p>The host isn’t letting anyone new in. Ask them to unlock it, then refresh.</p></div>
           : me ? <><Avatar name={avatarOf(me)} size={110} /><div><h2>{myId ? 'You’re not in this room any more.' : <>Jump in, <Who name={me.name} />.</>}</h2>
           <p>The room will see your daily average ({fmt(me.dailySecs)}), your categories, and the app names you chose to show. <Link to="/me">Change what’s shown</Link></p>
           <ChangeFace onChange={() => setState((s) => ({ ...s }))} />
@@ -139,10 +162,11 @@ export default function Room({ code }) {
           <p className="room-links">{myKey && <button className="btn" onClick={join} disabled={joining}>{joining ? 'Updating…' : 'Update my card'}<Icon name="retry" /></button>}<CreateRoom label="Start another room" className="link" /></p></div>}
     </main>
     <FooterNav />
-    {kicking && <ReferenceDialog title={`Remove ${kicking.name}`} className="ref-site ask-dialog" onClose={() => setKicking(null)}>
-      {({ requestClose }) => <section className="win"><TitleBar onClose={requestClose}>room.exe</TitleBar><div className="win-body"><Avatar name={avatarOf(kicking)} size={76} />
-        <div><h2>Remove <Who name={kicking.name} />?</h2><p>Their card leaves the room for everyone. They can come back if they still have the code.</p></div>
-        <div className="ask-buttons"><button type="button" className="btn" onClick={() => { kick(kicking); requestClose(); }}>Remove<Icon name="close" /></button><button type="button" className="btn quiet" onClick={requestClose}>Cancel<Icon name="back" /></button></div></div></section>}
+    {asking && <ReferenceDialog title={asking === 'close' ? 'Close the room' : `Remove ${asking.name}`} className="ref-site ask-dialog" onClose={() => setAsking(null)}>
+      {({ requestClose }) => <section className="win"><TitleBar onClose={requestClose}>room.exe</TitleBar><div className="win-body"><Avatar name={avatarOf(asking === 'close' ? mine : asking)} size={76} />
+        {asking === 'close' ? <div><h2>Close this room?</h2><p>Everyone’s cards are deleted and the code stops working. This can’t be undone.</p></div>
+          : <div><h2>Remove <Who name={asking.name} />?</h2><p>Their card leaves the room for everyone. {state.locked ? 'The room is locked, so they can’t come back until you unlock it.' : 'They can come back if they still have the code, unless you lock the room.'}</p></div>}
+        <div className="ask-buttons"><button type="button" className="btn" onClick={() => { if (asking === 'close') close(); else kick(asking); requestClose(); }}>{asking === 'close' ? 'Close it' : 'Remove'}<Icon name={asking === 'close' ? 'bin' : 'close'} /></button><button type="button" className="btn quiet" onClick={requestClose}>Cancel<Icon name="back" /></button></div></div></section>}
     </ReferenceDialog>}
   </div>;
 }
