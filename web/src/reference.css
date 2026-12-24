@@ -328,11 +328,12 @@ img.ref-full { object-fit: cover; }
 
 /* Slides painted on a canvas: their words sit on top as text. */
 .keycap { position: absolute; font: 700 3.1cqw/1 var(--ref-body); letter-spacing: .06em; color: #f3e6cf; white-space: nowrap; }
-.scene-claw { position: absolute; left: 5.3%; top: 25.7%; width: 89.4%; border-radius: 3.4cqw; }
-.scene-tape { position: absolute; left: 5.3%; bottom: 5.6%; width: 62%; padding: 2.6cqw 5cqw 2.8cqw; color: #1d1517; isolation: isolate; }
-.scene-tape img { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; }
-.scene-tape b { display: block; font: 400 10.4cqw/.92 var(--ref-display); letter-spacing: -.03em; }
-.scene-tape span { font-size: 3.3cqw; }
+.scene-claw { position: absolute; left: 5.3%; top: 25.7%; width: 89.4%; border-radius: 3.4cqw; box-shadow: 0 .4cqw 1.6cqw #4b5a6a3d; }
+.scene-tape { position: absolute; left: .2%; top: 77.6%; width: 57.4%; aspect-ratio: 408 / 209; padding: 8.6cqw 0 0 6.2cqw; color: #14201f; isolation: isolate; }
+.scene-tape img { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; opacity: .72; filter: drop-shadow(.2cqw .4cqw .5cqw #2a4a5280); }
+.scene-tape b { display: block; font: 400 8.2cqw/.86 var(--ref-display); letter-spacing: -.03em; }
+.scene-tape span { display: block; margin-top: 1.3cqw; font: 700 3.15cqw/1 var(--ref-body); white-space: nowrap; transform: rotate(-.7deg); }
+.ref-art-8 { color: #141414; }
 .ref-art-8 .ref-copy { top: 7.6%; }
 .ref-art-8 .ref-copy h2 { margin: 1.4cqw 0; }
 .ref-art-13 .ref-copy h2 { margin: 0 0 2cqw; font-size: 10.6cqw; }
@@ -340,7 +341,6 @@ img.ref-full { object-fit: cover; }
 .ref-copy h2[data-long] { font-size: 9.4cqw; }
 .ref-art-2 .ref-card-period { color: inherit; }
 .ref-playing .scene-peak { animation: ref-rise 520ms var(--wait) var(--ref-ease) both; }
-.ref-playing .scene-tape { transform-origin: 0 100%; animation: ref-rise 420ms 1.2s var(--ref-ease) both; }
 
 @media (prefers-reduced-motion: reduce) {
   .ref-site *, .ref-dialog, .ref-dialog *, .ref-dialog::backdrop { animation-duration: 0s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; }
@@ -361,8 +361,9 @@ img.ref-full { object-fit: cover; }
 
 /* Parts of a slide, for the video: what stays put, and the writing alone. */
 :is(.is-back, .is-words) canvas, .is-words :is(img, svg.ref-full image) { visibility: hidden; }
-.is-words .scene-tape img { visibility: visible; }
-.ref-art.is-words { background: none !important; }
+/* The tape lies over the moving claw from the start; only the handwriting waits for the catch. */
+.is-back .scene-tape, .is-front > :not(.scene-tape), .ref-art-8.is-words > :not(.hand) { visibility: hidden; }
+.ref-art:is(.is-words, .is-front) { background: none !important; }
 
 /* The slide after the last one: your cat texts you, then the site moves on. */
 .ref-art-end > img.ref-full { object-position: 42% 100%; }

@@ -12,7 +12,7 @@ const kinds = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.
 const kind = () => (typeof MediaRecorder === 'undefined' ? null : kinds.find((type) => MediaRecorder.isTypeSupported(type)));
 export const canFilm = () => Boolean(kind() && HTMLCanvasElement.prototype.captureStream);
 
-/** `scenes` yields { card, still, words, live() } in order; live() mounts the moving slide and gives { canvases, box, stop }. */
+/** `scenes` yields { card, still, words, front, live() } in order; `front` lies over the moving part all the time; live() mounts the moving slide and gives { canvases, box, stop }. */
 export async function film(screen, scenes, { name, onProgress, signal }) {
   const ctx = screen.getContext('2d', { alpha: false }), type = kind();
   const total = scenes.reduce((sum, { card }) => sum + lengthOf(card), 0);
@@ -25,7 +25,7 @@ export async function film(screen, scenes, { name, onProgress, signal }) {
   try {
     for (const scene of scenes) {
       const { card } = scene, long = lengthOf(card) * 1000;
-      const [still, words] = await Promise.all([scene.still(), scene.words?.()]), live = await scene.live?.();
+      const [still, words, front] = await Promise.all([scene.still(), scene.words?.(), scene.front?.()]), live = await scene.live?.();
       if (signal.aborted) { live?.stop(); break; }
       await sound.rest(false);
       const { place, cues } = soundsOf(card);
@@ -42,6 +42,7 @@ export async function film(screen, scenes, { name, onProgress, signal }) {
           ctx.setTransform(push, 0, 0, push, FILM_W * (1 - push) / 2, FILM_H * (1 - push) / 2);
           ctx.drawImage(still, 0, 0, FILM_W, FILM_H);
           for (const canvas of live?.canvases ?? []) { const [x, y, w, h] = live.box(canvas); ctx.drawImage(canvas, x * FILM_W, y * FILM_H, w * FILM_W, h * FILM_H); }
+          if (front) ctx.drawImage(front, 0, 0, FILM_W, FILM_H);
           if (words) { ctx.globalAlpha = Math.max(0, Math.min(1, (spent - (wordsAt[card.id] ?? 200)) / 400)); ctx.drawImage(words, 0, 0, FILM_W, FILM_H); ctx.globalAlpha = 1; }
           ctx.setTransform(1, 0, 0, 1, 0, 0);
           if (before && spent < 340) { ctx.fillStyle = before; ctx.fillRect(-FILM_W * (1 - (1 - spent / 340) ** 3), 0, FILM_W, FILM_H); }

@@ -60,6 +60,7 @@ function Film({ cards, slides, name }) {
       card,
       still: async () => createImageBitmap(isAlive(card) ? await pictureOf(card, 'back') : slides[i].story),
       ...(isAlive(card) ? { words: async () => createImageBitmap(await pictureOf(card, 'words')), live: () => liveCard(card) } : {}),
+      ...(card.id === 8 && { front: async () => createImageBitmap(await pictureOf(card, 'front')) }),
     }));
     try {
       const reel = await film(screen.current, scenes, { name, onProgress: setDone, signal: stop.current.signal });

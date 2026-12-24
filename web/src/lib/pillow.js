@@ -59,9 +59,9 @@ function cut(kind) {
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const u = (x + .5) / n * 2.12 - 1.06, v = (y + .5) / n * 2.12 - 1.06, i = y * n + x;
     // Each side is pulled in by its own amount, which leaves the corners sticking out like ears.
-    const pull = (side, along) => (.12 + .05 * hash(kind, side)) * (1 - Math.abs(along) ** 2.2);
+    const pull = (side, along) => (.17 + .05 * hash(kind, side)) * (1 - Math.abs(along) ** 1.9);
     const a = Math.abs(u) / (1 - pull(u > 0 ? 1 : 2, v)), b = Math.abs(v) / (1 - pull(v > 0 ? 3 : 4, u));
-    const d = (a ** 6 + b ** 6) ** (1 / 6) + (noise(x * .55, y * .55) - .5) * .011;
+    const d = (a ** 9 + b ** 9) ** (1 / 9) + (noise(x * .55, y * .55) - .5) * .011;
     rim[i] = d;
     if (d >= 1) continue;
     const corner = Math.min(1, a * b), fold = Math.sin(Math.atan2(1.1 - a, 1.1 - b) * 9 + kind * 2) * corner ** 3 * .035;
@@ -74,7 +74,7 @@ function cut(kind) {
     const i = y * n + x, d = rim[i];
     const nx = (at(x - 3, y) - at(x + 3, y)) * n / 9, ny = (at(x, y - 3) - at(x, y + 3)) * n / 9, l = Math.hypot(nx, ny, 1);
     const light = (nx * -.42 + ny * -.62 + .66) / l, sink = step(.8, 1, d);
-    di.data.set([74, 34, 44, 255 * Math.min(.74, Math.max(0, .58 - light) * .9 + sink * .3)], i * 4);
+    di.data.set([74, 34, 44, 255 * Math.min(.6, Math.max(0, .54 - light) * .72 + sink * .26)], i * 4);
     li.data.set([255, 246, 230, 255 * Math.min(.5, Math.max(0, light - .72) * .8)], i * 4);
     si.data[i * 4 + 3] = 255 * Math.min(1, Math.max(0, 1 - d) * n * .3);
   }
@@ -97,7 +97,7 @@ export function drawPillow(name, { size = 260, turn = 0, seed = 1, wide = 1 } = 
   cloth(ctx, w, h, seed * 37 % 200, pale ? .55 : 1);
 
   // The logo is its own piece of felt, a little raised.
-  const logo = canvasOf(w, h), lc = logo.getContext('2d'), box = h * (spec.path ? .5 : .6), scale = box / 24;
+  const logo = canvasOf(w, h), lc = logo.getContext('2d'), box = h * .57, scale = box / 24;
   const path = spec.path && new Path2D(spec.path);
   const place = (c) => c.setTransform(scale, 0, 0, scale, (w - box) / 2, (h - box) / 2);
   const draw = (c, how) => {
