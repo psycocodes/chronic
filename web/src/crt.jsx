@@ -42,21 +42,28 @@ void main() {
   gl_FragColor = vec4(color, 1.0);
 }`;
 
-/** Returns draw(seconds, picture?), or null where WebGL isn't available. */
+/** Returns draw(seconds, picture?, box?), or null where WebGL isn't available. Phones wipe WebGL when you switch apps, so it sets itself up again. */
 function shade(canvas, fragment) {
+  let paint = program(canvas, fragment);
+  canvas.addEventListener('webglcontextlost', (event) => event.preventDefault());
+  canvas.addEventListener('webglcontextrestored', () => { paint = program(canvas, fragment); });
+  return paint && ((...args) => paint?.(...args));
+}
+
+function program(canvas, fragment) {
   const gl = canvas.getContext('webgl');
   if (!gl) return null;
-  const program = gl.createProgram();
+  const made = gl.createProgram();
   for (const [type, source] of [[gl.VERTEX_SHADER, 'attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }'], [gl.FRAGMENT_SHADER, fragment]]) {
     const shader = gl.createShader(type);
     gl.shaderSource(shader, source);
     gl.compileShader(shader);
-    gl.attachShader(program, shader);
+    gl.attachShader(made, shader);
   }
-  gl.bindAttribLocation(program, 0, 'p');
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
-  gl.useProgram(program);
+  gl.bindAttribLocation(made, 0, 'p');
+  gl.linkProgram(made);
+  if (!gl.getProgramParameter(made, gl.LINK_STATUS)) return null;
+  gl.useProgram(made);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0);
@@ -65,13 +72,13 @@ function shade(canvas, fragment) {
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
   for (const wrap of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, wrap, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-  const at = (name) => gl.getUniformLocation(program, name);
-  return (time = 0, picture) => {
-    const ratio = Math.min(devicePixelRatio, 2), width = Math.round(canvas.clientWidth * ratio), height = Math.round(canvas.clientHeight * ratio);
+  const at = (name) => gl.getUniformLocation(made, name);
+  return (time = 0, picture = null, box = canvas) => {
+    const ratio = Math.min(devicePixelRatio, 2), width = Math.round(box.clientWidth * ratio), height = Math.round(box.clientHeight * ratio);
     if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
     gl.viewport(0, 0, width, height);
     gl.uniform2f(at('uResolution'), width, height);
-    gl.uniform2f(at('lines'), canvas.clientWidth / 3, canvas.clientHeight / 3); // One line every three pixels at any size.
+    gl.uniform2f(at('lines'), box.clientWidth / 3, box.clientHeight / 3); // One line every three pixels at any size.
     gl.uniform1f(at('uTime'), time);
     if (picture) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, picture);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -82,11 +89,21 @@ function shade(canvas, fragment) {
 export function CrtGlass() {
   const canvas = useRef(null);
   useEffect(() => {
-    const draw = shade(canvas.current, glass);
-    if (!draw) return;
-    const watcher = new ResizeObserver(() => draw());
-    watcher.observe(canvas.current);
-    return () => watcher.disconnect();
+    // Drawn out of sight and copied over: a phone may wipe the WebGL one, but not the copy people see.
+    const seen = canvas.current;
+    const redraw = () => {
+      if (document.hidden) return;
+      const hidden = document.createElement('canvas'), draw = shade(hidden, glass);
+      if (!draw) return;
+      draw(0, null, seen);
+      Object.assign(seen, { width: hidden.width, height: hidden.height });
+      seen.getContext('2d').drawImage(hidden, 0, 0);
+      hidden.getContext('webgl').getExtension('WEBGL_lose_context')?.loseContext();
+    };
+    const watcher = new ResizeObserver(redraw);
+    watcher.observe(seen);
+    document.addEventListener('visibilitychange', redraw);
+    return () => { watcher.disconnect(); document.removeEventListener('visibilitychange', redraw); };
   }, []);
   return <canvas ref={canvas} className="crt-glass" aria-hidden="true" />;
 }
@@ -100,7 +117,10 @@ export function CrtBend() {
   const path = usePath();
   const long = Math.max(width, height);
   // The same sums as curveRemapUV. One pass bends both ways, so the shorter side moves by its own share.
-  const map = useMemo(() => bendMap((x, y) => [x * y * y * width / long, y * x * x * height / long]), [width, height, long]);
+  // A phone's address bar changes the height a little on every scroll. The map stretches to fit that; loading a new one would blink.
+  const [shape, setShape] = useState({ width, height });
+  if (width !== shape.width || Math.abs(height - shape.height) > 140) setShape({ width, height });
+  const map = useMemo(() => { const side = Math.max(shape.width, shape.height); return bendMap((x, y) => [x * y * y * shape.width / side, y * x * x * shape.height / side]); }, [shape]);
   const copy = useRef(null);
   const [slow, setSlow] = useState(false);
   useEffect(() => {
@@ -114,8 +134,8 @@ export function CrtBend() {
         copy.current.style.backgroundPosition = `0 ${page.getBoundingClientRect().y}px`;
       }
       if (now - since > 1500) {
-        strikes = since && !document.hidden && frames / (now - since) < .02 ? strikes + 1 : 0;
-        if (strikes === 3) { setSlow(true); return; }
+        strikes = since && !document.hidden && frames / (now - since) < .012 ? strikes + 1 : 0;
+        if (strikes === 4) { setSlow(true); return; }
         frames = 0; since = now;
       }
       frames++;

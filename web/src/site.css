@@ -205,7 +205,8 @@ body:has(dialog[open]) .crt-bend { display: none; } /* A story covers the page, 
   .lens { z-index: 90; }
   body:has(.xp-max[aria-pressed='true']) .crt-bend { display: none; }
 }
-.crt-glass { position: fixed; inset: 0; z-index: 90; width: 100%; height: 100%; pointer-events: none; }
+/* The shadow fills the strip a phone's address bar uncovers while it slides away. */
+.crt-glass { position: fixed; inset: 0; z-index: 90; width: 100%; height: 100%; pointer-events: none; box-shadow: 0 140px #000; }
 @keyframes hop { 0%, 60%, 100% { transform: none; } 74% { transform: translateY(-13px) rotate(-6deg); } 88% { transform: translateY(0) scaleY(.94); } }
 
 /* The last row of links, on every page. */
