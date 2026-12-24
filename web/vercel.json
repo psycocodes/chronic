@@ -2,7 +2,7 @@
   "trailingSlash": false,
   "rewrites": [
     { "source": "/v-:stamp([0-9a-f]+)/assets/:path*", "destination": "/assets/:path*" },
-    { "source": "/:page(start|import|me|wrap|done|keepsake|pc|downloads)", "destination": "/app.html" },
+    { "source": "/:page(start|import|me|wrap|done|keepsake|pc|downloads|coffee)", "destination": "/app.html" },
     { "source": "/r/:code", "destination": "/app.html" }
   ],
   "headers": [

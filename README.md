@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://chronically-online-ochre.vercel.app/start"><img src="docs/readme/header.png" width="100%" alt="A classic Windows-style Chronic dialog asks how chronically online you are. Two little pixel characters sit on a sofa beside a plant in a welcome window. Three example scenes peek out: stacked retro TVs, quick-check signs, and a typewriter, with a hidden personality reveal blurred."></a>
+  <a href="https://chronicallyonline.site/start"><img src="docs/readme/header.png" width="100%" alt="A classic Windows-style Chronic dialog asks how chronically online you are. Two little pixel characters sit on a sofa beside a plant in a welcome window. Three example scenes peek out: stacked retro TVs, quick-check signs, and a typewriter, with a hidden personality reveal blurred."></a>
 </p>
 
 <h1 align="center">
@@ -11,18 +11,16 @@
 </h1>
 
 <p align="center">
-  Turn real phone usage into an animated personal story. Take a solo wrap, compare your habits with friends, or make a digital keepsake.
+  <a href="https://chronicallyonline.site/start"><img src="docs/readme/button-start.png" alt="Make my wrap" width="240"></a>
+  <a href="https://chronicallyonline.site/room"><img src="docs/readme/button-room.png" alt="Join a room" width="240"></a>
+  <a href="#for-the-builders"><img src="docs/readme/button-build.png" alt="For builders: architecture and setup" width="240"></a>
 </p>
 
 <p align="center">
-  <a href="https://chronically-online-ochre.vercel.app/start"><img src="docs/readme/button-start.png" alt="Make my wrap" width="225"></a>
-  <a href="https://chronically-online-ochre.vercel.app/room"><img src="docs/readme/button-room.png" alt="Join a room" width="225"></a>
-  <a href="#for-the-builders"><img src="docs/readme/button-build.png" alt="For developers: architecture and setup" width="225"></a>
+  No account required · Android + iPhone · Solo + friends
 </p>
 
 <p align="center">
-  <sub>No account required · Android + iPhone · Solo + friends · Built with love</sub>
-  <br>
   <a href="#what-we-built">What we built</a> · <a href="#the-design">Design</a> · <a href="#get-started">Get started</a> · <a href="#for-the-builders">Development</a> · <a href="#privacy">Privacy</a>
 </p>
 
@@ -49,8 +47,6 @@ The visual language mixes retro web interfaces, pixel art, halftone printing, no
 Our recap scenes are designed around the statistics themselves. Rather than applying the same graph to every metric, we explored distinct props, typography, handcrafted visual details, motion, and material treatments. We’ll leave the rest for you to discover.
 
 [@oyasumisneha](https://github.com/oyasumisneha) contributed to the visual direction, recap concepts, and the design and iteration of characters and keepsakes. See the [Figma archive](https://www.figma.com/design/sB4B1KNT6s6Mtyo5GzyaBP) (team access may be required).
-
-<p align="center"><a href="https://chronically-online-ochre.vercel.app/start"><img src="docs/readme/button-start.png" alt="Discover the rest of your wrap" width="225"></a></p>
 
 ### The internet's least productive yearbook
 
@@ -81,15 +77,15 @@ We also explored eleven very low-poly cats, each with a distinct personality and
 
 ## Get started
 
-1. **[Open Chronic](https://chronically-online-ochre.vercel.app/)** and select **Make my wrap**.
+1. **[Open Chronic](https://chronicallyonline.site/)** and select **Make my wrap**.
 2. Pick a name and an avatar. No account or email required.
-3. Connect your phone: use the [Android companion](https://chronically-online-ochre.vercel.app/connect/android) or follow the [iPhone Shortcut instructions](https://chronically-online-ochre.vercel.app/connect/ios). Use a manual/CSV import when appropriate.
-4. Play your recap, make a keepsake, or [join your friends in a room](https://chronically-online-ochre.vercel.app/room).
+3. Connect your phone: use the [Android companion](https://chronicallyonline.site/connect/android) or follow the [iPhone Shortcut instructions](https://chronicallyonline.site/connect/ios).
+4. Play your recap, make a keepsake, or [join your friends in a room](https://chronicallyonline.site/room).
 
 <details>
 <summary><b>Device setup and data coverage</b></summary>
 
-- **Android:** The companion requests Usage Access and collects the available activity events from the last seven complete days, along with available historical usage buckets. It uses the internet only for **Send to my computer**. The [APK](https://chronically-online-ochre.vercel.app/downloads/chronic.apk) is distributed directly; only install it if you trust the project.
+- **Android:** The companion requests Usage Access and collects the available activity events from the last seven complete days, along with available historical usage buckets. It uses the internet only for **Send to my computer**. The [APK](https://chronicallyonline.site/downloads/chronic.apk) is distributed directly; only install it if you trust the project.
 - **iPhone:** On iOS 26 or later, the shared Shortcut reads last week's Screen Time and opens the web import page with formatted app usage text. The Shortcut integration still needs on-device testing.
 - **Computer:** Open the wrap on your phone, choose **Send to my computer**, and enter the six-character code.
 - **Coverage:** Recent Android event-based metrics use up to seven complete days of available activity. Historical totals depend on the device's retention. A partial observation window is not a complete year of usage.
@@ -107,7 +103,7 @@ We also explored eleven very low-poly cats, each with a distinct personality and
 Chronic's challenge is not just visualizing numbers. Android and iOS expose different usage information, and even two Android devices may retain different amounts of history. We have to work with what a device actually provides, make gaps visible, and keep a useful recap even when some metrics aren't supported.
 
 ```text
-Android companion (Kotlin)       iPhone / manual import
+Android companion (Kotlin)       iPhone Shortcut import
        |                                  |
        +----- usage data / import --------+
                          |
@@ -137,12 +133,13 @@ chronic/
 │   ├── api/       Room endpoints
 │   ├── public/    Artwork, static assets and companion APK
 │   └── src/       UI, normalization, validation and analytics
-└── docs/          README artwork
+├── docs/          README artwork
+└── LICENSE        MIT, for the code
 ```
 
 ### Run locally
 
-You will need repository access, Git, Node.js and npm.
+You will need Git, Node.js and npm.
 
 ```bash
 git clone https://github.com/psycocodes/chronic.git
@@ -183,34 +180,40 @@ The solo wrap stays in the browser, and keepsake photos stay on your device. The
 
 Joining a room is a deliberate choice to share a summary. People with the room code can view its submitted summaries; hidden app names are not sent, and closing the room deletes its cards. Only share a room code with people you intend to invite.
 
-Read the full [privacy notice](https://chronically-online-ochre.vercel.app/privacy).
+Read the full [privacy notice](https://chronicallyonline.site/privacy).
 
 ---
 
-## Made with love, by two chronically online people.
+## License
 
-<table>
-  <tr>
-    <td align="center" width="50%">
-      <b><a href="https://github.com/oyasumisneha">@oyasumisneha</a></b><br>
-      <a href="https://x.com/oyasumisneha">X</a><br><br>
-      <a href="https://buymeacoffee.com/oyasumisneha"><img src="docs/readme/coffee-sneha.png" width="225" alt="Buy Sneha a coffee"></a>
-    </td>
-    <td align="center" width="50%">
-      <b><a href="https://github.com/psycocodes">@psycocodes</a></b><br>
-      <a href="https://x.com/mohikshitghorai">X</a><br><br>
-      <a href="https://buymeacoffee.com/mohikshit"><img src="docs/readme/coffee-mohikshit.png" width="225" alt="Buy Mohikshit a coffee"></a>
-    </td>
-  </tr>
-</table>
+The code is under the [MIT License](LICENSE). That doesn't cover the artwork, characters, avatars, photos, fonts or brand logos: those belong to their owners, and you need their permission to reuse them. Fonts and libraries by other people are listed with their licenses in [licenses.txt](web/public/licenses.txt).
+
+---
+
+<h2 align="center">Made with love, by two chronically online people.</h2>
 
 <p align="center">
   <img src="docs/readme/pal-blue.gif" alt="Blue pixel character" width="84">
   <img src="docs/readme/pal-yellow.gif" alt="Yellow pixel character" width="84">
-  <br>
+</p>
+
+<p align="center">
+  <a href="https://github.com/oyasumisneha"><b>@oyasumisneha</b></a> (<a href="https://x.com/oyasumisneha">X</a>) and <a href="https://github.com/psycocodes"><b>@psycocodes</b></a> (<a href="https://x.com/mohikshitghorai">X</a>)
+</p>
+
+<p align="center">
+  <a href="https://buymeacoffee.com/oyasumisneha"><img src="docs/readme/coffee-sneha.png" alt="Buy Sneha a coffee" width="300"></a>
+  <a href="https://buymeacoffee.com/mohikshit"><img src="docs/readme/coffee-mohikshit.png" alt="Buy Mohikshit a coffee" width="300"></a>
+</p>
+
+<p align="center">
   <i>Thanks for stopping by our little corner of the internet.</i>
-  <br>
-  <sub><i>Chiikawa</i> character references by Nagano.</sub>
-  <br><br>
-  <a href="https://chronically-online-ochre.vercel.app/"><img src="docs/readme/button-start.png" alt="Visit Chronic" width="225"></a>
+</p>
+
+<p align="center">
+  <a href="https://chronicallyonline.site/"><img src="docs/readme/button-start.png" alt="Make my wrap" width="240"></a>
+</p>
+
+<p align="center">
+  <sub><i>Chiikawa</i> characters are by Nagano.</sub>
 </p>
