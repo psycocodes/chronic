@@ -4,7 +4,8 @@ import { flushSync } from 'react-dom';
 import { domToPng } from 'modern-screenshot';
 import { CardBack, Icon, saveFile } from './ui.jsx';
 import { ReferenceArt, balloonEntrance } from './reference-art.jsx';
-import { sound, useSound } from './sound.js';
+import { placeOf, sound, useSound } from './sound.js';
+import { soundsOf } from './deck/cues.js';
 
 const media = () => matchMedia('(prefers-reduced-motion: reduce)');
 const reduced = () => media().matches;
@@ -60,14 +61,15 @@ export function ReferenceDialog({ title, className = '', onClose, onClosing, chi
 }
 
 // Renders a card out of sight, finished and with its artwork in place.
-async function stage(card) {
+async function stage(card, animate = false) {
+  await null; // Out of any calling effect, where React can't render another root.
   const host = document.createElement('div');
   host.className = 'ref-export';
   document.body.append(host);
   const root = createRoot(host);
   const clear = () => { root.unmount(); host.remove(); };
   try {
-    await new Promise((resolve) => flushSync(() => root.render(<ReferenceArt card={card} onReady={resolve} />)));
+    await new Promise((resolve) => flushSync(() => root.render(<ReferenceArt card={card} animate={animate} onReady={resolve} />)));
     await document.fonts.ready;
     return { node: host.firstElementChild, clear };
   } catch (error) { clear(); throw error; }
@@ -87,7 +89,6 @@ const kept = []; // Holding the decoded images stops the browser from fetching t
 function warm(card) {
   if (!loading.has(card.id)) {
     const load = async () => {
-      await null; // Out of the calling effect, where React can't render another root.
       const { node, clear } = await stage(card);
       const urls = new Set([...deep(node).flatMap(artwork), ...(card.id === 4 ? balloonEntrance : [])]);
       clear();
@@ -117,14 +118,25 @@ export function useWarmDeck(cards, from = 0) {
   return cards.filter((card) => loaded.has(card.id)).length;
 }
 
-async function saveScene(card, name) {
+/** A slide as a finished picture. For a film, 'back' leaves out what moves and 'words' is only the writing. */
+export async function pictureOf(card, layer = 'all') {
   const { node, clear } = await stage(card);
   try {
+    node.classList.add('is-' + layer);
     await Promise.all([...node.querySelectorAll('img')].map((img) => img.decode().catch(() => {})));
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     const image = await domToPng(node, { width: 1080, height: 1920, scale: 1 });
-    await saveFile(new File([await (await fetch(image)).blob()], `${name}-${position(card.id)}.png`, { type: 'image/png' }));
+    return await (await fetch(image)).blob();
   } finally { clear(); }
+}
+
+/** Plays a slide out of sight and hands over its canvases, with where each one sits on the card (0 to 1). */
+export async function liveCard(card) {
+  const { node, clear } = await stage(card, true), frame = node.getBoundingClientRect();
+  return {
+    canvases: [...node.querySelectorAll('canvas')], stop: clear,
+    box: (canvas) => { const { left, top, width, height } = canvas.getBoundingClientRect(); return [(left - frame.left) / frame.width, (top - frame.top) / frame.height, width / frame.width, height / frame.height]; },
+  };
 }
 
 // Seconds on screen: the motion, then time to read. Slides not listed get 7.
@@ -132,7 +144,7 @@ const seconds = { 2: 9, 3: 8.5, 8: 11, 9: 8.5, 15: 8.5 };
 const phone = matchMedia('(max-width: 620px)');
 const usePhone = () => useSyncExternalStore((notify) => { phone.addEventListener('change', notify); return () => phone.removeEventListener('change', notify); }, () => phone.matches);
 
-export function DeckPlayer({ cards, name, closing = false, onClose, exit, flow = false, debug = false }) {
+export function DeckPlayer({ cards, name, closing = false, onClose, exit, onEnd, flow = false, debug = false }) {
   const [visit, setVisit] = useState({ index: 0, run: true, key: 0, wipe: null });
   const [paused, setPaused] = useState(false);
   const [held, setHeld] = useState(false);
@@ -184,7 +196,7 @@ export function DeckPlayer({ cards, name, closing = false, onClose, exit, flow =
       }
     };
     document.addEventListener('visibilitychange', settle);
-    return () => { document.removeEventListener('visibilitychange', settle); sound.stop(); };
+    return () => { document.removeEventListener('visibilitychange', settle); sound.stop(); sound.ambience(placeOf(location.pathname)); };
   }, []);
   useEffect(() => {
     if (!flow) return;
@@ -199,6 +211,8 @@ export function DeckPlayer({ cards, name, closing = false, onClose, exit, flow =
     }
   }, [reduce]);
   useEffect(() => { if (closing) sound.stop(); }, [closing]);
+  useEffect(() => { if (ready && animate && seen) sound.cue(soundsOf(card).cues); }, [visit.key, ready, animate, seen]);
+  useEffect(() => { if (seen && !closing) sound.ambience(soundsOf(card).place); }, [card.id, seen, closing]);
   useEffect(() => () => clearTimeout(press.current.timer), []);
 
   const gestureMove = (index) => { sound.wake(); move(index); };
@@ -218,12 +232,13 @@ export function DeckPlayer({ cards, name, closing = false, onClose, exit, flow =
   const tap = (event) => {
     if (press.current.held) { press.current.held = false; return; }
     const box = event.currentTarget.getBoundingClientRect();
-    gestureMove(visitRef.current.index + (event.clientX < box.left + box.width / 3 ? -1 : 1));
+    const back = event.clientX < box.left + box.width / 3;
+    if (last && !back && onEnd) onEnd();
+    else gestureMove(visitRef.current.index + (back ? -1 : 1));
   };
   const replay = () => {
     sound.stop();
     sound.wake();
-    sound.play('tap');
     setPaused(false);
     setVisit((v) => ({ ...v, run: true, key: v.key + 1, wipe: null }));
   };
@@ -237,7 +252,7 @@ export function DeckPlayer({ cards, name, closing = false, onClose, exit, flow =
   const save = async () => {
     setSaving(true);
     setError('');
-    try { await saveScene(card, name); }
+    try { await saveFile(new File([await pictureOf(card)], `${name}-${position(card.id)}.png`, { type: 'image/png' })); }
     catch { setError('The card couldn’t be saved. Try again.'); }
     finally { setSaving(false); }
   };
@@ -254,7 +269,7 @@ export function DeckPlayer({ cards, name, closing = false, onClose, exit, flow =
       <div className="ref-bars" role="progressbar" aria-label="Wrap progress" aria-valuemin={1} aria-valuemax={cards.length} aria-valuenow={visit.index + 1}>
         {cards.map((entry, index) => <i key={entry.id} className={index < visit.index || (index === visit.index && !auto) ? 'is-done' : ''}>
           {auto && index === visit.index && <b key={visit.key} style={{ animationDuration: `${seconds[card.id] ?? 7}s`, animationPlayState: running ? 'running' : 'paused' }}
-            onAnimationEnd={() => move(index + 1)} />}
+            onAnimationEnd={() => (last ? onEnd?.() : move(index + 1))} />}
         </i>)}
       </div>
       {onClose && <button type="button" className="ref-x" onClick={onClose} aria-label="Close wrap"><Icon name="close" /></button>}
@@ -279,7 +294,7 @@ export function DeckPlayer({ cards, name, closing = false, onClose, exit, flow =
     <div className="ref-player-actions">
       <button type="button" className="ref-wide-only" onClick={replay} disabled={reduce}><Icon name="retry" /><span>Replay</span></button>
       <button type="button" onClick={pause} disabled={reduce}><Icon name={paused ? 'play' : 'pause'} /><span>{paused ? 'Resume' : 'Pause'}</span></button>
-      <button type="button" onClick={() => { sound.set(!soundOn); if (!soundOn) sound.play('tap', 30); }} aria-pressed={soundOn}><Icon name={soundOn ? 'sound' : 'mute'} /><span>{soundOn ? 'Mute' : 'Sound off'}</span></button>
+      <button type="button" onClick={() => { sound.set(!soundOn); }} aria-pressed={soundOn}><Icon name={soundOn ? 'sound' : 'mute'} /><span>{soundOn ? 'Mute' : 'Unmute'}</span></button>
       <button type="button" onClick={save} disabled={saving}><Icon name="download" /><span>{saving ? 'Saving…' : 'Save card'}</span></button>
       {!last && <button type="button" className="ref-wide-only" onClick={() => gestureMove(cards.length - 1)}><Icon name="skip" /><span>Skip to end</span></button>}
     </div>

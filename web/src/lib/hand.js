@@ -1,4 +1,6 @@
 // Every handwritten line on the site. Drawn in the marker font until the whiteboard versions replace it.
+import { catKey } from './cats.js';
+
 export const NOTES = {
   'home': 'be honest',
   'start': 'hi! who are you?',
@@ -33,8 +35,13 @@ export const NOTES = {
   'notifs-high': 'so needy',
   'shares': 'you HAVE to see this',
   'type-checker': 'be right back',
-  'type-owl': 'one more video…',
   'type-pacer': 'look at you!',
+  'type-night-owl': 'sleep is a rumour',
+  'type-3-am-regular': 'why are you awake',
+  'type-doomscroller': 'get up!!',
+  'type-binge-watcher': 'one more video…',
+  'type-night-texter': 'say goodnight',
+  'type-light-sleeper': 'it was nothing',
   'keepsake': 'keep this one',
   'room-cake': 'who ate all this?',
   'room-gumball': 'pick a flavour',
@@ -48,7 +55,7 @@ const feed = { messaging: 'chat', social: 'feed', shortvid: 'feed', video: 'vide
 
 // [note, left %, top %, colour, size in cqw, tilt in degrees, delay in ms]
 const slides = {
-  1: (d) => [d.daily < 10800 ? 'time-low' : d.daily < 21600 ? 'time-mid' : 'time-high', 52, 15, '#b3124f', 8, -7, 1700],
+  1: (d) => [d.daily < 10800 ? 'time-low' : d.daily < 21600 ? 'time-mid' : 'time-high', 34, 20.5, '#ff9ec4', 8, -6, 2600],
   2: () => ['peak', 35, 88, '#f3dd92', 6.8, -5, 2600],
   3: () => ['apps', 7, 89.6, '#f8ead2', 7.2, -4, 2000],
   4: (d) => ['cat-' + (feed[d.categories[0].key] || 'other'), 50, 28.5, '#fff7df', 5.8, -6, 1900],
@@ -62,8 +69,7 @@ const slides = {
   12: () => ['checks', 6, 69, '#ffffff', 8, -7, 1700],
   13: (d) => [d.daily < 60 ? 'notifs-low' : 'notifs-high', 57, 25.5, '#ffe7b0', 9, -8, 1500],
   14: () => ['shares', 9, 9.5, '#252213', 8.4, -4, 3000],
-  15: (d) => ['type-' + { Checker: 'checker', 'Night Owl': 'owl', Pacer: 'pacer' }[d.type], 5.7, 63, '#ffc0a6', 6.8, -7, 3900],
-  16: () => ['keepsake', 52, 92.4, '#b3124f', 8, -4, 3400],
+  15: (d) => ['type-' + catKey(d.type), 5.7, d.type.length > 9 ? 66 : 63, '#ffc0a6', 6.8, -7, 3900],
   cake: () => ['room-cake', 47, 91, '#b3193f', 7, -3, 2600],
   gumball: () => ['room-gumball', 56, 23.5, '#24204b', 7, -6, 2600],
   signpost: () => ['room-signpost', 62, 87, '#fff6df', 7.6, -7, 2600],

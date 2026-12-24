@@ -1,11 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Hand } from './ui.jsx';
-import { Keepsake } from './keepsake-art.jsx';
 import { noteFor } from './lib/hand.js';
 import { clock, number } from './lib/reference-deck.js';
+import { Calendar, Claw, Keys, Puzzle } from './deck/scenes.jsx';
+import { calendarPaper, inks, settled } from './deck/calendar.js';
 import { mountCat } from './cat-stage.js';
-import { drawPillow } from './lib/pillow.js';
+import { TYPES, catKey } from './lib/cats.js';
 import { drawGlobe } from './reference-globe.js';
 
 export const reference = (name) => '/assets/reference/' + name;
@@ -31,34 +32,6 @@ function useCount(target, animate, ms = 1500) {
     return () => cancelAnimationFrame(frame);
   }, [target, animate, ms]);
   return value;
-}
-
-function ScreenTime({ data, animate }) {
-  const { total, gridYear, dayCount, approximate } = data;
-  const shown = useCount(dayCount, animate);
-  const days = total / 86400;
-  const cells = 365 + Number(gridYear % 4 === 0 && (gridYear % 100 !== 0 || gridYear % 400 === 0));
-  return <>
-    <Plate src={wrapped('01-screen-time/background.webp')} className="ref-full" />
-    <svg viewBox="0 0 736 1308" className="ref-full ref-time-art" aria-hidden="true">
-      <text x="40" y="123" fontSize="31" fontWeight="700">The hours added up.</text>
-      <text x="34" y="288" className="ref-pixel" fontSize="218" letterSpacing="-9" fill="#ff3381">{number(shown)}</text>
-      <text x="43" y="343" className="ref-pixel" fontSize="43">{dayCount === 1 ? 'day' : 'days'} of screen time.</text>
-      <text x="44" y="381" fontSize="22">{approximate ? 'Roughly. And that’s full, 24-hour days.' : 'That’s full, 24-hour days.'}</text>
-      {Array.from({ length: cells }, (_, i) => {
-        const x = 40 + i % 21 * 31.45;
-        const y = 421 + Math.floor(i / 21) * 31.45;
-        const fill = Math.min(1, days - i);
-        return <g key={i}>
-          <rect x={x} y={y} width="26.1" height="26.1" rx="2.9" fill="#f9eadc" fillOpacity=".11" stroke="#11110f" strokeOpacity=".92" strokeWidth="1.45" />
-          {fill > 0 && <rect className={i === Math.ceil(days) - 1 ? 'ref-day-fill ref-day-now' : 'ref-day-fill'} style={{ '--wait': `${Math.round(1500 * i / Math.min(cells, days))}ms` }} x={x} y={y} width={26.1 * fill} height="26.1" rx="2.5" fill="#ff3381" stroke="#61162e" strokeWidth="1.3" />}
-        </g>;
-      })}
-      <text x="42" y="1067" fontSize="25" fontWeight="700">Each square is one day of the year.</text>
-      <text x="42" y="1110" fontSize="25">Pink is your {number(total / 3600)} hours,</text>
-      <text x="42" y="1144" fontSize="25">laid end to end.</text>
-    </svg>
-  </>;
 }
 
 function Receipt({ data }) {
@@ -153,7 +126,7 @@ function Balloons({ data, animate }) {
 }
 
 function Unlocks({ data, animate }) {
-  const shown = useCount(data.total ?? data.daily, animate, 2600);
+  const shown = useCount(data.total ?? data.daily, animate);
   return <>
     <div className="ref-full ref-dolly">
       <Plate src={wrapped('05-unlocks/bronze-escutcheon-only.jpg')} className="ref-full" />
@@ -317,19 +290,13 @@ function QuickChecks({ data }) {
   </>;
 }
 
-const cats = {
-  Checker: ['checker', [[.61, .365, .1, .07], [.55, .6, .15, .08]]],
-  'Night Owl': ['night-owl', [[.385, .377, .09, .07], [.24, .585, .1, .07]]],
-  Pacer: ['pacer', [[.51, .383, .1, .07], [.43, .644, .17, .15]]],
-};
-
 function Personality({ data, animate, onReady }) {
   const canvas = useRef(null);
   const [flat, setFlat] = useState(false);
-  const [name, bumps] = cats[data.type];
+  const name = catKey(data.type), [l, r, nose] = TYPES[data.type].face;
   useEffect(() => {
     let stop, alive = true;
-    mountCat(canvas.current, { src: `/assets/room/cat-${name}.webp`, ufoSrc: '/assets/room/ufo.webp', bumps, stage: true, animate })
+    mountCat(canvas.current, { src: `/assets/room/cat-${name}.webp`, ufoSrc: '/assets/room/ufo.webp', bumps: [[...nose, (r[0] - l[0]) * .4, .07]], stage: true, animate })
       .then((end) => { if (alive) stop = end; else end(); })
       .catch((error) => { console.warn('Showing the flat cat instead.', error); if (alive) setFlat(true); })
       .finally(() => { if (alive) onReady?.(); });
@@ -338,46 +305,21 @@ function Personality({ data, animate, onReady }) {
   return <>
     <canvas ref={canvas} className="ref-full" />
     {flat && <Plate className={'ref-cat ' + name} src={`/assets/room/cat-${name}.webp`} />}
-    <div className="ref-type"><span>YOUR CHRONIC<br />TYPE</span><h2>The<br />{data.type}</h2><p>{data.line}</p></div>
+    <div className="ref-type"><span>YOUR CHRONIC<br />TYPE</span><h2 style={{ fontSize: Math.min(15.3, 128 / Math.max(...data.type.split(' ').map((word) => word.length))) + 'cqw' }}>The<br />{data.type}</h2><p>{data.line}</p></div>
   </>;
 }
 
-const scenes = { 1: ScreenTime, 3: Receipt, 4: Balloons, 5: Unlocks, 6: Globe, 7: Nokia, 11: Crt, 12: QuickChecks, 15: Personality, 16: Keepsake };
-// These slides letter their own footer.
-const ownFooter = [2, 8, 9];
-const modulePaths = { 2: '02', 8: '08', 9: '09', 10: '10', 14: '14' };
-let puzzleArt;
-
-async function mountPuzzle(host, data) {
-  puzzleArt ??= fetch(reference('notification-puzzle.svg')).then((res) => {
-    if (!res.ok) throw new Error('Puzzle artwork failed to load');
-    return res.text();
-  }).catch((error) => { puzzleArt = undefined; throw error; });
-  const art = new DOMParser().parseFromString(await puzzleArt, 'image/svg+xml').documentElement;
-  if (art.localName !== 'svg') throw new Error('Puzzle artwork failed to load');
-  const total = art.querySelector('#notification-total');
-  const daily = art.querySelector('#daily-average');
-  if (data.count == null) art.querySelector('#removable-notification-piece').setAttribute('display', 'none');
-  else {
-    total.textContent = number(data.count);
-    if (data.count >= 10000) total.setAttribute('font-size', '48');
-  }
-  daily.textContent = number(data.daily);
-  // The captions were drawn too small to read on a phone.
-  for (const [value, y, size, words] of [[total, 684, 23, 'notifications'], [daily, 186, 23, 'every day']]) {
-    const caption = value.nextElementSibling;
-    caption.textContent = words;
-    for (const [key, v] of Object.entries({ y, 'font-size': size, 'font-family': 'DM Sans', 'font-weight': 700, stroke: 'none' })) caption.setAttribute(key, v);
-  }
-  // The plaid carries on above the card on a tall phone.
-  const plaid = art.querySelector('#red-plaid').cloneNode();
-  plaid.removeAttribute('id');
-  plaid.setAttribute('transform', 'scale(1 -1)');
-  art.prepend(plaid);
-  host.replaceChildren(art);
-  return { destroy: () => art.remove() };
+function Peak(props) {
+  const { month } = props.data;
+  return <><Plate src={calendarPaper(month)} className="ref-full" /><div className="ref-full" style={{ color: inks[month - 1][2], '--wait': settled(props.data) + 'ms' }}><Calendar {...props} /></div></>;
 }
 
+const scenes = { 1: Keys, 2: Peak, 3: Receipt, 4: Balloons, 5: Unlocks, 6: Globe, 7: Nokia, 8: Claw, 11: Crt, 12: QuickChecks, 13: Puzzle, 15: Personality };
+// These call onReady themselves, once their artwork is drawn.
+const waits = [1, 2, 8, 13, 15];
+// These slides letter their own footer.
+const ownFooter = [9];
+const modulePaths = { 9: '09', 10: '10', 14: '14' };
 function SourceArt({ card, animate, onReady }) {
   const host = useRef(null);
   const [ready, setReady] = useState(false);
@@ -389,15 +331,10 @@ function SourceArt({ card, animate, onReady }) {
     let alive = true;
     let mounted;
     async function start() {
-      if (card.id === 13) mounted = await mountPuzzle(node, card.data);
-      else {
-        const source = new URL(wrapped('motion/' + modulePaths[card.id] + '/index.js'), location.origin);
-        const module = await import(/* @vite-ignore */ source.href);
-        if (!alive) return;
-        mounted = module.mount(node, {
-          ...card.data, pillow: drawPillow, autoplay: animate, reducedMotion: !animate, controls: false, showReplay: false,
-        });
-      }
+      const source = new URL(wrapped('motion/' + modulePaths[card.id] + '/index.js'), location.origin);
+      const module = await import(/* @vite-ignore */ source.href);
+      if (!alive) return;
+      mounted = module.mount(node, { ...card.data, autoplay: animate, reducedMotion: !animate, controls: false, showReplay: false });
       if (!alive) { mounted.destroy(); return; }
       await mounted.ready;
       // Committed first, or a busy page can export the fallback.
@@ -420,7 +357,7 @@ function SourceArt({ card, animate, onReady }) {
 // A tall phone shows more than 9:16. Plain backgrounds stretch up to fill it. These have things drawn on or into them,
 // so a second copy carries on from the card's top edge instead; reference.css sets how far each one stretches.
 const above = {
-  1: () => wrapped('01-screen-time/background.webp'), 2: (data) => wrapped(`motion/02/art/paper-${String(data.month).padStart(2, '0')}.jpg`),
+  1: () => '/assets/deck/keys-wall.webp', 2: (data) => calendarPaper(data.month),
   4: () => emptySky, 5: () => wrapped('05-unlocks/bronze-escutcheon-only.jpg'), 9: () => wrapped('motion/09/assets/top.webp'),
   10: () => wrapped('motion/10/assets/scene.webp'), 11: () => reference('crt-room.svg'), 14: () => wrapped('motion/14/assets/wall.webp'), 15: () => '/assets/room/ufo-sky.png',
 };
@@ -428,9 +365,8 @@ const above = {
 export function ReferenceArt({ card, animate = false, onReady }) {
   const Scene = card.Scene || scenes[card.id];
   const period = !ownFooter.includes(card.id) && (card.data.period || card.data.footer);
-  const waits = card.id === 15;
   const note = noteFor(card);
-  useEffect(() => { if (Scene && !waits) onReady?.(); }, [Scene, waits, onReady]);
+  useEffect(() => { if (Scene && !waits.includes(card.id)) onReady?.(); }, [Scene, card.id, onReady]);
   return <article className={`ref-art ref-art-${card.id}${animate ? ' ref-playing' : ''}`} style={{ backgroundColor: card.color }} role="img" aria-label={card.alt}>
     {above[card.id] && <img className="ref-above" src={above[card.id](card.data)} alt="" />}
     {Scene ? <Scene data={card.data} animate={animate} onReady={onReady} /> : <SourceArt card={card} animate={animate} onReady={onReady} />}

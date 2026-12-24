@@ -1,4 +1,5 @@
 import { Avatar } from './ui.jsx';
+import { isCutout } from './lib/avatars.js';
 
 const prop = (name) => `/assets/room/${name}.webp`;
 const cq = (n) => `${Math.round(n * 100) / 100}cqw`;
@@ -44,7 +45,7 @@ function Cake({ data }) {
   return <>
     <Backdrop name="cake-table" />
     <div className="room-invite"><span>THE WHOLE CAKE</span><h2>{data.total} a day,<br />together.</h2>
-      <p>{data.slices.length > 1 ? `${data.biggest.name} ate the biggest slice.` : 'And nobody to share it with yet.'}</p></div>
+      <p>{data.biggest.name} ate the bigger slice.</p></div>
     <div className="room-cake"><div className="room-cake-turn">
       <i className="room-cake-shadow" />
       {slices.map((slice) => {
@@ -61,8 +62,8 @@ function Cake({ data }) {
       })}
       {slices.map((slice) => {
         // Held a little towards the viewer, so no strawberry covers a name.
-        const many = slices.length > 5, reach = slices.length < 2 ? 0 : (many ? 27 : 21) + (slice.i === 0 ? 8 : 2);
-        return <div key={slice.id} className="room-flag" style={{ '--i': slice.i, transform: `translate3d(${cq(slice.x * reach)},${cq(slice.y * reach)},${cq(TOP - .5)}) rotateX(${TILT}deg) translateZ(${cq(12)}) scale(${many ? .74 : .86})` }}>
+        const reach = slices.length < 2 ? 0 : 21 + (slice.i === 0 ? 8 : 2);
+        return <div key={slice.id} className="room-flag" style={{ '--i': slice.i, transform: `translate3d(${cq(slice.x * reach)},${cq(slice.y * reach)},${cq(TOP - .5)}) rotateX(${TILT}deg) translateZ(${cq(12)}) scale(.86)` }}>
           <div><b>{slice.percent}%</b><span>{slice.name}</span></div>{slice.avatar && <Avatar name={slice.avatar} />}
         </div>;
       })}
@@ -70,13 +71,8 @@ function Cake({ data }) {
   </>;
 }
 
-// Where each ball comes to rest on the floor: centre x, bottom y, size. Further back is higher and smaller.
-const ballSpots = {
-  1: [[50, 171, 29]], 2: [[24, 169, 28], [76, 170, 28]], 3: [[16, 163, 26], [50, 172, 28], [84, 164, 26]],
-  4: [[13.5, 159, 24], [37, 171.5, 27], [65.5, 170, 26], [87, 157.5, 23]],
-  5: [[12, 154, 22], [27, 169.5, 25], [53, 172.5, 25], [78, 168, 24], [89, 151, 21]],
-  6: [[11, 149, 21], [16, 170.5, 22], [39, 172, 23], [63, 172.5, 23], [86, 169, 22], [90, 146, 20]],
-};
+// Where each ball comes to rest on the floor: centre x, bottom y, size.
+const ballSpots = { 1: [[50, 171, 29]], 2: [[24, 169, 28], [76, 170, 28]] };
 
 function Gumball({ data }) {
   const spots = ballSpots[data.flavours.length];
@@ -90,25 +86,22 @@ function Gumball({ data }) {
       <img className="room-heap" src={prop('gumball')} alt="" />
       <img className="room-crank" src={prop('crank')} alt="" />
     </div>
-    {data.flavours.map((ball, i) => ({ ...ball, i, spot: spots[i] })).sort((a, b) => a.spot[1] - b.spot[1]).map(({ i, spot: [x, y, size], ...ball }) => <div key={ball.id} className="room-ball-spot"
+    {data.flavours.map((ball, i) => ({ ...ball, i, spot: spots[i] })).map(({ i, spot: [x, y, size], ...ball }) => <div key={ball.id} className="room-ball-spot"
       style={{ '--c': ball.color, '--i': i, '--size': cq(size), '--fromx': cq(48 - x), '--fromy': cq(143 - y), '--spin': `${(48 - x) * 14}deg`, left: cq(x), top: cq(y - 2.5) }}>
       <i className="room-ball-shadow" />
       <div className="room-ball"><div><Avatar name={ball.avatar} /><b>{ball.name}</b><span>{ball.label}</span><small>{ball.time}</small></div></div>
     </div>)}
-    {data.more > 0 && <p className="room-more room-ink">+{data.more} more in the machine</p>}
   </>;
 }
 
-const signArt = [['yellow', 'left', '#43250f', 15, 68, -6], ['dark', 'right', '#f1dfe8', 23, 65, 3], ['orange', 'left', '#fff0dc', 9, 70, -2], ['green', 'right', '#f8e38a', 26, 67, 6], ['yellow', 'left', '#43250f', 13, 66, 3], ['dark', 'right', '#f1dfe8', 24, 66, -4]];
+const signArt = [['yellow', 'left', '#43250f', 15, 68, -6], ['dark', 'right', '#f1dfe8', 23, 65, 3]];
 
 function Signpost({ data }) {
-  const count = data.signs.length;
-  const gap = Math.min(25, 104 / count);
-  const first = 47 + (count > 4 ? 5 : (4 - count) * 9);
+  const gap = 25, first = 65;
   return <>
     <Backdrop name="sign-bg" />
     <img className="room-cloud" src={prop('cloud-2')} alt="" style={{ top: cq(62), '--w': '34cqw', '--s': '-20s' }} />
-    <div className="ref-copy room-sky"><span>IF ANYONE’S LOOKING</span><h2>Where to find everyone.</h2></div>
+    <div className="ref-copy room-sky"><span>IF ANYONE’S LOOKING</span><h2>Where to find you both.</h2></div>
     <img className="room-cloud" src={prop('cloud-3')} alt="" style={{ top: cq(118), '--w': '27cqw', '--s': '-6s' }} />
     <i className="room-post-shadow" />
     <i className="room-post" style={{ top: cq(first - 5) }} />
@@ -117,25 +110,21 @@ function Signpost({ data }) {
       return <div key={sign.id} className={`room-sign room-sign-${points}`} style={{ '--i': i, '--tilt': `${tilt}deg`, '--post': cq(49.7 - left), left: cq(left), width: cq(width), height: cq(gap * .86), top: cq(first + i * gap), color }}>
         <img src={prop('sign-' + art)} alt="" />
         <i className="room-nail" /><i className="room-nail" />
-        <div><b style={{ fontSize: fit(sign.app, width - 24, Math.min(9, gap * .36)) }}>{sign.app}</b><span><Avatar name={sign.avatar} />{sign.name} · {sign.time}</span></div>
+        <div><b style={{ fontSize: fit(sign.app, width - 24, 9) }}>{sign.app}</b><span><Avatar name={sign.avatar} />{sign.name} · {sign.time}</span></div>
       </div>;
     })}
     <img className="room-flowers" src={prop('flowers')} alt="" />
     <img className="room-flowers room-flowers-back" src={prop('flowers')} alt="" />
-    {data.more > 0 && <p className="room-more room-sky">+{data.more} more down the road</p>}
   </>;
 }
 
-// Everybody drops a different flavour: art, width, turn, and which side of the puddle has room for the chalk.
-const flavours = [['choc', 40, 0], ['vanilla', 52, 0], ['straw', 60, 8], ['mint', 42, 0], ['ube', 58, -14], ['milk', 42, 12]];
-const scoopSpots = {
-  1: [[50, 122]], 2: [[30, 96], [64, 149]], 3: [[27, 92], [70, 108], [32, 150]], 4: [[24, 84], [72, 90], [30, 132], [75, 151]],
-  5: [[23, 75], [73, 79], [27, 112], [75, 123], [38, 154]], 6: [[23, 75], [74, 77], [27, 109], [75, 118], [27, 145], [75, 158]],
-};
+// Each drops a different flavour: art, width and turn.
+const flavours = [['choc', 40, 0], ['straw', 60, 8]];
+const scoopSpots = { 1: [[50, 122]], 2: [[30, 96], [64, 149]] };
 
 function Spill({ data }) {
   const count = data.scoops.length;
-  const scale = { 1: 1.5, 2: 1.2, 3: 1, 4: .8 }[count] ?? .66;
+  const scale = count > 1 ? 1.2 : 1.5;
   return <>
     <Backdrop name="spill-bg" />
     <div className="ref-copy room-chalk"><span>THE APP ONLY THEY WOULD OPEN</span><h2>Guilty flavours.</h2></div>
@@ -145,10 +134,9 @@ function Spill({ data }) {
       return <div key={scoop.id} className="room-scoop" style={{ '--i': i, '--w': cq(width * scale), '--turn': `${turn}deg`, left: cq(x), top: cq(y) }}>
         <i className="room-splash" />
         <img src={prop('ice-' + art)} alt="" />
-        <div className="room-chalk"><b style={{ fontSize: fit(scoop.app, 40, count > 4 ? 6.4 : 8.4) }}>{scoop.app}</b><span><Avatar name={scoop.avatar} />{scoop.name} · {scoop.time}</span></div>
+        <div className="room-chalk"><b style={{ fontSize: fit(scoop.app, 40, 8.4) }}>{scoop.app}</b><span><Avatar name={scoop.avatar} />{scoop.name} · {scoop.time}</span></div>
       </div>;
     })}
-    {data.more > 0 && <p className="room-more room-chalk">+{data.more} more on the pavement</p>}
   </>;
 }
 
@@ -179,34 +167,58 @@ function hairline(angle, r, seed) {
 }
 
 function Plate({ data }) {
-  const count = data.pieces.length;
-  const width = 2 * Math.PI / count;
-  const start = count === 2 ? -1.1 : -Math.PI / 2 - .22 - (count === 3 || count === 5 ? width / 2 : 0);
+  const width = Math.PI, start = -1.1;
   const breaks = data.pieces.map((_, i) => crack(start + i * width, i + 1));
   const polygon = (points) => `polygon(${points.map(([x, y]) => `${x.toFixed(2)}% ${y.toFixed(2)}%`).join(',')})`;
-  const text = { 2: 1.15, 3: 1.05, 4: 1 }[count] ?? .78;
   return <>
     <Backdrop name="plate-bg" />
-    <div className="ref-copy room-cream"><span>CLOSEST MATCH: {data.a.toUpperCase()} × {data.b.toUpperCase()}</span><h2 style={{ fontSize: fit(data.verdict, 90, 13) }}>{data.verdict[0].toUpperCase() + data.verdict.slice(1)}.</h2></div>
+    <div className="ref-copy room-cream"><span>{data.score}% THE SAME</span><h2 style={{ fontSize: fit(data.verdict, 90, 13) }}>{data.verdict[0].toUpperCase() + data.verdict.slice(1)}.</h2></div>
     <div className="room-plate">
       {data.pieces.map((piece, i) => {
         const from = start + i * width, mid = from + width / 2;
         const rim = Array.from({ length: 9 }, (_, k) => point(from + width * k / 8, 56));
-        const clipPath = polygon([...breaks[i], ...rim, ...[...breaks[(i + 1) % count]].reverse()]);
-        const [x, y] = point(mid, count === 2 ? 26 : 29);
+        const clipPath = polygon([...breaks[i], ...rim, ...[...breaks[1 - i]].reverse()]);
+        const [x, y] = point(mid, 26);
         return <div key={piece.id} className="room-piece" style={{ '--i': i, '--x': cq(Math.cos(mid) * 3), '--y': cq(Math.sin(mid) * 3), '--fx': cq(Math.cos(mid) * -2), '--fy': cq(-70), '--r': `${wobble(i + 3) * 5}deg`, transformOrigin: `${x}% ${y}%` }}>
           <img className="room-piece-edge" src={prop('plate')} alt="" style={{ clipPath }} />
           <img src={prop('plate')} alt="" style={{ clipPath }} />
           <svg viewBox="0 0 100 100" style={{ clipPath }} aria-hidden="true"><path d={[0, 1, 2].map((k) => hairline(from + width * (.2 + k * .3), k === 1 ? 49 : 47, i * 5 + k)).join('')} /></svg>
-          <div className="room-piece-stat" style={{ left: `${x}%`, top: `${y}%`, fontSize: cq(text) }}>
-            <Avatar name={piece.avatar} /><strong>{piece.score}%</strong><b>{piece.name}</b><span>like {piece.twin}</span>
+          <div className="room-piece-stat" style={{ left: `${x}%`, top: `${y}%`, fontSize: cq(1.15) }}>
+            <Avatar name={piece.avatar} /><b>{piece.name}</b><strong>{piece.time}</strong><span>{piece.what}</span>
           </div>
         </div>;
       })}
       {[0, 1, 2, 3, 4].map((k) => <i key={k} className="room-chip" style={{ '--i': k, left: `${HUB[0] + wobble(k + 20) * 13}%`, top: `${HUB[1] + wobble(k + 31) * 13}%`, transform: `rotate(${wobble(k) * 300}deg) scale(${.7 + wobble(k + 9) * .8})` }} />)}
     </div>
-    <p className="room-piece-note">{data.more ? `+${data.more} more under the table.` : 'Based on the apps and categories you share.'}</p>
+    <p className="room-piece-note">{data.both ? `${data.both} is the one you share the most.` : 'Not one app in common.'}</p>
   </>;
 }
 
-export const roomScenes = { cake: Cake, gumball: Gumball, signpost: Signpost, spill: Spill, plate: Plate };
+// A pressed metal star, lit from the top left.
+const points = Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? 20 : 48, turn = (i * 36 - 90) * Math.PI / 180; return [50 + r * Math.cos(turn), 50 + r * Math.sin(turn)].map((n) => n.toFixed(1)).join(' '); });
+const shine = ['#e9e9e4', '#8d8f8f', '#b9bab6', '#6d7070', '#a3a5a2', '#7c7f80', '#d5d6d1', '#94979a', '#f7f7f3', '#aeb0ae'];
+const Star = ({ style }) => <svg className="yb-star" viewBox="0 0 100 100" style={style} aria-hidden="true">{points.map((from, i) => <path key={i} d={`M50 50L${from}L${points[(i + 1) % 10]}Z`} fill={shine[i]} stroke={shine[i]} strokeWidth=".6" />)}</svg>;
+const starAt = [[88, -3, 14], [-5, 20, -9], [84, 66, 30], [6, 86, 8], [40, -6, -20]];
+
+/** A school portrait, signed, with a star for every award. Sizes are in em, so it works on a page and on a card. */
+export const Portrait = ({ name, avatar, stars, i = 0 }) => <div className="yb-photo">
+  <span className={isCutout(avatar) ? 'yb-cut' : 'yb-oval'}><img src={prop(`avatar-${avatar}`)} alt="" draggable="false" /></span>
+  <span className="yb-sign" style={{ fontSize: `${Math.min(3.6, 28 / name.length)}em`, '--turn': `${[-13, -7, -16, -10][i % 4]}deg` }} aria-hidden="true">{name}</span>
+  {starAt.slice(0, stars).map(([x, y, turn], n) => <Star key={n} style={{ left: `${x}%`, top: `${y}%`, rotate: `${turn + i * 11}deg`, '--n': n }} />)}
+</div>;
+
+function ClassPhoto({ data }) {
+  const count = data.people.length + (data.more ? 1 : 0), columns = count <= 4 ? 2 : 3, rows = Math.ceil(count / columns);
+  // As large as both the width and the height allow.
+  const size = Math.min(88 / (columns * 13.6), 138 / (rows * 20.4));
+  return <div className="yb-page">
+    <i className="yb-greys" /><i className="yb-inks" />
+    <div className="yb-title"><span>TOGETHER, {data.total.toUpperCase()} A DAY</span><h2>Class of {new Date().getFullYear()}.</h2></div>
+    <ul style={{ fontSize: cq(size), gridTemplateColumns: `repeat(${columns}, 12.4em)` }}>{data.people.map((m, i) => <li key={m.id}>
+      <Portrait {...m} i={i} stars={m.awards.length} />
+      <p><b>{i + 1}. {m.name}</b><b>{m.time}</b></p><small>{m.awards[0]?.title ?? m.likely}</small>
+    </li>)}{data.more > 0 && <li className="yb-more">+{data.more} more</li>}</ul>
+  </div>;
+}
+
+export const roomScenes = { cake: Cake, gumball: Gumball, signpost: Signpost, spill: Spill, plate: Plate, class: ClassPhoto };

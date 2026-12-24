@@ -1,5 +1,6 @@
 import { CATS } from './categories.js';
-import { NIGHT_OWL, nightShare, peakHour } from './compare.js';
+import { TYPES, typeOf } from './cats.js';
+import { nightShare, peakHour } from './compare.js';
 import { fmt, isoDate } from './payload.js';
 
 const DAY = 86400;
@@ -25,9 +26,9 @@ const headlines = {
   shopping: 'Add to cart', dating: 'Swipe era', finance: 'Money moves', maps: 'Going places', reading: 'Well read', tools: 'Tinkering',
 };
 const palette = [
-  '#87977b', '#602238', '#702126', '#216985', '#291e14',
-  '#1b1d14', '#60ad9e', '#fcfcfb', '#243e31', '#302536',
-  '#362242', '#778d99', '#431c29', '#a3ae0c', '#191517', '#f7e2ab',
+  '#141314', '#602238', '#702126', '#216985', '#291e14',
+  '#1b1d14', '#60ad9e', '#0b0a0b', '#77736c', '#302536',
+  '#362242', '#778d99', '#050406', '#a3ae0c', '#191517',
 ];
 
 export function categorySplit(cats) {
@@ -176,14 +177,15 @@ export function referenceDeck(p) {
     shares: p.sharesTotal, caption: 'Links, photos and posts you just had to pass along.', footer: recent,
   }, `CHOOSER_ACTION events from ${recent} only. Android doesn't retain share-sheet history for the year.`);
 
-  const [type, line] = nightShare(p) > NIGHT_OWL
-    ? ['Night Owl', 'The internet gets a little quieter after midnight.']
-    : (p.checks >= 25 || p.unlocks >= 50)
-      ? ['Checker', 'A quick check rarely stays a quick check.']
-      : ['Pacer', 'A little screen time, a little breathing room.'];
+  const late = p.hourly ? [2, 3, 4].reduce((sum, h) => sum + p.hourly[h], 0) / (p.hourly.reduce((x, y) => x + y, 0) || 1) : 0;
+  const type = typeOf({ night: nightShare(p), late, top: categories[0]?.key, checks: p.checks, unlocks: p.unlocks }), { line } = TYPES[type];
   add(15, 'Your type', `The ${type}. ${line}`, { type, line },
-    `Derived from ${recent} hourly night share and unlock frequency.`);
+    `Derived from ${recent} hourly night share, top category and unlock frequency.`);
+  return cards;
+}
 
+/** What the keepsake is made of: the figures from the slides, and the total in days. */
+export function keepsakeData(p, cards = referenceDeck(p)) {
   const stat = (id) => cards.find((card) => card.id === id)?.data;
   const apps = stat(3)?.rows.filter((row) => !row.masked) ?? [];
   const pillow = ({ name, time }) => ({ app: name, value: time, label: name });
@@ -198,12 +200,14 @@ export function referenceDeck(p) {
     stat(10) && { art: 'envelope', value: 'Since ' + stat(10).year, label: stat(10).app },
     stat(12) && { art: 'sign', value: number(stat(12).count), label: 'quick checks a day' },
   ].filter(Boolean);
-  // A phone that shares fewer stats still gets a full fridge.
+  // A phone that shares fewer stats still gets a full set.
   items.push(...apps.slice(1, 1 + Math.max(0, 10 - items.length)).map(pillow));
-  add(16, 'Keepsake', `Your fridge of stats. ${items.map((item) => `${item.label}: ${item.value}`).join(', ')}`, {
-    items, type, title: year ? 'YOUR YEAR IN A FRIDGE' : `YOUR LAST ${p.days} DAYS`,
-    amount: total >= 2 * DAY ? `${dayCount} days` : `${number(Math.round(total / 3600))} hours`,
-    line: year ? 'online this year' : `online in ${p.days} days`, period: recorded,
-  }, `Collects the figures from the earlier slides.`);
-  return cards;
+  const { total, dayCount, period } = stat(1), year = p.year, days = total >= 2 * DAY;
+  return {
+    items, type: stat(15).type, title: year ? 'YOUR YEAR ONLINE' : `YOUR LAST ${p.days} DAYS`,
+    amount: days ? `${dayCount} days` : `${number(Math.round(total / 3600))} hours`,
+    line: year ? 'online this year' : `online in ${p.days} days`, period,
+    // [figure, what it counts, the line under it]: the big words of the photo keepsakes.
+    headline: [days ? dayCount : Math.round(total / 3600), days ? 'Days' : 'Hours', year ? 'of screentime this year' : `of screentime in ${p.days} days`],
+  };
 }

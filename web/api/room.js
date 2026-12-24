@@ -6,7 +6,7 @@ const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const rand = (n, chars) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (x) => chars[x % chars.length]).join('');
 // The memberId is the client's write secret; only its hash is ever stored in a path or returned by GET.
 const publicIdOf = async (id) => Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id))).toString('hex').slice(0, 12);
-const json = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
+const json = (body, status = 200, headers) => Response.json(body, { status, headers: { 'cache-control': 'no-store', ...headers } });
 
 async function readRoom(code) {
   const { blobs } = await list({ prefix: `rooms/${code}/`, limit: MAX_MEMBERS + 5 });
@@ -26,7 +26,8 @@ export async function GET(request) {
   if (!code || !ROOM_RE.test(code)) return json({ error: 'bad room code' }, 400);
   const members = await readRoom(code);
   if (!members.length) return json({ error: 'room not found' }, 404);
-  return json({ code, members });
+  // Open rooms look again every 30 seconds. Vercel answers people in the same room from one read of the store.
+  return json({ code, members }, 200, { 'vercel-cdn-cache-control': 'max-age=20' });
 }
 
 // POST { code?, memberId?, member } → creates the room when code is absent, else joins / updates your own entry.

@@ -1,15 +1,23 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Icon, Avatar, Hand, Link, QR, store } from './ui.jsx';
 import { CreateRoom, Window } from './App.jsx';
-import { ReferenceNav } from './reference-home.jsx';
+import { FooterNav, ReferenceNav } from './reference-home.jsx';
 import { DeckPlayer } from './reference-player.jsx';
-import { roomScenes } from './room-art.jsx';
+import { Portrait, roomScenes } from './room-art.jsx';
+import { ShareCard } from './gallery.jsx';
 import { Scenery } from './scenery.jsx';
 import { avatarOf } from './lib/avatars.js';
+import { group } from './lib/compare.js';
 import { demoRoom } from './lib/demo.js';
 import { fmt, redact } from './lib/payload.js';
-import { leaderboard, roomAwards, roomDeck } from './lib/room-deck.js';
+import { duoDeck, groupCard, leaderboard, yearbook } from './lib/room-deck.js';
 import { sanitizeMember } from './lib/sanitize.js';
+
+// People who haven't changed stay the same objects, so a slide that's playing isn't interrupted.
+const merge = (was = [], now) => {
+  const next = now.map((m) => was.find((one) => JSON.stringify(one) === JSON.stringify(m)) ?? m);
+  return next.length === was.length && next.every((m, i) => m === was[i]) ? was : next;
+};
 
 export default function Room({ code }) {
   const isDemo = code === 'DEMO22';
@@ -21,16 +29,29 @@ export default function Room({ code }) {
   const me = store.me();
   const link = `${location.origin}/r/${code}`;
 
+  // Looks again by itself: every 30 seconds at first, then every 2 minutes, and only while someone's watching.
   useEffect(() => {
     if (isDemo) return;
-    const controller = new AbortController();
-    fetch(`/api/room?code=${code}`, { signal: controller.signal }).then(async (response) => {
-      const result = await response.json();
-      if (!controller.signal.aborted) setState(response.ok ? { members: result.members } : {
-        error: response.status === 404 ? 'There’s no room with this code. Check it with whoever sent it.' : 'The room couldn’t be loaded. Try refreshing.',
-      });
-    }).catch(() => { if (!controller.signal.aborted) setState({ error: 'The room couldn’t be loaded. Check your connection and refresh.' }); });
-    return () => controller.abort();
+    const controller = new AbortController(), since = Date.now();
+    let timer;
+    const look = async (fresh) => {
+      clearTimeout(timer);
+      if (!document.hidden) try {
+        const response = await fetch(`/api/room?code=${code}${fresh ? `&fresh=${Date.now()}` : ''}`, { signal: controller.signal });
+        const result = await response.json();
+        if (response.ok) setState((was) => ({ members: merge(was.members, result.members), at: new Date() }));
+        else throw new Error(response.status === 404 ? 'There’s no room with this code. Check it with whoever sent it.' : 'The room couldn’t be loaded. Try refreshing.');
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        // A look that fails later on changes nothing on the page; the next one may work.
+        setState((was) => (was.members ? was : { error: error instanceof TypeError ? 'The room couldn’t be loaded. Check your connection and refresh.' : error.message }));
+      }
+      timer = setTimeout(look, Date.now() - since < 10 * 60e3 ? 30e3 : 120e3);
+    };
+    const back = () => { if (!document.hidden) look(); };
+    look(tick > 0);
+    document.addEventListener('visibilitychange', back);
+    return () => { controller.abort(); clearTimeout(timer); document.removeEventListener('visibilitychange', back); };
   }, [code, tick, isDemo]);
 
   const members = useMemo(() => state.members || [], [state.members]);
@@ -50,7 +71,7 @@ export default function Room({ code }) {
       store.setRoom(code, result.memberId, result.publicId);
       store.setPending(null);
       // Shown at once: the reload takes seconds, and until then the join button would come back.
-      setState((s) => ({ members: [...(s.members || []).filter((m) => m.id !== result.publicId), { ...member, id: result.publicId }] }));
+      setState((s) => ({ ...s, members: [...(s.members || []).filter((m) => m.id !== result.publicId), { ...member, id: result.publicId }] }));
       setTick((t) => t + 1);
     } catch (error) { setStatus(error instanceof TypeError ? 'Joining didn’t work. Check your connection.' : error.message); }
     finally { setJoining(false); }
@@ -64,13 +85,13 @@ export default function Room({ code }) {
 
   return <div className="ref-site site-page ref-room">
     <Scenery clouds />
-    <ReferenceNav>{compare && <><a href="#slides">Slides</a><a href="#awards">Awards</a><a href="#leaderboard">Leaderboard</a></>}</ReferenceNav>
+    <ReferenceNav>{compare && <><a href="#slides">Blend</a><a href="#awards">Yearbook</a><a href="#leaderboard">Leaderboard</a></>}</ReferenceNav>
     <main className="room-main">
       <div className="room-hero">
         <div>
           <h1>{compare || !state.members ? <>You’re <em>online</em><br />together.</> : mine ? <>So far, it’s<br />just <em>you</em>.</> : <>You’ve been<br /><em>invited</em>.<Hand id="invite" className="beside" /></>}</h1>
-          <p>{compare ? 'Five slides, a few awards, and one very honest leaderboard.' : mine ? 'Send the link to your friends. The slides appear when the second person joins.' : 'Add your screen time to see how you compare.'}</p>
-          {compare && <a className="btn" href="#slides">Play our wrap<Icon name="play" /></a>}
+          <p>{compare ? 'Pick a friend and play your blend. Then see who won what.' : mine ? 'Send the link to your friends. This page fills up as they join.' : 'Add your screen time to see how you compare.'}</p>
+          {compare && <a className="btn" href="#slides">Play a blend<Icon name="play" /></a>}
         </div>
         <Window title={isDemo ? 'demo_room.exe' : 'room.exe'} className="room-window">
           <p className="room-code"><span>Room code</span><b>{code}</b></p>
@@ -79,6 +100,7 @@ export default function Room({ code }) {
           <ul className="room-roster" aria-label="In this room">{members.map((m, i) => <li key={m.id} style={{ '--i': i }}><Avatar name={avatarOf(m)} size={54} /><b>{m.name}{m.id === myId && m.name !== 'You' ? ' (you)' : ''}</b></li>)}</ul>
           {isDemo ? <p className="room-links"><Link className="btn" to="/start">Make a real one<Icon name="next" /></Link></p>
             : !state.error && <><p className="room-links"><button className="btn" onClick={share}>Invite friends<Icon name="invite" /></button><button className="link" onClick={() => setTick((t) => t + 1)}><Icon name="retry" />Refresh</button></p>
+              {state.at && <p className="room-fresh">Updated at {state.at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. New people show up by themselves.</p>}
               <details><summary>Show a QR code</summary><QR text={link} label="Scan to join" /></details></>}
           <p className="room-status" role="status">{status}</p>
         </Window>
@@ -96,25 +118,37 @@ export default function Room({ code }) {
         : mine && me && <div className="room-end"><h2>New numbers?</h2><p>Your card here is a snapshot. Connect your phone again whenever you like, then update it.</p>
           <p className="room-links"><button className="btn" onClick={join} disabled={joining}>{joining ? 'Updating…' : 'Update my card'}<Icon name="retry" /></button><CreateRoom p={me} label="Start another room" className="link" /></p></div>}
     </main>
+    <FooterNav />
   </div>;
 }
 
 function Together({ members, myId }) {
-  const cards = useMemo(() => roomDeck(members).map((card) => ({ ...card, Scene: roomScenes[card.id] })), [members]);
-  const { awards, champions } = useMemo(() => roomAwards(members), [members]);
+  // Closest match first.
+  const others = useMemo(() => group(members).pairs.filter(({ a, b }) => a.id === myId || b.id === myId).map(({ a, b }) => (a.id === myId ? b : a)), [members, myId]);
+  const [pick, setPick] = useState(null);
+  const me = members.find((m) => m.id === myId), friend = others.find((m) => m.id === pick) ?? others[0];
+  const cards = useMemo(() => duoDeck(me, friend).map((card) => ({ ...card, Scene: roomScenes[card.id] })), [me, friend]);
+  const people = useMemo(() => yearbook(members), [members]);
+  const whole = useMemo(() => ({ ...groupCard(members), Scene: roomScenes.class }), [members]);
   const board = useMemo(() => leaderboard(members), [members]);
   const inView = useReveal();
   return <>
-    <section id="slides" className="room-slides" aria-label="Room slides"><DeckPlayer cards={cards} name="chronic-room" flow exit={<a className="btn" href="#awards">On to the awards<Icon name="trophy" /></a>} /></section>
+    <section id="slides" className="room-slides" aria-label="Your blend">
+      <fieldset className="blend-pick"><legend>{others.length > 1 ? 'Blend me with' : `You and ${friend.name}`}</legend>
+        {others.length > 1 && <div>{others.map((m) => <button key={m.id} type="button" aria-pressed={m === friend} onClick={() => setPick(m.id)}><Avatar name={avatarOf(m)} size={58} />{m.name}</button>)}</div>}</fieldset>
+      <DeckPlayer key={friend.id} cards={cards} name={`chronic-${me.name}-${friend.name}`} flow exit={<a className="btn" href="#awards">On to the yearbook<Icon name="trophy" /></a>} />
+    </section>
 
     <section id="awards" className="room-awards" ref={inView}>
       <h2>And the awards<br />go to…<Hand id="awards" className="beside" /></h2>
-      <ul className="award-grid">{awards.map((award, i) => <li key={award.id} style={{ '--i': i }}>
-        <Avatar name={award.who.avatar} size={104} />
-        <div><h3>{award.title}</h3><b>{award.who.name}</b><strong>{award.value}</strong><p>{award.line}{award.of && ` Judged between the ${award.of} phones that share it.`}</p></div>
-      </li>)}</ul>
-      {champions.length > 0 && <><h3 className="champ-title">Champions by category</h3>
-        <ul className="champs">{champions.map((c, i) => <li key={c.cat} style={{ '--i': i, '--c': c.color }}><Avatar name={c.who.avatar} size={64} /><span>{c.label}</span><b>{c.who.name}</b><small>{c.time} a day</small></li>)}</ul></>}
+      <div className="yearbook"><i className="yb-greys" /><i className="yb-inks" />
+        <ul>{people.map((m, i) => <li key={m.id} style={{ '--i': i }}>
+          <Portrait {...m} i={i} stars={m.awards.length} />
+          <h3>{m.name}</h3><p>{m.likely}.</p>
+          {m.awards.length > 0 && <ul>{m.awards.map((award) => <li key={award.id} title={award.line}><b>{award.title}</b>{award.value}</li>)}</ul>}
+          {m.leads.length > 0 && <p className="yb-leads"><b>First in</b> {m.leads.join(' · ')}</p>}
+        </li>)}</ul>
+        {people.some((m) => m.awards.some((award) => award.of)) && <p className="yb-note">iPhones don’t share unlocks, notifications or hours, so those awards are between the Android phones.</p>}</div>
     </section>
 
     <section id="leaderboard" className="room-board" ref={inView}>
@@ -123,7 +157,8 @@ function Together({ members, myId }) {
         <span className="board-place">{i + 1}</span><Avatar name={m.avatar} size={i ? 58 : 86} />
         <div><b>{m.name}</b>{m.app && <small>Mostly {m.app}</small>}<i /></div><strong>{m.time}</strong>
       </li>)}</ol>
-      <p>Ranked by average time per day, so a 7-day iPhone and a 10-day Android compete fairly.</p></Window>
+      <p>Ranked by average time per day, so a 7-day iPhone and a 10-day Android compete fairly.</p>
+        <ShareCard card={whole} name="chronic-room">Share the whole group</ShareCard></Window>
     </section>
   </>;
 }
@@ -131,7 +166,7 @@ function Together({ members, myId }) {
 function useReveal() {
   const [observer] = useState(() => new IntersectionObserver((entries) => entries.forEach((entry) => {
     if (entry.isIntersecting) { entry.target.classList.add('is-in'); observer.unobserve(entry.target); }
-  }), { threshold: .12 }));
+  }), { rootMargin: '0px 0px -12% 0px' }));
   useEffect(() => () => observer.disconnect(), [observer]);
   return (node) => { if (node && !node.classList.contains('is-in')) observer.observe(node); };
 }

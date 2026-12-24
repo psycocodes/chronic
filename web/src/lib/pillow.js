@@ -1,8 +1,8 @@
-// Draws a stuffed felt pillow for any app: a height field for the stuffing, lit per pixel, matted fibres, a felt patch for the logo and a sewn edge.
+// Sews a felt pillow for any app: pulled-in sides, soft pointed corners, matted wool, and the logo cut from cream felt and stitched on.
 import { APP_ICONS } from './app-icons.js';
 
 const ALIAS = {
-  chrome: 'googlechrome', maps: 'googlemaps', photos: 'googlephotos', messages: 'googlemessages', firefox: 'firefoxbrowser', twitter: 'x', xtwitter: 'x',
+  chrome: 'googlechrome', meet: 'googlemeet', chatgpt: 'openai', drive: 'googledrive', calendar: 'googlecalendar', translate: 'googletranslate', keep: 'googlekeep', keepnotes: 'googlekeep', amazonprimevideo: 'primevideo', valorantmobile: 'valorant', maps: 'googlemaps', photos: 'googlephotos', messages: 'googlemessages', firefox: 'firefoxbrowser', twitter: 'x', xtwitter: 'x',
   facebookmessenger: 'messenger', gemini: 'googlegemini', chess: 'chessdotcom', ytmusic: 'youtubemusic', playstore: 'googleplay', googleplaystore: 'googleplay',
   myjio: 'jio', gpay: 'googlepay', bgmi: 'pubg', pubgmobile: 'pubg', battlegroundsindia: 'pubg', instagramlite: 'instagram', facebooklite: 'facebook', whatsappbusiness: 'whatsapp', tiktoklite: 'tiktok',
 };
@@ -18,144 +18,108 @@ export function pillowSpec(name) {
   return { color: FABRICS[[...key].reduce((sum, c) => sum * 31 + c.charCodeAt(0) >>> 0, 7) % FABRICS.length], letter };
 }
 
+const GOOGLE = /^(google|gmail)/;
+const SIZE = 300;
+const canvasOf = (w, h = w) => Object.assign(document.createElement('canvas'), { width: Math.round(w), height: Math.round(h) });
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-const mix = (a, b, t) => a + (b - a) * t;
 const step = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const hash = (x, y) => { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) | 0; n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296; };
 function noise(x, y) {
   const i = Math.floor(x), j = Math.floor(y), u = step(0, 1, x - i), v = step(0, 1, y - j);
-  return mix(mix(hash(i, j), hash(i + 1, j), u), mix(hash(i, j + 1), hash(i + 1, j + 1), u), v);
+  const top = hash(i, j) * (1 - u) + hash(i + 1, j) * u, low = hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u;
+  return top * (1 - v) + low * v;
 }
 
-function emblem({ path, letter }, size, blur) {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (blur) ctx.filter = `blur(${blur}px)`;
-  if (path) {
-    const scale = size * .43 / 24;
-    ctx.setTransform(scale, 0, 0, scale, size * .285, size * .285);
-    ctx.fill(new Path2D(path), 'evenodd');
-  } else {
-    ctx.font = `${size * .62}px Pixelta, serif`;
-    ctx.textAlign = 'center';
-    ctx.fillText(letter, size / 2, size * .7);
-  }
-  const { data } = ctx.getImageData(0, 0, size, size);
-  return Float32Array.from({ length: size * size }, (_, i) => data[i * 4 + 3] / 255);
-}
-
-
-// One tile of matted wool: thousands of short, curled fibres, some lighter and some darker than the cloth.
+// Matted wool, as a tile that is laid over the dyed cloth. Drawn once.
 let wool;
-function feltTile() {
+function felt() {
   if (wool) return wool;
-  const size = 256;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  ctx.fillStyle = '#808080';
-  ctx.fillRect(0, 0, size, size);
-  for (let i = 0; i < 5200; i++) {
-    const r = (n) => hash(i, n);
-    const x = r(1) * size, y = r(2) * size, angle = r(3) * 6.283, length = 5 + r(4) * 13, bend = (r(5) - .5) * 9;
-    ctx.strokeStyle = r(6) > .5 ? `rgba(255,255,255,${.07 + r(7) * .17})` : `rgba(0,0,0,${.06 + r(7) * .15})`;
-    ctx.lineWidth = .5 + r(8) * .8;
-    for (const ox of [0, x < 20 ? size : -size]) for (const oy of [0, y < 20 ? size : -size]) {
-      ctx.beginPath();
-      ctx.moveTo(x + ox, y + oy);
-      ctx.quadraticCurveTo(x + ox + Math.cos(angle) * length / 2 - Math.sin(angle) * bend, y + oy + Math.sin(angle) * length / 2 + Math.cos(angle) * bend, x + ox + Math.cos(angle) * length, y + oy + Math.sin(angle) * length);
+  wool = canvasOf(256);
+  const ctx = wool.getContext('2d');
+  for (let i = 0; i < 9000; i++) {
+    const r = (n) => hash(i, n), x = r(1) * 256, y = r(2) * 256, a = r(3) * 6.283, l = 2 + r(4) * 5, bend = (r(5) - .5) * 4;
+    ctx.strokeStyle = r(6) > .46 ? `rgba(255,255,255,${.04 + r(7) * .1})` : `rgba(40,16,24,${.05 + r(7) * .11})`;
+    ctx.lineWidth = .8 + r(8) * .8;
+    for (const ox of [0, x < 14 ? 256 : -256]) for (const oy of [0, y < 14 ? 256 : -256]) {
+      ctx.beginPath(); ctx.moveTo(x + ox, y + oy);
+      ctx.quadraticCurveTo(x + ox + Math.cos(a) * l / 2 - Math.sin(a) * bend, y + oy + Math.sin(a) * l / 2 + Math.cos(a) * bend, x + ox + Math.cos(a) * l, y + oy + Math.sin(a) * l);
       ctx.stroke();
     }
   }
-  const { data } = ctx.getImageData(0, 0, size, size);
-  wool = Float32Array.from({ length: size * size }, (_, i) => (data[i * 4] - 128) / 128);
   return wool;
 }
 
-/** `turn` is how far the pillow will be rotated on screen (degrees), so the light keeps coming from the top left. */
-export function drawPillow(name, { size = 260, turn = 0, seed = 1 } = {}) {
-  const spec = pillowSpec(name);
-  const raw = rgb(spec.color);
-  const grey = raw.reduce((a, b) => a + b) / 3;
-  const base = raw.map((c, k) => mix(mix(c, grey, .24), [196, 168, 140][k], .13) * .96 + 8);
-  const pale = Math.min(...raw) > 190;
-  const patch = pale ? [70, 58, 92] : [250, 240, 219];
-  const felt = feltTile();
-  const mark = emblem(spec, size, size / 420);
-  const soft = emblem(spec, size, size / 90);
-  const wide = emblem(spec, size, size / 34);
-  const height = new Float32Array(size * size);
-  const edge = new Float32Array(size * size);
-  const wooly = (x, y, off) => felt[((y / size * 260 * .98 + off) & 255) * 256 + ((x / size * 260 * .98 + off * 3) & 255)];
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const u = (x + .5) / size * 2.14 - 1.07, v = (y + .5) / size * 2.14 - 1.07, i = y * size + x;
-    const a = Math.abs(u) / (1 - .13 * Math.max(0, 1 - v * v)), b = Math.abs(v) / (1 - .13 * Math.max(0, 1 - u * u));
-    const d = (a ** 14 + b ** 14) ** (1 / 14) + wooly(x, y, seed * 31) * .012;
-    edge[i] = d;
+// The stuffing: where the pillow is, how much light each point catches and how much it loses. Shared by every pillow of the same cut.
+const cuts = new Map();
+function cut(kind) {
+  if (cuts.has(kind)) return cuts.get(kind);
+  const n = SIZE, height = new Float32Array(n * n), rim = new Float32Array(n * n);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const u = (x + .5) / n * 2.12 - 1.06, v = (y + .5) / n * 2.12 - 1.06, i = y * n + x;
+    // Each side is pulled in by its own amount, which leaves the corners sticking out like ears.
+    const pull = (side, along) => (.12 + .05 * hash(kind, side)) * (1 - Math.abs(along) ** 2.2);
+    const a = Math.abs(u) / (1 - pull(u > 0 ? 1 : 2, v)), b = Math.abs(v) / (1 - pull(v > 0 ? 3 : 4, u));
+    const d = (a ** 6 + b ** 6) ** (1 / 6) + (noise(x * .55, y * .55) - .5) * .011;
+    rim[i] = d;
     if (d >= 1) continue;
-    const gather = (along, side, near) => Math.sin(along * 15 + noise(along * 4 + seed, side) * 8) * Math.exp((near - .95) * 7) * .017 * (1 - along ** 4);
-    const pucker = gather(v, u > 0 ? 3 : 8, a) + gather(u, v > 0 ? 13 : 18, b);
-    const dent = (noise(u * 1.7 + seed * 7, v * 1.7) - .5) * .12;
-    height[i] = (Math.max(0, 1 - a ** 2.5) * Math.max(0, 1 - b ** 2.5)) ** .5 * (.56 + dent) + pucker + soft[i] * .03;
+    const corner = Math.min(1, a * b), fold = Math.sin(Math.atan2(1.1 - a, 1.1 - b) * 9 + kind * 2) * corner ** 3 * .035;
+    height[i] = ((1 - a ** 2.6) * (1 - b ** 2.6)) ** .46 * (.62 + (noise(u * 1.6 + kind * 5, v * 1.6) - .5) * .14) + fold;
   }
-  const angle = -turn * Math.PI / 180;
-  const [lx, ly, lz] = [-.45 * Math.cos(angle) + .6 * Math.sin(angle), -.45 * Math.sin(angle) - .6 * Math.cos(angle), .66];
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  const image = ctx.createImageData(size, size);
-  const at = (grid, x, y) => grid[Math.max(0, Math.min(size - 1, y)) * size + Math.max(0, Math.min(size - 1, x))];
-  const drop = Math.round(size / 65);
-  const [sx, sy] = [Math.round(-lx * drop * 1.4), Math.round(-ly * drop * 1.4)];
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const i = y * size + x, d = edge[i];
-    if (d >= 1) continue;
-    const m = mark[i];
-    const fuzz = m > .5 ? wooly(x, y, seed * 17 + 90) : wooly(x, y, seed * 31);
-    const nx = (at(height, x - 2, y) - at(height, x + 2, y)) * size / 6.6 + fuzz * .16;
-    const ny = (at(height, x, y - 2) - at(height, x, y + 2)) * size / 6.6 + fuzz * .16;
-    const n = 1 / Math.hypot(nx, ny, 1);
-    const light = Math.max(0, (nx * lx + ny * ly + lz) * n * .74 + .26);
-    // Shadows fall towards a deeper version of the wool, never towards black.
-    const depth = Math.min(1, (.34 + light * .84) * (.8 + .2 * step(1, .82, d)));
-    const under = Math.min(1, at(wide, x - sx, y - sy) * 1.5) * (1 - m) * .34;
-    const lift = 1 + fuzz * .5;
-    for (let k = 0; k < 3; k++) {
-      const shade = [.5, .36, .52][k];
-      const cloth = base[k] * mix(shade, 1.1, depth) * (1 - under) * lift + 9 * light;
-      const top = patch[k] * mix(.6, 1.04, depth) * (1 + fuzz * .26);
-      image.data[i * 4 + k] = mix(cloth, top, m);
-    }
-    image.data[i * 4 + 3] = 255 * Math.min(1, (1 - d) * size * .36);
+  const dark = canvasOf(n), lit = canvasOf(n), shape = canvasOf(n);
+  const [dc, lc, sc] = [dark, lit, shape].map((c) => c.getContext('2d')), [di, li, si] = [dc, lc, sc].map((c) => c.createImageData(n, n));
+  const at = (x, y) => height[Math.max(0, Math.min(n - 1, y)) * n + Math.max(0, Math.min(n - 1, x))];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const i = y * n + x, d = rim[i];
+    const nx = (at(x - 3, y) - at(x + 3, y)) * n / 9, ny = (at(x, y - 3) - at(x, y + 3)) * n / 9, l = Math.hypot(nx, ny, 1);
+    const light = (nx * -.42 + ny * -.62 + .66) / l, sink = step(.8, 1, d);
+    di.data.set([74, 34, 44, 255 * Math.min(.74, Math.max(0, .58 - light) * .9 + sink * .3)], i * 4);
+    li.data.set([255, 246, 230, 255 * Math.min(.5, Math.max(0, light - .72) * .8)], i * 4);
+    si.data[i * 4 + 3] = 255 * Math.min(1, Math.max(0, 1 - d) * n * .3);
   }
-  ctx.putImageData(image, 0, 0);
-  sew(ctx, size, seed, base);
-  return canvas;
+  dc.putImageData(di, 0, 0); lc.putImageData(li, 0, 0); sc.putImageData(si, 0, 0);
+  const made = { dark, lit, shape };
+  cuts.set(kind, made);
+  return made;
 }
 
-// Blanket stitch around the seam.
-function sew(ctx, size, seed, base) {
-  const light = base[0] * .3 + base[1] * .59 + base[2] * .11 < 175;
-  const place = (side, t, inset) => {
-    const reach = (1 - .13 * (1 - t * t)) * (1 - inset);
-    const [u, v] = [[t, -reach], [reach, t], [-t, reach], [-reach, -t]][side];
-    return [(u + 1.07) / 2.14 * size, (v + 1.07) / 2.14 * size];
+const cloth = (ctx, w, h, off, much = 1) => { ctx.save(); ctx.globalAlpha = much; ctx.fillStyle = ctx.createPattern(felt(), 'repeat'); ctx.translate(-off, -off * 2); ctx.fillRect(off, off * 2, w, h); ctx.restore(); };
+
+/** `wide` stretches the pillow; `turn` is how far it will be rotated on screen (degrees), so its shaded side stays underneath. */
+export function drawPillow(name, { size = 260, turn = 0, seed = 1, wide = 1 } = {}) {
+  const spec = pillowSpec(name), key = String(name).toLowerCase().replace(/[^a-z0-9]/g, '');
+  const google = GOOGLE.test(ALIAS[key] ?? key), base = rgb(spec.color);
+  const level = base[0] * .3 + base[1] * .59 + base[2] * .11, pale = google || level > 225;
+  const dye = pale ? [226, 210, 186] : base.map((c) => c * .84 + (level < 30 ? 26 : 0));
+  const w = size * wide, h = size, out = canvasOf(w, h), ctx = out.getContext('2d'), { dark, lit, shape } = cut(seed % 3);
+  ctx.fillStyle = `rgb(${dye})`; ctx.fillRect(0, 0, w, h);
+  cloth(ctx, w, h, seed * 37 % 200, pale ? .55 : 1);
+
+  // The logo is its own piece of felt, a little raised.
+  const logo = canvasOf(w, h), lc = logo.getContext('2d'), box = h * (spec.path ? .5 : .6), scale = box / 24;
+  const path = spec.path && new Path2D(spec.path);
+  const place = (c) => c.setTransform(scale, 0, 0, scale, (w - box) / 2, (h - box) / 2);
+  const draw = (c, how) => {
+    if (path) { place(c); if (how === 'stroke') c.stroke(path); else c.fill(path, 'evenodd'); c.setTransform(1, 0, 0, 1, 0, 0); return; }
+    c.font = `${h * .6}px Pixelta, serif`; c.textAlign = 'center';
+    c[how === 'stroke' ? 'strokeText' : 'fillText'](spec.letter, w / 2, h * .7);
   };
-  ctx.lineCap = 'round';
-  for (const [offset, style, width] of [[size / 190, '#1c122638', size / 74], [0, light ? '#fbeed2' : '#54406b', size / 92]]) {
-    ctx.strokeStyle = style;
-    ctx.lineWidth = width;
-    ctx.beginPath();
-    for (let side = 0; side < 4; side++) for (let k = 0; k < 13; k++) {
-      const wobble = (hash(side * 40 + k, seed) - .5) * .022;
-      const t = -.9 + k * .15 + wobble;
-      const [x0, y0] = place(side, t, .025), [x1, y1] = place(side, t + wobble, .105 + wobble);
-      const [x2, y2] = place(side, Math.min(.93, t + .15), .025);
-      ctx.moveTo(x1 + offset, y1 + offset);
-      ctx.lineTo(x0 + offset, y0 + offset);
-      if (k < 12) ctx.lineTo(x2 + offset, y2 + offset);
-    }
-    ctx.stroke();
+  lc.fillStyle = pale && !google ? '#4b3f5e' : '#f4ead6';
+  draw(lc, 'fill');
+  lc.globalCompositeOperation = 'source-atop';
+  if (google) for (const [i, color] of ['#d8261f', '#f7b509', '#1a56c9', '#1a7f3a'].entries()) { lc.fillStyle = color; lc.fillRect(i % 2 ? w / 2 : 0, i > 1 ? h / 2 : 0, w / 2, h / 2); }
+  cloth(lc, w, h, seed * 61 % 180);
+  // Whip stitches just inside the cut edge.
+  lc.strokeStyle = 'rgba(58,38,24,.42)'; lc.lineWidth = path ? h * .014 / scale : h * .014; lc.setLineDash(path ? [h * .012 / scale, h * .016 / scale] : [h * .012, h * .016]);
+  draw(lc, 'stroke');
+  const lift = h / 90, angle = -turn * Math.PI / 180, dx = Math.sin(angle), dy = Math.cos(angle);
+  ctx.save(); ctx.shadowColor = 'rgba(20,8,14,.5)'; ctx.shadowBlur = lift * 1.6; ctx.shadowOffsetX = lift * (.5 * dy + dx); ctx.shadowOffsetY = lift * (dy - .5 * dx); ctx.drawImage(logo, 0, 0); ctx.restore();
+
+  for (const [layer, mode] of [[dark, 'multiply'], [lit, 'screen']]) {
+    ctx.save(); ctx.globalCompositeOperation = mode; ctx.drawImage(layer, 0, 0, w, h); ctx.restore();
   }
+  const fall = ctx.createLinearGradient(w / 2 - dx * w * .5, h / 2 - dy * h * .5, w / 2 + dx * w * .5, h / 2 + dy * h * .5);
+  fall.addColorStop(.35, 'rgba(30,10,20,0)'); fall.addColorStop(1, 'rgba(30,10,20,.3)');
+  ctx.fillStyle = fall; ctx.fillRect(0, 0, w, h);
+  ctx.globalCompositeOperation = 'destination-in'; ctx.drawImage(shape, 0, 0, w, h);
+  return out;
 }

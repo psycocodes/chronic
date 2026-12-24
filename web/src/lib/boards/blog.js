@@ -1,9 +1,10 @@
 // Their own page from the web, blown up and cut together with everything else that was open.
 import { H, W, canvas } from '../keepsake.js';
+import { TYPES } from '../cats.js';
 import * as P from '../keepsake-parts.js';
 import { C, STAT_SHAPES, board, mixOf, paint, pick, statPiece } from '../keepsake-common.js';
 
-const { dice, disc, fade, fill, inkOn, make, mono, put, round, sans, shade, thin } = P;
+const { dice, disc, fade, fill, inkOn, make, mono, put, round, sans, thin } = P;
 const INK = '#0d0c10', TAU = Math.PI * 2;
 let ruler;
 const wide = (text, size, gap) => { ruler ??= canvas(1, 1).getContext('2d'); ruler.font = sans(size); ruler.letterSpacing = gap; return ruler.measureText(text).width; };
@@ -85,40 +86,13 @@ const halftone = (picture, ink, w, h, cell = 9) => make(w, h, (ctx) => {
   }
   ctx.fill();
 });
-/** House paint, put on with a wide dry brush and scratched into. */
-const daub = (color, second, w, h, seed, stars) => make(w, h, (ctx) => {
-  const roll = dice(seed), stroke = (y, thick, c, from, to, bow) => {
-    let tone = 0; // Neighbouring bristles pick up nearly the same paint.
-    for (let i = 0, n = Math.round(thick / 1.1); i < n; i++) {
-      tone = tone * .86 + (roll() - .48) * .22;
-      const v = y + i / n * thick, x0 = from + roll() * 60, x1 = to - roll() * roll() * 190;
-      ctx.globalAlpha = .75 + roll() * .25; ctx.strokeStyle = shade(c, tone); ctx.lineWidth = 1 + roll() * 2.6;
-      ctx.beginPath(); ctx.moveTo(x0, v + roll() * 2); ctx.bezierCurveTo(w * .35, v - bow + roll() * 3, w * .65, v + bow + roll() * 3, x1, v - bow * .5); ctx.stroke();
-    }
-  };
-  const band = h / 3.4; stroke(band * 2.25, band * 1.05, second, 0, w - 4, 10); stroke(12, band * 1.15, color, 4, w - 6, 9); stroke(band, band * 1.2, color, 26, w - 20, -12); stroke(band * 1.8, band * .75, color, 60, w - 60, 8);
-  ctx.globalAlpha = 1; ctx.strokeStyle = INK; ctx.lineWidth = 6;
-  if (stars) for (const [x, y, r] of [[48, 74, 31], [40, 160, 25], [50, 238, 29]]) { ctx.beginPath(); for (let i = 0; i <= 5; i++) { const a = i * 2 / 5 * TAU - Math.PI / 2 + .1; ctx.lineTo(x + Math.cos(a) * r + roll() * 5, y + Math.sin(a) * r + roll() * 5); } ctx.stroke(); }
-});
-/** A slice of fruit: kiwi, or anything with segments. */
-const slice = (kind, d = 300) => make(d, d, (ctx) => {
-  const r = d / 2, roll = dice(kind.length); ctx.translate(r, r);
-  const ring = (size, ...stops) => { const g = ctx.createRadialGradient(0, 0, 0, 0, 0, size); stops.forEach(([at, c]) => g.addColorStop(at, c)); ctx.beginPath(); for (let i = 0; i < 60; i++) { const a = i / 60 * TAU, s = size * (1 + Math.sin(a * 3 + 1) * .012); ctx.lineTo(Math.cos(a) * s, Math.sin(a) * s); } ctx.closePath(); ctx.fillStyle = g; ctx.fill(); };
-  if (kind === 'kiwi') {
-    ring(r - 2, [0, '#6b5a26'], [1, '#5c6b1c']); ring(r - 7, [0, '#d3e88c'], [.3, '#a6d041'], [.55, '#7fb728'], [.9, '#8ecb2c'], [1, '#c2dd6a']);
-    for (let i = 0; i < 170; i++) { const a = roll() * TAU, from = r * (.24 + roll() * .1), to = r * (.6 + roll() * .34); ctx.strokeStyle = i % 3 ? `rgba(222,241,150,${.12 + roll() * .3})` : `rgba(62,104,12,${.1 + roll() * .22})`; ctx.lineWidth = 1 + roll() * 4; line(ctx, [Math.cos(a) * from, Math.sin(a) * from], [Math.cos(a) * to, Math.sin(a) * to]); }
-    ctx.save(); ctx.scale(1, .82); ring(r * .33, [0, '#fbfbe6'], [.72, '#f0f3c6'], [1, '#d9e893']); ctx.restore();
-    for (let i = 0; i < 52; i++) { const a = i / 52 * TAU + roll() * .07; ctx.save(); ctx.rotate(a); ctx.translate(r * (.42 + (i % 3) * .075 + roll() * .03), 0); ctx.beginPath(); ctx.ellipse(0, 0, r * .046, r * .021, 0, 0, TAU); ctx.fillStyle = '#17150f'; ctx.fill(); ctx.beginPath(); ctx.ellipse(-r * .01, -r * .007, r * .014, r * .005, 0, 0, TAU); ctx.fillStyle = '#ffffffb3'; ctx.fill(); ctx.restore(); }
-  } else {
-    const [peel, flesh] = kind === 'orange' ? ['#ef7d0c', '#ff9a1f'] : ['#f2a03a', '#f2495c'];
-    ring(r - 2, [0, peel], [.96, peel], [1, shade(peel, -.25)]); ring(r - 13, [0, '#fff3d6'], [.9, '#fff0cf'], [1, '#ffdf9e']);
-    for (let i = 0; i < 10; i++) {
-      ctx.save(); ctx.rotate(i / 10 * TAU + .1); const path = new Path2D(`M${r * .09} 0L${r * .72} ${-r * .225}Q${r * .87} ${-r * .25} ${r * .87} 0Q${r * .87} ${r * .25} ${r * .72} ${r * .225}Z`), g = ctx.createRadialGradient(0, 0, 0, 0, 0, r * .9); g.addColorStop(0, shade(flesh, .35)); g.addColorStop(.6, flesh); g.addColorStop(1, shade(flesh, -.14)); ctx.fillStyle = g; ctx.fill(path); ctx.clip(path);
-      for (let k = 0; k < 26; k++) { const a = (roll() - .5) * .5, s = r * (.2 + roll() * .55), e = s + r * (.1 + roll() * .16); ctx.strokeStyle = roll() > .5 ? '#ffffff52' : shade(flesh, -.2).replace('rgb', 'rgba').replace(')', ',.35)'); ctx.lineWidth = 2 + roll() * 4; line(ctx, [Math.cos(a) * s, Math.sin(a) * s], [Math.cos(a) * e, Math.sin(a) * e]); }
-      ctx.restore();
-    }
-  }
-  ctx.fillStyle = fade(ctx, -r, -r, r, r, '#ffffff4d', '#ffffff00', '#00000014'); disc(ctx, 0, 0, r - 3); ctx.fill();
+/** A strip ripped off a sheet of coloured paper, with a fading screen of dots printed on it. The white core shows where it tore. */
+const torn = (kit, color, second, w, h, seed) => make(w, h, (ctx) => {
+  const roll = dice(seed), edge = (y, much, up) => { const points = []; let v = 0; for (let x = 0; x <= w; x += 7) { v = v * .82 + (roll() - .5) * much; points.push([x, y + v + (up ? 1 : -1) * Math.sin(x / w * Math.PI) * 9]); } return points; };
+  const top = edge(26, 13, true), low = edge(h - 26, 13), rip = (gap) => { ctx.beginPath(); top.forEach(([x, y], i) => ctx.lineTo(x, y + gap * (.6 + Math.sin(i * 1.7) * .4))); low.toReversed().forEach(([x, y], i) => ctx.lineTo(x, y - gap * (.7 + Math.sin(i * 1.3) * .5))); ctx.closePath(); };
+  rip(0); ctx.clip(); fill(ctx, '#fbf9f4', 0, 0, w, h); ctx.save(); rip(11); ctx.clip(); fill(ctx, color, 0, 0, w, h); ctx.fillStyle = second;
+  for (let row = 0, y = 0; y < h + 14; y += 9, row++) for (let x = row % 2 * 9; x < w; x += 18) { const r = 9.5 * Math.max(0, x / w - .38); if (r > .6) { disc(ctx, x, y, r); ctx.fill(); } }
+  ctx.restore(); P.crease(ctx, w, h, kit.art, .5, 'hard-light'); P.grain(ctx, w, h, .1);
 });
 
 // ---------- the widgets ----------
@@ -130,26 +104,29 @@ function monthOf({ period, amount }) {
   const year = to.getUTCFullYear(), month = to.getUTCMonth(), days = new Date(Date.UTC(year, month + 1, 0)).getUTCDate(), online = parseFloat(amount.replace(/,/g, '')) / (amount.includes('hour') ? 24 : 1);
   return { title: `${LONG[month]} ${year}`, start: new Date(Date.UTC(year, month, 1)).getUTCDay(), days, gone: Math.min(days, Math.max(1, Math.round(online / ((to - from) / 864e5 + 1) * days))) };
 }
-const widget = (kit, color, w = 276, h = 350) => make(w, h, (ctx) => {
-  const month = monthOf(kit), ink = inkOn(color) === '#fff' ? '#fff' : INK, red = ['red', 'hot'].some((n) => C[n] === color) ? '#ffe600' : '#dd1f1f';
-  fill(ctx, color, 0, 0, w, h); ctx.fillStyle = ink;
-  if (!month) { put(ctx, 'TIME ON MY PHONE', w / 2, 54, mono, 28, w - 40); tight(ctx, kit.amount, w / 2, 170, 120, w - 40, 'center'); put(ctx, kit.line.toUpperCase(), w / 2, 214, mono, 28, w - 40); fill(ctx, ink, 24, 250, w - 48, 3); put(ctx, kit.period.toUpperCase(), 24, 296, mono, 24, w - 48, 'left'); put(ctx, 'NO DAYS OFF', 24, 330, mono, 24, w - 48, 'left'); return; }
-  put(ctx, month.title, w / 2, 46, mono, 34, w - 40);
-  const at = (i) => [30 + i % 7 * 36, 116 + Math.floor(i / 7) * 31];
-  [...'SMTWTFS'].forEach((d, i) => put(ctx, d, at(i)[0], 84, mono, 24, 30));
-  for (let d = 1; d <= month.days; d++) { const i = d + month.start - 1, [x, y] = at(i); ctx.fillStyle = i % 7 ? ink : red; put(ctx, String(d), x, y, mono, 24, 30); }
-  ctx.strokeStyle = red; ctx.lineWidth = 4; const roll = dice(9);
-  for (let d = 0; d < month.gone; d++) { const [x, y] = at(d + month.start); line(ctx, [x - 13 + roll() * 4, y - 19 + roll() * 5], [x + 13 - roll() * 4, y + 3 - roll() * 5]); line(ctx, [x + 12 - roll() * 4, y - 19 + roll() * 5], [x - 12, y + 3 - roll() * 5]); }
-  ctx.fillStyle = ink; put(ctx, `ABOUT ${month.gone} OF ${month.days} DAYS`, 20, h - 38, mono, 25, w - 40, 'left'); put(ctx, 'WENT ON MY PHONE', 20, h - 14, mono, 25, w - 40, 'left');
+/** A page off the wall calendar: their photo on top, and a marker cross on every day the phone took. */
+const widget = (kit, color, w = 300, h = 420) => make(w, h, (ctx) => {
+  const month = monthOf(kit), ink = inkOn(color) === '#fff' ? '#fff' : INK, pic = 170, roll = dice(9);
+  ctx.beginPath(); ctx.rect(0, 10, w, h - 10); ctx.save(); ctx.clip(); fill(ctx, '#fdfcf9', 0, 0, w, h); ctx.drawImage(kit.photo(3, w, pic), 0, 10, w, pic); fill(ctx, color, 0, pic + 10, w, 42); ctx.fillStyle = ink;
+  put(ctx, month ? month.title : 'TIME ON MY PHONE', w / 2, pic + 40, sans, 26, w - 30);
+  if (month) {
+    const cw = (w - 20) / 7, top = pic + 74, tall = (h - top - 8) / Math.ceil((month.days + month.start) / 7), at = (i) => [10 + i % 7 * cw, top + Math.floor(i / 7) * tall];
+    [...'SMTWTFS'].forEach((d, i) => { ctx.fillStyle = i ? '#6d6f78' : '#d3202b'; put(ctx, d, 10 + (i + .5) * cw, top - 6, sans, 14, 30); });
+    ctx.strokeStyle = '#c9c7c0'; ctx.lineWidth = 1; for (let i = 0; i < month.days + month.start; i++) if (i >= month.start) ctx.strokeRect(...at(i), cw, tall);
+    for (let d = 1; d <= month.days; d++) { const i = d + month.start - 1, [x, y] = at(i); ctx.fillStyle = i % 7 ? INK : '#d3202b'; put(ctx, String(d), x + 5, y + 17, sans, 15, 30, 'left'); }
+    ctx.strokeStyle = '#e0262fd9'; ctx.lineWidth = 4.5; for (let d = 0; d < month.gone; d++) { const [x, y] = at(d + month.start), j = () => roll() * 6; line(ctx, [x + 5 + j(), y + 5 + j()], [x + cw - 4 - j(), y + tall - 4 - j()]); line(ctx, [x + cw - 5 - j(), y + 4 + j()], [x + 4 + j(), y + tall - 4 - j()]); }
+    ctx.save(); ctx.translate(w - 14, h - 14); ctx.rotate(-.06); ctx.strokeStyle = '#fff'; ctx.lineWidth = 7; ctx.fillStyle = '#e0262f'; ctx.font = P.hand(32); ctx.textAlign = 'right'; ctx.strokeText('x = phone', 0, 0); ctx.fillText('x = phone', 0, 0); ctx.restore();
+  } else { ctx.fillStyle = INK; tight(ctx, kit.amount, w / 2, pic + 150, 92, w - 40, 'center'); put(ctx, kit.line, w / 2, pic + 186, sans, 24, w - 40); put(ctx, kit.period, w / 2, h - 18, thin, 19, w - 40); }
+  P.crease(ctx, w, h, kit.art, .18, 'hard-light'); P.grain(ctx, w, h, .09); ctx.fillStyle = fade(ctx, 0, 10, 0, 40, '#0000002e', '#0000'); ctx.fillRect(0, 10, w, 30); ctx.restore();
+  // The wire it hangs from.
+  for (let x = 16; x < w - 8; x += 19) { disc(ctx, x, 22, 4); ctx.fillStyle = '#26232c'; ctx.fill(); for (const [dx, tone] of [[-1.6, '#5e6069'], [0, '#f4f5f8'], [1.6, '#8f929c']]) { ctx.strokeStyle = tone; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + dx, 22); ctx.lineTo(x + dx, 5); ctx.arc(x + dx + 2.5, 5, 2.5, Math.PI, TAU); ctx.stroke(); } }
 });
-// Where each cat's face is: left eye, right eye, nose, chin, and the two ears, as shares of its picture.
-const FACES = { checker: [[.483, .255], [.72, .255], [.61, .372], [.6, .465], [.4, .1], [.955, .04]], 'night-owl': [[.265, .285], [.525, .285], [.39, .37], [.39, .455], [.13, .08], [.655, .06]], pacer: [[.355, .253], [.69, .253], [.535, .375], [.54, .48], [.14, .07], [.9, .08]] };
 /** A face, measured. What it's measured in is their stats. */
 const scan = (kit, who, items, w = 420, h = 560) => make(w, h, (ctx) => {
   const box = { x: 24, y: 104, w: 322, h: 354 }, mid = box.x + box.w / 2, base = box.y + box.h; let face = [[.36, .42], [.64, .42], [.5, .55], [.5, .74], [.24, .2], [.76, .2]].map(([x, y]) => [box.x + x * box.w, box.y + y * box.h]);
   fill(ctx, '#fbfbfa', 0, 0, w, h); ctx.save(); ctx.beginPath(); ctx.rect(box.x, box.y, box.w, box.h); ctx.clip();
   if (who) {
-    const cat = kit.cat, f = FACES[who], s = 118 / ((f[1][0] - f[0][0]) * cat.width), x = mid - (f[0][0] + f[1][0]) / 2 * cat.width * s, y = box.y + 158 - f[0][1] * cat.height * s;
+    const cat = kit.cat, f = TYPES[who].face, s = 118 / ((f[1][0] - f[0][0]) * cat.width), x = mid - (f[0][0] + f[1][0]) / 2 * cat.width * s, y = box.y + 158 - f[0][1] * cat.height * s;
     ctx.fillStyle = fade(ctx, 0, box.y, 0, base, '#e4e6ea', '#aeb3bd'); ctx.fillRect(box.x, box.y, box.w, box.h); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(cat, x, y, cat.width * s, cat.height * s);
     face = f.map(([u, v]) => [x + u * cat.width * s, y + v * cat.height * s]);
   } else ctx.drawImage(kit.photo(2, box.w, box.h), box.x, box.y, box.w, box.h);
@@ -163,7 +140,7 @@ const scan = (kit, who, items, w = 420, h = 560) => make(w, h, (ctx) => {
   const say = (item, y) => { ctx.fillStyle = INK; tight(ctx, `${item.value} ${item.label}`, mid, y, 36, box.w + 20, 'center'); };
   span(box.x, box.x + box.w, 84); span(nose[0] - wide, nose[0] + wide, 62 + 6); say(items[0] ?? { value: 'No', label: 'comment' }, 46);
   if (items[1]) { span(box.x, box.x + box.w, base + 20); say(items[1], base + 62); }
-  ctx.save(); ctx.translate(box.x + box.w + 26, box.y); ctx.rotate(Math.PI / 2); span(0, box.h, 0); for (const y of [brow, l[1], nose[1], chin[1]]) line(ctx, [y - box.y, -8], [y - box.y, 8]); ctx.fillStyle = INK; put(ctx, `SUBJECT: ${who ? `THE ${who.replace('-', ' ').toUpperCase()}` : kit.name.toUpperCase()}`, box.h / 2, -20, mono, 24, box.h - 10); ctx.restore();
+  ctx.save(); ctx.translate(box.x + box.w + 26, box.y); ctx.rotate(Math.PI / 2); span(0, box.h, 0); for (const y of [brow, l[1], nose[1], chin[1]]) line(ctx, [y - box.y, -8], [y - box.y, 8]); ctx.fillStyle = INK; put(ctx, `SUBJECT: ${who ? `THE ${who.toUpperCase()}` : kit.name.toUpperCase()}`, box.h / 2, -20, mono, 24, box.h - 10); ctx.restore();
   if (items[2]) { const text = `${items[2].value} ${items[2].label}`; ctx.font = sans(30); const long = Math.min(box.w - 24, ctx.measureText(text).width + 26), y = base - 62; ctx.strokeStyle = '#ffe600'; ctx.lineWidth = 3; line(ctx, chin, [box.x + 12 + long * .5, y]); fill(ctx, '#ffe600', box.x + 12, y, long, 46); ctx.fillStyle = INK; put(ctx, text, box.x + 12 + long / 2, y + 34, sans, 30, long - 20); }
   ctx.fillStyle = '#6d6f78'; put(ctx, 'fig. 1: says it’s fine', mid, h - 12, mono, 21, box.w);
 });
@@ -195,15 +172,14 @@ const crossed = (w = 440, h = 178) => make(w, h, (ctx) => {
 });
 
 const PAINTS = { green: '#3fb452', pink: '#ff6fb0', orange: '#ff9330', yellow: '#ffd83a', red: '#f0483e', lilac: '#b592f0', blue: '#3f7df0' };
-const CUTS = { fruit: ['kiwi', 'orange', 'pink'], flowers: ['flower-violet', 'flower-poppy', 'flower-daisy'], shiny: ['shiny-ladybug', 'shiny-goldfish', 'shiny-butterfly'] };
-const cut = (kit, name, w) => (CUTS.fruit.includes(name) ? { ...slice(name), w, h: w } : P.cutout(kit.art(name), w * .86));
+const CUTS = { fruit: ['food-kiwi', 'food-orange', 'food-grapefruit'], flowers: ['flower-violet', 'flower-poppy', 'flower-daisy'], shiny: ['shiny-ladybug', 'shiny-goldfish', 'shiny-butterfly'] };
 
 export const blog = {
   name: 'Blog', lettering: 'marker', words: 'amount',
   options: {
     link: { label: 'Page colour', colors: LINKS, start: 'blue' }, layout: pick('The page', { right: 'Photo on the side', top: 'Photos on top', big: 'Big photo' }),
     ink: paint('Big picture', 'black blue hot red green purple'), scan: pick('Face scan', { cat: 'The cat', photo: 'You', off: 'None' }), widget: paint('Calendar', 'yellow hot lime sky orange red white'),
-    cuts: pick('Cut-outs', { fruit: 'Fruit', flowers: 'Flowers', shiny: 'Shiny', none: 'None' }), daub: { label: 'Paint', colors: PAINTS, start: 'green' }, stats: pick('Stats as', SHAPES),
+    cuts: pick('Cut-outs', { fruit: 'Fruit', flowers: 'Flowers', shiny: 'Shiny', none: 'None' }), daub: { label: 'Torn paper', colors: PAINTS, start: 'pink' }, stats: pick('Stats as', SHAPES),
   },
   backing(ctx) {
     fill(ctx, '#fdfdfc', 0, 0, W, H); const roll = dice(2);
@@ -213,23 +189,23 @@ export const blog = {
     const b = board(kit, seed), flip = seed % 2 === 1;
     // Shuffling mirrors the page, so each piece only has to drift a little from its place.
     const add = (id, label, part, x, y, r = 0, s = 1) => { const n = b.layers.length, to = { x: flip ? W - x : x, y, r: flip ? -r : r }; b.add(id, label, part, to.x, to.y, to.r, s); const layer = b.layers[n]; if (layer) for (const k in to) layer[k] = to[k] + (layer[k] - to[k]) * .35; };
-    const who = o.scan === 'cat' && kit.cat ? (o.cat === 'mine' ? kit.type.toLowerCase().replace(' ', '-') : o.cat) : null, scanning = o.scan !== 'off', stats = mixOf(seed, kit.stats.length ? kit.stats : [{ value: kit.amount, label: kit.line }]), second = PAINTS[o.daub === 'blue' ? 'pink' : 'blue'];
+    const who = o.scan === 'cat' && kit.cat ? kit.type : null, scanning = o.scan !== 'off', stats = mixOf(seed, kit.stats.length ? kit.stats : [{ value: kit.amount, label: kit.line }]), second = PAINTS[o.daub === 'yellow' ? 'pink' : 'yellow'];
     const loose = stats.filter((_, i) => !scanning || i % 2 === 0), measured = stats.filter((_, i) => scanning && i % 2), picks = mixOf(seed, CUTS[o.cuts] ?? []), standing = kit.cat && !who, cuts = standing ? [null, ...picks] : picks;
     add('big', 'Big picture', halftone(kit.photo(1, 520, 420), C[o.ink] === C.black ? INK : C[o.ink], 780, 610), 330, 240);
-    add('daub-1', 'Paint', daub(PAINTS[o.daub], second, 520, 370, 3, true), 840, 180, -3);
-    add('daub-2', 'More paint', daub(second, PAINTS[o.daub], 640, 380, 6), 750, 1720, 4);
-    if (cuts[1]) add('cut-2', 'Second cut-out', cut(kit, cuts[1], 290), 1000, scanning ? 910 : 790, 12);
-    if (cuts[2]) add('cut-3', 'Third cut-out', cut(kit, cuts[2], 230), 1000, 1820, 20);
+    add('daub-1', 'Torn paper', torn(kit, PAINTS[o.daub], second, 560, 330, 3), 850, 178, -4);
+    add('daub-2', 'More torn paper', torn(kit, second, PAINTS[o.daub], 1130, 330, 6), 560, 1755, 3);
+    if (cuts[1]) add('cut-2', 'Second cut-out', P.cutout(kit.art(cuts[1]), 230), 1000, scanning ? 905 : 800, 12);
+    if (cuts[2]) add('cut-3', 'Third cut-out', P.cutout(kit.art(cuts[2]), 200), 990, 1790, 20);
     add('page', 'Your page', page(kit, o), 520, 635);
     if (scanning) add('scan', 'Face scan', scan(kit, who, measured), 836, 1180);
     add('player', 'Now playing', kit.apps[0] ? player(kit.apps[0].name, `${kit.apps[0].time} on repeat`, LINKS[o.link]) : player(kit.amount, kit.line, LINKS[o.link]), 836, scanning ? 1546 : 1565);
-    if (cuts[0]) add('cut-1', 'Cut-out', cut(kit, cuts[0], 270), 482, 1330, -8);
-    add('widget', 'Calendar', widget(kit, C[o.widget]), 176, 1070, -2);
+    if (cuts[0]) add('cut-1', 'Cut-out', P.cutout(kit.art(cuts[0]), 200), 478, 1340, -8);
+    add('widget', 'Calendar', widget(kit, C[o.widget]), 166, 1090, -2, .95);
     add('crossed', 'Crossed out', { ...crossed(), printed: true }, 290, 1572, -3);
     if (standing) add('cat', 'Cat', P.dieCut(kit.cat, 215, 9), 480, 1325, -5);
-    const spots = scanning ? [[850, 175], [468, 1080], [176, 1380]] : [[850, 175], [468, 1080], [836, 1050], [836, 1220], [176, 1380], [836, 1385]];
+    const spots = scanning ? [[860, 172], [482, 1080], [176, 1380]] : [[860, 172], [482, 1080], [836, 1050], [836, 1220], [176, 1380], [836, 1385]];
     loose.forEach((item, i) => add(`stat-${item.label}`, `${item.value} ${item.label}`, o.stats === 'type' ? { ...headline(item), printed: true } : o.stats === 'marker' ? highlight(item) : statPiece(kit, item, i, o.stats), ...spots[i]));
-    if (kit.words.trim()) { const part = P.words(kit, kit.words, kit.lettering, { most: Math.max(16, Math.ceil(kit.words.length / 2.2)), size: 130, color: INK }); add('words', 'Your words', part, 540, 1778, -2, Math.min(1, 1000 / part.w, 300 / part.h)); }
+    if (kit.words.trim()) { const part = P.words(kit, kit.words, kit.lettering, { most: Math.max(16, Math.ceil(kit.words.length / 2.2)), size: 130, color: INK }); add('words', 'Your words', part, 540, 1745, -2, Math.min(1, 1000 / part.w, 270 / part.h)); }
     return b.layers;
   },
 };

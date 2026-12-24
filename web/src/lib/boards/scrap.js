@@ -1,5 +1,6 @@
 // A scanned page from a spiral scrapbook: torn photos, magazine letters, a page out of a book about them, marker on coloured paper.
 import { H, W, canvas } from '../keepsake.js';
+import { TYPES } from '../cats.js';
 import * as P from '../keepsake-parts.js';
 import { C, STAT_SHAPES, board, mixOf, pick, range, statPiece } from '../keepsake-common.js';
 
@@ -76,18 +77,13 @@ const note = ({ value, label }, seed) => paper(306, 172, 'tb', seed, (ctx, w, h)
 }, { lip: 6 });
 
 // ---------- the book ----------
-const HABIT = {
-  Checker: '“Just a quick check,” said the Checker, for the ninth time since lunch.',
-  'Night Owl': 'The Night Owl said goodnight at eleven and meant it at about three.',
-  Pacer: 'The Pacer took it a little at a time, the way other people eat a whole cake.',
-};
 /** A page about them, in their own figures. Leaves out whatever they've switched off. */
 function story(kit) {
   const { name, amount, type, apps: [first, second] } = kit, of = (label) => kit.items.find((item) => item.label === label)?.value;
   const [unlocks, daily, pings, peak] = ['unlocks', 'unlocks a day', 'pings a day', 'peak hour'].map(of);
   return [
     `${name} picked up the phone to check the time. ${amount} later, nobody knew what time it was.`,
-    HABIT[type],
+    TYPES[type].story,
     first && `${first.name} took ${first.time}${second ? `. ${second.name} took ${second.time}` : ''} and did not say sorry.`,
     (unlocks || daily) && `The phone was unlocked ${unlocks ? `${unlocks} times` : `${daily} times a day`}, mostly to see if anything had happened. Nothing had.`,
     pings && `It buzzed ${pings} times a day, and each time it was treated as news.`,
@@ -193,12 +189,12 @@ export const scrap = {
   options: {
     page: pick('Page', Object.fromEntries(Object.entries(PAGES).map(([id, [name]]) => [id, name]))), binding: pick('Binding', { black: 'Black wire', white: 'White wire', holes: 'Punched holes', none: 'None' }),
     layout: pick('Photos', { one: 'One big', two: 'Two', cut: 'You, cut out' }), edge: { ...pick('Photo edges', { right: 'One torn side', all: 'Torn all round', none: 'Cut straight' }), when: (o) => o.layout !== 'cut' },
-    tint: pick('Strips', Object.fromEntries(Object.entries(TINTS).map(([id, [name]]) => [id, name]))), faces: pick('Faces', { smile: 'Smileys', cat: 'Cats', heart: 'Hearts', flower: 'Flowers' }), much: range('How many faces', 0, 14, 8),
+    strips: pick('Strips', Object.fromEntries(Object.entries(TINTS).map(([id, [name]]) => [id, name]))), faces: pick('Faces', { smile: 'Smileys', cat: 'Cats', heart: 'Hearts', flower: 'Flowers' }), much: range('How many faces', 0, 14, 8),
     tape: pick('Tape', { none: 'None', clear: 'Clear', washi: 'Patterned' }), stats: pick('Stats as', { strip: 'Marker strips', slip: 'Typed slips', note: 'Notebook scraps', ticket: STAT_SHAPES.ticket, badge: STAT_SHAPES.badge }),
   },
   backing: page,
   build(kit, o, seed) {
-    const b = board(kit, seed), [, ...given] = TINTS[o.tint], tints = mixOf(seed, given), felts = mixOf(seed + 2, FELTS), torn = RAGGED[o.edge], from = seed * 31 + 7;
+    const b = board(kit, seed), [, ...given] = TINTS[o.strips], tints = mixOf(seed, given), felts = mixOf(seed + 2, FELTS), torn = RAGGED[o.edge], from = seed * 31 + 7;
     // Shuffle moves everything a little. These hold words, so they move less and never cover each other.
     const tight = (id, label, part, x, y, r, s) => { b.add(id, label, part, x, y, r, s); const last = b.layers.at(-1); for (const [key, home] of [['x', x], ['y', y], ['r', r]]) last[key] = home + (last[key] - home) * .3; };
     const photo = (n, w, h) => paper(w, h, torn, from + n, (ctx) => ctx.drawImage(kit.photo(n, w, h), 0, 0, w, h), { lip: 17, grain: .8 });

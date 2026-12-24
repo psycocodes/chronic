@@ -1,36 +1,47 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { demoRoom, sampleProfile } from './demo.js';
-import { roomAwards, roomDeck, leaderboard } from './room-deck.js';
-import { referenceDeck } from './reference-deck.js';
+import { duoDeck, groupCard, leaderboard, roomAwards, yearbook } from './room-deck.js';
+import { keepsakeData, referenceDeck } from './reference-deck.js';
 import { redact } from './payload.js';
 import { sanitizeMember } from './sanitize.js';
 import { NOTES, noteFor } from './hand.js';
-import { AVATARS, avatarOf } from './avatars.js';
+import { AVATARS, avatarOf, randomAvatar, randomName } from './avatars.js';
 import { pillowSpec } from './pillow.js';
-import { W, aiPrompt, arrange, hit, lean, project, uncover } from './keepsake.js';
 
 const room = demoRoom();
 
-test('the room deck has five different slides and its cake adds up', () => {
-  const deck = roomDeck(room);
-  assert.deepEqual(deck.map((card) => card.id), ['cake', 'gumball', 'signpost', 'spill', 'plate']);
-  assert.ok(Math.abs(deck[0].data.slices.reduce((sum, slice) => sum + slice.share, 0) - 1) < 1e-9);
-  assert.doesNotThrow(() => roomDeck([room[0]]));
+test('a blend is five slides for two people, and its cake adds up', () => {
+  for (const other of room.slice(1)) {
+    const deck = duoDeck(room[0], other);
+    assert.deepEqual(deck.map((card) => card.id), ['cake', 'gumball', 'signpost', 'spill', 'plate']);
+    assert.ok(Math.abs(deck[0].data.slices.reduce((sum, slice) => sum + slice.share, 0) - 1) < 1e-9);
+  }
+  const empty = { id: 'x', name: 'Nobody', dailySecs: 0, apps: [], cats: {} };
+  assert.deepEqual(duoDeck(empty, { ...empty, id: 'y' }).map((card) => card.id), ['plate']);
+});
+
+test('everyone is in the yearbook once and every award lands on somebody', () => {
+  const people = yearbook(room);
+  assert.deepEqual(people.map((m) => m.id).sort(), room.map((m) => m.id).sort());
+  assert.equal(people.flatMap((m) => m.awards).length, roomAwards(room).length);
+  const crowd = Array.from({ length: 30 }, (_, i) => ({ ...room[i % 4], id: 'm' + i }));
+  const { data } = groupCard(crowd);
+  assert.equal(data.people.length + data.more, 30);
 });
 
 test('awards only rank phones that report the number, and need two of them', () => {
-  const { awards } = roomAwards(room);
+  const awards = roomAwards(room);
   const unlocks = awards.find((award) => award.id === 'unlocks');
   assert.equal(unlocks.of, 2);
   assert.equal(unlocks.who.name, 'You');
-  const oneAndroid = roomAwards(room.filter((member) => member.name !== 'Zoya')).awards.map((award) => award.id);
+  const oneAndroid = roomAwards(room.filter((member) => member.name !== 'Zoya')).map((award) => award.id);
   for (const id of ['unlocks', 'notifs', 'night']) assert.ok(!oneAndroid.includes(id), `${id} had one entrant`);
   assert.equal(leaderboard(room)[0].width, 1);
 });
 
 test('every card gets a handwritten line that exists', () => {
-  for (const card of [...referenceDeck(redact(sampleProfile)), ...roomDeck(room)]) {
+  for (const card of [...referenceDeck(redact(sampleProfile)), ...duoDeck(room[0], room[1])]) {
     const note = noteFor(card);
     assert.ok(NOTES[note?.id], `card ${card.id} asks for ${note?.id}`);
   }
@@ -50,34 +61,15 @@ test('pillows use the real logo when there is one and a letter otherwise', () =>
   assert.equal(pillowSpec('').letter, '?');
 });
 
-const tiles = Array.from({ length: 10 }, (_, id) => ({ id, w: 300 + 40 * (id % 4), h: 320 - 40 * (id % 3) }));
-test('keepsake tiles stay in the frame, lean to the middle and differ in angle', () => {
-  for (const count of [1, 2, 5, 8, 10]) for (const turn of [0, 1, 4]) {
-    const some = tiles.slice(0, count), places = arrange(some, turn);
-    assert.equal(places.filter(Boolean).length, count);
-    places.forEach((place, i) => {
-      for (const u of [-.5, .5]) for (const v of [-.5, .5]) {
-        const [x] = project(place, u * some[i].w, v * some[i].h);
-        assert.ok(x > 0 && x < W, `tile ${i} of ${count} leaves the frame at ${x}`);
-      }
-      assert.ok(Math.sign(lean(place).yaw) === Math.sign(place.x - W / 2));
-      assert.equal(hit([place], [some[i]], place.x, place.y), 0);
-    });
-    if (count > 4) assert.ok(new Set(places.map((place) => place.roll)).size > 4);
+test('private apps never reach a keepsake', () => {
+  assert.ok(!JSON.stringify(keepsakeData(sampleProfile, referenceDeck(redact(sampleProfile)))).includes('Hinge'));
+});
+
+test('shuffled names fit and suit the person', () => {
+  const hourly = Array(24).fill(0); hourly[3] = 3000; hourly[13] = 1000;
+  for (let i = 0; i < 200; i++) {
+    const name = randomName(null, { cats: { video: 9 }, hourly });
+    assert.ok(name.length <= 24 && name !== 'just checking');
+    assert.ok(randomName('brb').length <= 24 && AVATARS.includes(randomAvatar('bob', { cats: {}, hourly })));
   }
-  assert.equal(hit(arrange(tiles), tiles, W / 2, 30), -1);
-});
-
-test('a tile the person would hide comes to the front', () => {
-  const places = arrange(tiles);
-  assert.ok(places.some((place) => place.behind));
-  assert.ok(uncover(places, tiles, () => 1).every((place) => !place.behind));
-  assert.deepEqual(uncover(places, tiles, undefined), places);
-});
-
-test('the AI prompt carries every stat and nothing else about the person', () => {
-  const { items, amount, line } = referenceDeck(redact(sampleProfile)).at(-1).data;
-  const prompt = aiPrompt({ title: amount, line, items });
-  for (const item of items) assert.ok(prompt.includes(`"${item.value}" with "${item.label}"`));
-  assert.ok(!prompt.includes('Hinge'));
 });

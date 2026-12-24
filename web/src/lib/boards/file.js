@@ -1,3 +1,4 @@
+import { TYPES } from '../cats.js';
 import * as P from '../keepsake-parts.js';
 import { H, W, canvas } from '../keepsake.js';
 import { C, board, mixOf, paint, pick } from '../keepsake-common.js';
@@ -73,7 +74,6 @@ const catPrint = (kit, w, h, o, tint) => print((ctx, pw, ph) => {
 }, w, h, o, tint);
 
 // ---------- the card ----------
-const habits = { Checker: 'Checks the phone, puts it down, checks that it is down.', 'Night Owl': 'Says good night, then does not have one.', Pacer: 'Can put the phone down. There are witnesses.' };
 const reports = {
   strict: ({ name, spent, app, habit, unlocks }) => `${name} spent ${spent}. ${app && `Last seen on ${app}. `}${habit} Asked to stop, the subject said "one second".${unlocks && ` That was ${unlocks} unlocks ago.`}`,
   worried: ({ name, spent, app, habit }) => `${name} spent ${spent} and did not call once. ${app && `${app} hears more from ${name} than we do. `}${habit} We are not angry. There is soup in the fridge.`,
@@ -97,7 +97,7 @@ const card = (kit, o) => make(780, 1290, (ctx, w, h) => {
     c.save(); c.translate(62, more.length ? 219 : 262); c.rotate(-.045); c.fillStyle = c.strokeStyle = INK; c.lineWidth = 3.5;
     names.forEach((n, i) => put(c, n, i * 26, i * tall * .84, P.hand, tall, 420 - i * 26, 'left'));
     const long = c.measureText(names.at(-1)).width, y = (names.length - 1) * tall * .84 + 24; c.beginPath(); c.moveTo(-6, y + 6); c.quadraticCurveTo(long * .6, y - 8, long + 40, y - 3); c.stroke(); c.restore();
-    const text = reports[o.report]({ name: kit.name, spent: `${kit.amount} ${kit.line}`, app, habit: habits[kit.type] ?? '', unlocks });
+    const text = reports[o.report]({ name: kit.name, spent: `${kit.amount} ${kit.line}`, app, habit: TYPES[kit.type].habit, unlocks });
     let s = 37, lines; do { s -= 1; c.font = type(s); lines = wrap(c, text, 670); } while (lines.length > 6);
     lines.forEach((l, i) => typed(c, l, w / 2 + 4, 439 + ((6 - lines.length >> 1) + i) * 46, s, { align: 'center', wide: 690, seed: i }));
     const rows = (o.rows === 'apps' ? kit.apps.map((a) => [a.name, a.time]) : kit.items.map((i) => [i.label[0].toUpperCase() + i.label.slice(1), i.value])).slice(0, 4);
@@ -132,55 +132,25 @@ const FIGURES = {
 const mixed = ['tab', 'punch', 'tag', 'stamp'];
 
 // ---------- the drawing ----------
-/** A hand-inked line, thick where the pen was pressed. */
-function pen(ctx, points, thick, roll) {
-  let press = 1;
-  for (let i = 1; i < points.length; i++) { press = press * .7 + (.45 + roll() * 1.1) * .3; ctx.lineWidth = thick * press; ctx.beginPath(); ctx.moveTo(...points[i - 1]); ctx.lineTo(...points[i]); ctx.stroke(); }
+const DRAWN = { cosmos: 'Cosmos', fern: 'Fern', pansy: 'Pansy', poppy: 'Poppy', carnation: 'Carnation', violet: 'Violet', butterfly: 'Butterfly', fish: 'Fish', ladybug: 'Ladybug', berry: 'Berries' };
+/** Turns a picture into rubber-stamp ink. `ink` says how much lands for each pixel's lightness, 0 to 1. */
+function press(img, w, h, color, ink) {
+  return make(w, h, (ctx) => inked(ctx, w, h, (c) => {
+    const flat = canvas(img.width, img.height), f = flat.getContext('2d', { willReadFrequently: true }); f.drawImage(img, 0, 0);
+    const image = f.getImageData(0, 0, flat.width, flat.height), { data } = image;
+    for (let i = 0; i < data.length; i += 4) { data[i + 3] *= Math.max(0, Math.min(1, ink((data[i] * .3 + data[i + 1] * .59 + data[i + 2] * .11) / 255))); data[i] = data[i + 1] = data[i + 2] = 0; }
+    f.putImageData(image, 0, 0); f.globalCompositeOperation = 'source-in'; f.fillStyle = shade(color, -.18); f.fillRect(0, 0, flat.width, flat.height);
+    c.imageSmoothingQuality = 'high'; c.drawImage(flat, 0, 0, w, h);
+  }, .62));
 }
-const along = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n)), ring = (x, y, rx, ry = rx, from = 0, to = 6.4) => along(26, (t) => [x + Math.cos(from + t * (to - from)) * rx, y + Math.sin(from + t * (to - from)) * ry]);
-function leaf(ctx, from, long, wide, roll) {
-  for (const side of [-1, 1]) pen(ctx, along(44, (t) => [from + t * long, side * (Math.sin(Math.PI * t ** .8) * wide + (t > .08 && t < .94 ? (t * 11 % 1) * 9 : 0))]), 7, roll);
-  pen(ctx, along(12, (t) => [from + t * long * .8, Math.sin(t * 5) * 4]), 4, roll);
+/** A real engraving cut into rubber, or their own cat. */
+function drawing(kit, o) {
+  const color = C[o.stampInk], at = Object.keys(DRAWN).indexOf(o.drawing);
+  if (o.drawing === 'cat') { if (!kit.cat) return null; const s = Math.min(400 / kit.cat.width, 440 / kit.cat.height); return press(kit.cat, kit.cat.width * s, kit.cat.height * s, color, (l) => (.52 - l) * 5); }
+  if (at < 0) return null;
+  const cell = canvas(360, 360); cell.getContext('2d').drawImage(kit.art('stamps'), at % 5 * 360, Math.floor(at / 5) * 360, 360, 360, 0, 0, 360, 360);
+  return press(cell, 460, 460, color, (l) => l);
 }
-const turn = (ctx, a, draw) => { ctx.save(); ctx.rotate(a); draw(); ctx.restore(); };
-const DRAWN = {
-  flower(ctx, roll) {
-    [[-.2, 215, 40], [.75, 190, 44], [1.75, 235, 48], [3.05, 210, 38], [4.1, 205, 44]].forEach(([a, long, wide]) => turn(ctx, a, () => leaf(ctx, 84, long - 84 + 20, wide, roll)));
-    [[.32, 190], [2.4, 200], [5.05, 205], [3.6, 180]].forEach(([a, long]) => turn(ctx, a, () => { pen(ctx, [[96, 0], [130, 5], [long - 20, 0]], 9, roll); pen(ctx, ring(long, 0, 21), 6, roll); pen(ctx, ring(long + 4, 3, 12, 15, 1, 4), 4, roll); }));
-    for (let i = 0; i < 5; i++) turn(ctx, i * 1.257 - 1.5, () => {
-      const petal = along(30, (t) => { const a = (t - .5) * 5.3; return [80 + Math.cos(a) * 52, Math.sin(a) * 49 + Math.sin(a * 5) * 3]; });
-      // Clears what's behind the petal, so it sits in front.
-      ctx.globalCompositeOperation = 'destination-out'; ctx.beginPath(); petal.forEach((p) => ctx.lineTo(...p)); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; pen(ctx, [[22, -9], ...petal, [22, 9]], 8, roll);
-      for (const [y, long] of [[-13, 74], [0, 92], [13, 70]]) pen(ctx, along(6, (t) => [22 + t * (long - 22), y * (.5 + t)]), 6 - Math.abs(y) * .15, roll);
-    });
-    ctx.beginPath(); for (let i = 0; i < 36; i++) { const r = i % 2 ? 20 : 33 + roll() * 9; ctx.lineTo(Math.cos(i / 18 * Math.PI) * r, Math.sin(i / 18 * Math.PI) * r); } ctx.fill();
-    ctx.globalCompositeOperation = 'destination-out'; P.disc(ctx, 0, 0, 12); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; P.disc(ctx, 0, 0, 6); ctx.fill();
-  },
-  paw(ctx, roll) {
-    const rub = (draw) => { ctx.save(); ctx.globalCompositeOperation = 'destination-out'; draw(); ctx.restore(); }, oval = (x, y, rx, ry, a = 0) => { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, a, 0, 7); ctx.fill(); };
-    const toes = [[-112, -42, 54, 60], [-42, -104, 54, 64], [42, -104, 54, 64], [112, -42, 54, 60]], arm = [[0, 40, 146, 112], [0, 160, 98, 110]];
-    // Each part is drawn whole, then its inside is wiped, which leaves one outline round them all.
-    [...arm, ...toes].forEach((s) => pen(ctx, ring(...s), 17, roll)); rub(() => [...arm, ...toes].forEach(([x, y, rx, ry]) => oval(x, y, rx - 3, ry - 3)));
-    rub(() => ctx.fillRect(-200, 206, 400, 90)); for (let i = 0; i < 13; i++) pen(ctx, [[-88 + i * 14.6, 184 + roll() * 16], [-85 + i * 14.6, 206], [-90 + i * 14.6, 222 + roll() * 16]], 7, roll);
-    toes.forEach(([x, y], i) => { oval(x * .97, y + 2, 23, 32, (i - 1.5) * .22); rub(() => pen(ctx, ring(x * .97 - 5, y - 2, 13, 20, 3, 4.6), 5, roll)); });
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(52, 0, 50, 46, 76, 66); ctx.bezierCurveTo(106, 94, 74, 134, 40, 116); ctx.bezierCurveTo(20, 106, -20, 106, -40, 116); ctx.bezierCurveTo(-74, 134, -106, 94, -76, 66); ctx.bezierCurveTo(-50, 46, -52, 0, 0, 0); ctx.fill();
-    rub(() => { pen(ctx, along(10, (t) => [-30 - t * 26, 28 + t * 44]), 7, roll); pen(ctx, [[-20, 15], [-13, 13]], 7, roll); });
-    for (const side of [-1, 1]) for (let i = 0; i < 7; i++) pen(ctx, along(4, (t) => [side * (128 - i * 6 - t * 16), 48 + i * 20 + t * 14]), 5, roll);
-  },
-  heart(ctx, roll) {
-    const at = (k) => along(64, (t) => { const a = t * Math.PI * 2; return [k * 9.4 * 16 * Math.sin(a) ** 3 * .85, -k * 8.2 * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a))]; });
-    pen(ctx, at(1.08), 13, roll); ctx.beginPath(); at(.86).forEach((p) => ctx.lineTo(...p)); ctx.fill();
-    // Cut away like a lino print, so the light falls on one side.
-    ctx.save(); ctx.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 9; i++) pen(ctx, along(14, (t) => { const a = 3.5 + t * 1.5; return [-52 + Math.cos(a) * (56 - i * 7), -34 + Math.sin(a) * (48 - i * 6) + i * 9]; }), 5.5 - i * .4, roll); ctx.restore();
-    for (let i = 0; i < 22; i++) turn(ctx, i / 22 * Math.PI * 2, () => pen(ctx, [[176, 0], [190, 2], [i % 2 ? 208 : 228, 0]], 8, roll));
-  },
-  star(ctx, roll) {
-    const tip = (i, r) => [Math.sin(i * Math.PI / 5) * r, -Math.cos(i * Math.PI / 5) * r], edge = (a, b) => along(12, (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
-    for (let i = 0; i < 10; i++) { pen(ctx, edge(tip(i, i % 2 ? 84 : 208), tip(i + 1, i % 2 ? 208 : 84)), 12, roll); pen(ctx, edge([0, 0], tip(i, i % 2 ? 84 : 208)), 5, roll); if (i % 2) for (let k = 1; k < 7; k++) { const a = tip(i, 84), b = tip(i + 1, 208), q = tip(i + 1, 208 * k / 7), t = k / 7; pen(ctx, [[a[0] * (1 - t) + b[0] * t, a[1] * (1 - t) + b[1] * t], q], 4, roll); } }
-    [[-172, -150, 34], [182, -150, 26], [176, 176, 34], [-190, 150, 22]].forEach(([x, y, r]) => { for (const a of [0, .785, 1.571, 2.356]) { const s = a % 1.571 ? r * .5 : r; pen(ctx, [[x - Math.cos(a) * s, y - Math.sin(a) * s], [x, y], [x + Math.cos(a) * s, y + Math.sin(a) * s]], 6, roll); } });
-  },
-};
-const drawing = (o) => make(480, 500, (ctx, w, h) => inked(ctx, w, h, (c) => { c.translate(w / 2, h / 2 - 8); c.strokeStyle = c.fillStyle = shade(C[o.stampInk], -.3); DRAWN[o.drawing](c, dice(4)); }, .5));
 
 // ---------- what holds the photo ----------
 const wire = () => make(92, 270, (ctx) => {
@@ -202,7 +172,7 @@ export const file = {
     report: pick('Report', { strict: 'Strict', worried: 'Worried', proud: 'Proud' }), rows: pick('Listed on the card', { apps: 'Top apps', stats: 'Stats' }),
     finish: pick('Prints', { grainy: 'Grainy', duo: 'Two inks', plain: 'As they are' }), small: pick('Small picture', { next: 'Second photo', last: 'Third photo', person: 'Passport photo' }),
     hold: pick('Held by', { clip: 'Paperclip', heart: 'Heart clip', tape: 'Tape', pin: 'Pin', bulldog: 'Bulldog clip' }),
-    drawing: pick('Stamped drawing', { flower: 'Flower', paw: 'Paw', heart: 'Heart', star: 'Star', none: 'None' }), stampInk: paint('Stamp ink', 'red blue green purple hot navy black'),
+    drawing: pick('Rubber stamp', { ...DRAWN, cat: 'Your cat', none: 'None' }), stampInk: paint('Stamp ink', 'red blue green purple hot navy black'),
     stats: pick('Stats as', { mix: 'A mix', tab: 'Index tabs', punch: 'Punched labels', tag: 'Tags', stamp: 'Rubber stamps' }),
   },
   backing(ctx, kit, o) {
@@ -213,12 +183,12 @@ export const file = {
     ctx.strokeStyle = '#2a101a8c'; ctx.lineWidth = 1.6; for (let i = 0; i < 9; i++) { const x = roll() * W, y = roll() * H; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + (roll() - .5) * 50, y + roll() * 30, x + (roll() - .5) * 40, y + (roll() - .5) * 50); ctx.stroke(); }
   },
   build(kit, o, seed) {
-    const b = board(kit, seed), [first, second, third] = mixOf(seed, ['#f0c24b', '#7fa8dc', '#ef8f7a']), [held, x, y, r] = HOLDS[o.hold](kit);
+    const b = board(kit, seed), [first, second, third] = mixOf(seed, ['#f0c24b', '#7fa8dc', '#ef8f7a']), [held, x, y, r] = HOLDS[o.hold](kit), mark = drawing(kit, o);
     // Shuffle only nudges things here, or they would cover the writing.
     const lay = (id, label, part, px, py, pr, s) => { if (!part) return; b.add(id, label, part, px, py, pr, s); const l = b.layers.at(-1); l.x = px + (l.x - px) * .2; l.y = py + (l.y - py) * .2; l.r = pr + (l.r - pr) * .5; };
     b.fix('card', card(kit, o), 450, 1114); b.layers[0].r = -3.5;
     const [left, right] = mixOf(seed, [[206, 1682, 10], [474, 1668, 5]]);
-    lay('drawing', 'Stamped drawing', DRAWN[o.drawing] && { ...drawing(o), printed: true }, 838, 1590, 4, .86);
+    lay('drawing', 'Stamped drawing', mark && { ...mark, printed: true }, 838, 1590, 4, .92);
     lay('print', 'Big print', photo(kit, 0, 372, 482, o, first), 820, 560, 13);
     lay('hold', 'Holder', held, x, y, r);
     lay(...(kit.cat ? ['cat', 'Cat', catPrint(kit, 292, 372, o, third)] : ['print-3', 'Third print', photo(kit, 2, 292, 372, o, third)]), ...left);

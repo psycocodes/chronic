@@ -1,7 +1,9 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { referenceDeck, categorySplit } from './reference-deck.js';
+import { TYPES, catKey, typeOf } from './cats.js';
 import { normalize, redact } from './payload.js';
+import { NOTES } from './hand.js';
 import { sanitizeMember } from './sanitize.js';
 import { PHONE_PRESETS, PHONE_PRESET_META } from './phone-presets.js';
 
@@ -10,7 +12,7 @@ test('a phone that only sends app times still gets honest cards', () => {
   const ids = cards.map((card) => card.id);
   assert.equal(cards[0].data.total, 7 * 10860);
   for (const missing of [2, 5, 6, 9, 11, 12, 13, 14]) assert.ok(!ids.includes(missing), `card ${missing} has no data behind it`);
-  assert.equal(ids.at(-1), 16);
+  assert.equal(ids.at(-1), 15);
 });
 
 test('Android monthly buckets pick a page without a peak-day star', () => {
@@ -81,4 +83,15 @@ test('all four recorded phone presets build honest decks without fabricated fiel
     assert.ok(!iqoo.includes(missingId), `iQOO should omit card ${missingId}`);
   }
   assert.equal(iqooCards.find((c) => c.id === 2).label, 'Peak date');
+});
+
+test('night people get told apart', () => {
+  const night = { night: .4, late: .1 };
+  assert.equal(typeOf({ night: .1, late: 0 }), 'Pacer');
+  assert.equal(typeOf({ night: null, late: 0, checks: 30 }), 'Checker');
+  assert.equal(typeOf({ ...night, late: .3, top: 'video' }), '3 AM Regular');
+  assert.equal(typeOf({ ...night, top: 'video', checks: 60 }), 'Light Sleeper');
+  assert.equal(typeOf({ ...night, top: 'messaging' }), 'Night Texter');
+  assert.equal(typeOf({ ...night, top: 'maps' }), 'Night Owl');
+  for (const type of Object.keys(TYPES)) assert.ok(NOTES['type-' + catKey(type)]);
 });

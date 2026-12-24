@@ -1,11 +1,11 @@
 /* Base styles are the finished frame; keyframes hold only the start, so pause, export and reduced motion stay correct. */
 .avatar { --size: 44px; position: relative; display: inline-grid; place-items: center; flex: none; width: var(--size); height: var(--size); overflow: hidden; border-radius: 50%; border: 1.5px solid #251b4b; background: radial-gradient(#251b4b24 22%, transparent 24%) 0 0 / 5px 5px, var(--avatar); }
 .avatar img { width: 88%; height: 88%; object-fit: contain; transform: translateY(6%); }
+.avatar.is-round img { width: 101%; height: 101%; transform: none; }
 .room-ink { color: #24204b; }
 .room-cream, .room-sky { color: #fff6df; }
 .room-sky { text-shadow: 0 .4cqw 0 #12385c, 0 0 3cqw #12385c99; }
 .ref-art .room-sky h2, .ref-art .room-cream h2 { font-size: 13cqw; line-height: .84; }
-.room-more { position: absolute; right: 4.2%; bottom: 2.3%; font: 700 2.7cqw/1.1 var(--ref-body); z-index: 3; }
 .ref-art .avatar { --size: 9cqw; border-width: .35cqw; background-size: 1.1cqw 1.1cqw, auto; }
 
 .room-invite { position: absolute; z-index: 2; top: 7.6%; left: 9%; right: 9%; padding: 4.4cqw 4cqw 4cqw; text-align: center; color: #7f1631; background: #fff3dc; outline: .4cqw dashed #c8304f; outline-offset: -1.8cqw; box-shadow: .8cqw 1.2cqw 0 #7f163159; transform: rotate(-1.5deg); }
@@ -93,6 +93,31 @@
 .room-piece-stat span:not(.avatar) { font: 700 3.1em/1.15 var(--ref-body); }
 .room-chip { position: absolute; width: 2.6cqw; height: 2.2cqw; background: #e2dcd0; clip-path: polygon(10% 0, 100% 40%, 45% 100%, 0 60%); }
 .room-piece-note { position: absolute; left: 0; right: 0; top: 148cqw; text-align: center; color: #fff6df; font-size: 4.1cqw; }
+
+/* School portraits. Everything on a photo is in em. */
+.yb-photo { position: relative; width: 12.4em; aspect-ratio: 5 / 6.3; background: radial-gradient(#0d205c30 26%, transparent 28%) 0 0 / .26em .26em, radial-gradient(75% 60% at 46% 34%, #7fa7e6, #3a62b4 58%, #1d3a7f); }
+.yb-photo > span:first-child { position: absolute; inset: 0; overflow: hidden; }
+.yb-cut img { position: absolute; left: 4%; bottom: -5%; width: 92%; height: 88%; object-fit: contain; object-position: 50% 100%; }
+.yb-oval img { position: absolute; left: 5%; top: 14%; width: 90%; aspect-ratio: 1; border-radius: 50%; box-shadow: 0 0 0 .22em #f6efdd, 0 .5em 1em #0a1c4b99; }
+.yb-sign { position: absolute; left: 50%; bottom: .1em; color: #d3122c; font-family: var(--ref-hand); line-height: 1; white-space: nowrap; translate: -50% 0; rotate: var(--turn); mix-blend-mode: normal; }
+.yb-star { position: absolute; width: 2.5em; height: 2.5em; margin: -.9em; filter: drop-shadow(.08em .14em .08em #0008); }
+/* The printer's own marks: a grey scale, the inks, and lines to line the plates up with. */
+.yb-greys, .yb-inks { position: absolute; top: 18px; width: 150px; height: 13px; border: 1px solid #555; }
+.yb-greys { left: 60px; background: linear-gradient(90deg, #111 0 12.5%, #333 0 25%, #555 0 37.5%, #777 0 50%, #999 0 62.5%, #bbb 0 75%, #ddd 0 87.5%, #fff 0); }
+.yb-inks { right: 60px; background: linear-gradient(90deg, #f8e71c 0 12.5%, #e6007e 0 25%, #009fe3 0 37.5%, #312783 0 50%, #009640 0 62.5%, #e30613 0 75%, #111 0 87.5%, #f49ac1 0); }
+:is(.yb-greys, .yb-inks)::after { content: ''; position: absolute; top: -8px; width: 28px; height: 28px; background: radial-gradient(circle, transparent 7px, #444 7.5px 8.3px, transparent 8.8px), linear-gradient(#444, #444) 50% / 1px 100% no-repeat, linear-gradient(#444, #444) 50% / 100% 1px no-repeat; }
+.yb-greys::after { left: -46px; } .yb-inks::after { right: -46px; }
+.yb-page { position: absolute; inset: 0; color: #17131a; background: #fdfcf8; }
+.yb-page > :is(.yb-greys, .yb-inks) { top: 3.4cqw; width: 26cqw; height: 2.1cqw; } .yb-page > .yb-greys { left: 10cqw; } .yb-page > .yb-inks { right: 10cqw; }
+.yb-title { position: absolute; top: 9.5cqw; left: 6cqw; right: 6cqw; text-align: center; }
+.yb-title span { font: 700 3.2cqw/1 var(--ref-mono); letter-spacing: .08em; }
+.ref-art .yb-title h2 { margin-top: 1.4cqw; font: 400 14.5cqw/.86 var(--ref-display); letter-spacing: -.04em; }
+.yb-page ul { position: absolute; top: 33cqw; left: 0; right: 0; bottom: 6cqw; display: grid; align-content: space-evenly; justify-content: space-evenly; margin: 0; padding: 0 3cqw; list-style: none; }
+.yb-page li p { display: flex; justify-content: space-between; gap: .6em; margin: .9em 0 0; font: 700 1.05em/1.1 var(--ref-body); }
+.yb-page li p b:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .yb-page li p b:last-child { white-space: nowrap; }
+.yb-page li { min-width: 0; }
+.yb-page li small { display: block; margin-top: .3em; overflow: hidden; font: 400 .88em/1.15 var(--ref-body); text-overflow: ellipsis; white-space: nowrap; }
+.yb-page .yb-more { display: grid; place-items: center; width: 6em; height: 7em; font: 400 2em/1 var(--ref-display); }
 
 .ref-playing .room-invite { animation: room-invite 520ms var(--ref-ease) both; }
 .ref-playing .room-cake { animation: room-cake 330ms both; } /* The fade sits out here: on the cake itself, Chrome would flatten it. */

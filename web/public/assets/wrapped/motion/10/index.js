@@ -50,7 +50,7 @@ export function mount(host,input={}){
   stop();
   if(media.matches||typeof paper.animate!=='function')return;
   anim=paper.animate([{transform:initial,offset:0},{transform:initial,offset:.243,easing:'cubic-bezier(.19,.57,.24,1)'},{transform:'translateY(0px)',offset:1}],{duration:2770,fill:'both'});
-  const run=anim;run.finished.then(()=>{if(anim===run)stop()},()=>{});
+  const run=anim;run.finished.then(()=>{if(anim===run){stop();anim=paper.animate([{transform:'translateY(0px)'},{transform:'translateY(13px)'}],{duration:2600,iterations:Infinity,direction:'alternate',easing:'ease-in-out'})}},()=>{});
  }
  const preference=()=>{if(media.matches)stop()};
  media.addEventListener('change',preference);

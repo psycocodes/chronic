@@ -1,6 +1,6 @@
 import { CATS } from './categories.js';
 import { avatarOf } from './avatars.js';
-import { group, nightShare } from './compare.js';
+import { blend, group, nightShare } from './compare.js';
 import { fmt } from './payload.js';
 
 const sum = (values) => values.reduce((total, value) => total + value, 0);
@@ -9,64 +9,46 @@ const topCat = (m) => Object.entries(m.cats).filter(([key]) => key !== 'other').
   ?? Object.entries(m.cats)[0];
 const topApp = (m) => [...m.apps].sort((a, b) => b.daily - a.daily)[0];
 
-// Every slide compares daily averages of things both Android and iPhone report, so no phone starts behind.
-export function roomDeck(members) {
-  const total = sum(members.map((m) => m.dailySecs));
-  const byTime = [...members].sort((a, b) => b.dailySecs - a.dailySecs);
-  const crowd = `${members.length} phones · daily averages`;
+// Every slide compares daily averages of things both Android and iPhone report, so neither phone starts behind.
+/** The five slides two people share. */
+export function duoDeck(a, b) {
+  const pair = [a, b], total = a.dailySecs + b.dailySecs;
+  const byTime = [...pair].sort((x, y) => y.dailySecs - x.dailySecs);
   const cards = [];
-  const add = (id, label, color, alt, data) => cards.push({ id, label, color, alt, data: { ...data, period: crowd } });
+  const add = (id, label, color, alt, data) => cards.push({ id, label, color, alt, data: { ...data, period: `${a.name} × ${b.name} · daily averages` } });
   const list = (rows, text) => rows.map(text).join('; ');
 
   if (total > 0) {
-    const eaters = byTime.filter((m) => m.dailySecs > 0);
-    const kept = eaters.slice(0, eaters.length > 7 ? 6 : 7);
-    const rest = eaters.slice(kept.length);
-    const slices = [
-      ...kept.map((m) => ({ ...person(m), secs: m.dailySecs })),
-      ...(rest.length ? [{ id: 'rest', name: `${rest.length} more`, secs: sum(rest.map((m) => m.dailySecs)) }] : []),
-    ].map((slice) => ({ ...slice, share: slice.secs / total, percent: Math.round(100 * slice.secs / total), time: fmt(slice.secs) }));
-    add('cake', 'Who ate the day', '#a3243f', `Together: ${fmt(total)} a day. ${list(slices, (s) => `${s.name} ${s.percent}%`)}`,
-      { slices, total: fmt(total), biggest: slices[0] });
+    const slices = byTime.filter((m) => m.dailySecs > 0).map((m) => ({ ...person(m), share: m.dailySecs / total, percent: Math.round(100 * m.dailySecs / total), time: fmt(m.dailySecs) }));
+    add('cake', 'Who ate the day', '#a3243f', `Together: ${fmt(total)} a day. ${list(slices, (s) => `${s.name} ${s.percent}%`)}`, { slices, total: fmt(total), biggest: slices[0] });
   }
 
-  const flavours = byTime.filter((m) => topCat(m)).map((m) => {
+  const flavours = byTime.filter(topCat).map((m) => {
     const [cat, secs] = topCat(m);
     return { ...person(m), cat, label: CATS[cat].label, color: CATS[cat].color, time: fmt(secs) };
   });
   if (flavours.length) {
     const mix = {};
-    for (const m of members) for (const [cat, secs] of Object.entries(m.cats)) if (cat !== 'other') mix[cat] = (mix[cat] || 0) + secs;
-    const flavour = Object.entries(mix).sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'other';
-    add('gumball', 'Flavour of the group', '#4d9cb4', `The room runs on ${CATS[flavour].label}. ${list(flavours, (f) => `${f.name}: ${f.label}, ${f.time}`)}`,
-      { flavours: flavours.slice(0, 6), more: Math.max(0, flavours.length - 6), flavour: CATS[flavour].label });
+    for (const m of pair) for (const [cat, secs] of Object.entries(m.cats)) if (cat !== 'other') mix[cat] = (mix[cat] || 0) + secs;
+    const flavour = CATS[Object.entries(mix).sort((x, y) => y[1] - x[1])[0]?.[0] ?? 'other'].label;
+    add('gumball', 'Your flavour', '#4d9cb4', `Together you run on ${flavour}. ${list(flavours, (f) => `${f.name}: ${f.label}, ${f.time}`)}`, { flavours, flavour });
   }
 
   const signs = byTime.filter(topApp).map((m) => ({ ...person(m), app: topApp(m).name, time: fmt(topApp(m).daily) }));
-  if (signs.length) add('signpost', 'Where to find everyone', '#2d6f9c', list(signs, (s) => `${s.name}: ${s.app}, ${s.time} a day`),
-    { signs: signs.slice(0, 6), more: Math.max(0, signs.length - 6) });
+  if (signs.length) add('signpost', 'Where to find you', '#2d6f9c', list(signs, (s) => `${s.name}: ${s.app}, ${s.time} a day`), { signs });
 
-  // Something only they use; when everything overlaps, their runner-up app.
-  const users = new Map();
-  for (const m of members) for (const name of new Set(m.apps.map((a) => a.name.toLowerCase()))) users.set(name, (users.get(name) || 0) + 1);
+  // Something the other one never opens; when everything overlaps, their runner-up app.
   const scoops = byTime.map((m) => {
-    const apps = [...m.apps].sort((a, b) => b.daily - a.daily);
-    const solo = apps.filter((a) => users.get(a.name.toLowerCase()) === 1);
-    const app = solo.find((a) => a !== apps[0]) ?? solo[0] ?? apps[1] ?? apps[0];
+    const theirs = new Set((m === a ? b : a).apps.map((app) => app.name.toLowerCase()));
+    const apps = [...m.apps].sort((x, y) => y.daily - x.daily), solo = apps.filter((app) => !theirs.has(app.name.toLowerCase()));
+    const app = solo.find((one) => one !== apps[0]) ?? solo[0] ?? apps[1] ?? apps[0];
     return app && { ...person(m), app: app.name, time: fmt(app.daily) };
   }).filter(Boolean);
-  if (scoops.length) add('spill', 'Guilty flavours', '#4b4a46', list(scoops, (s) => `${s.name}: ${s.app}, ${s.time} a day`),
-    { scoops: scoops.slice(0, 6), more: Math.max(0, scoops.length - 6) });
+  if (scoops.length) add('spill', 'Guilty flavours', '#4b4a46', list(scoops, (s) => `${s.name}: ${s.app}, ${s.time} a day`), { scoops });
 
-  if (members.length > 1) {
-    const { bestDuo: duo, pairs } = group(members);
-    const pieces = byTime.map((m) => {
-      const { a, b, score } = pairs.find((pair) => pair.a === m || pair.b === m);
-      return { ...person(m), score, twin: (a === m ? b : a).name };
-    });
-    add('plate', 'Shared plate', '#a9470f', `${duo.a.name} and ${duo.b.name} are the closest match: ${duo.verdict}. ${list(pieces, (x) => `${x.name} is ${x.score}% like ${x.twin}`)}`,
-      { verdict: duo.verdict, a: duo.a.name, b: duo.b.name, pieces: pieces.slice(0, 6), more: Math.max(0, pieces.length - 6) });
-  }
+  const { score, verdict, shared: [both] } = blend(a, b);
+  const pieces = pair.map((m, i) => ({ ...person(m), time: fmt(both ? both[i ? 'b' : 'a'] : m.dailySecs), what: both ? `on ${both.name}` : 'a day' }));
+  add('plate', 'Shared plate', '#a9470f', `${a.name} and ${b.name} are ${score}% alike: ${verdict}. ${both ? `You both use ${both.name}` : 'Not one app in common'}`, { score, verdict, pieces, both: both?.name });
   return cards;
 }
 
@@ -90,9 +72,24 @@ export function roomAwards(members) {
   rank('unlocks', 'Just checking', 'Most unlocks per day.', (m) => m.unlocks ?? null, (m) => `${m.unlocks} unlocks`);
   rank('notifs', 'Popular, apparently', 'Most notifications per day.', (m) => m.notifs ?? null, (m) => `${m.notifs} pings`);
   rank('night', 'Night shift', 'Most of their screen time between midnight and 5 AM.', nightShare, (m) => `${Math.round(100 * nightShare(m))}% after midnight`);
-  const champions = group(members).champions.filter(({ cat }) => cat !== 'other')
-    .map(({ cat, who, secs }) => ({ cat, label: CATS[cat].label, color: CATS[cat].color, who: person(who), time: fmt(secs) }));
-  return { awards, champions };
+  return awards;
+}
+
+/** Everybody gets a page in the yearbook: their awards, the categories they lead, and one thing they're likely to be doing. */
+export function yearbook(members) {
+  const awards = roomAwards(members), { champions } = group(members);
+  return leaderboard(members).map((m) => ({
+    ...m, awards: awards.filter(({ who }) => who.id === m.id),
+    leads: champions.filter(({ cat, who }) => cat !== 'other' && who.id === m.id).map(({ cat, secs }) => `${CATS[cat].label}, ${fmt(secs)}`),
+    likely: m.app ? `Most likely to be on ${m.app}` : 'Most likely to say nothing',
+  }));
+}
+
+/** The whole group on one picture. */
+export function groupCard(members) {
+  const people = yearbook(members), shown = people.slice(0, people.length > 12 ? 11 : 12), total = fmt(sum(members.map((m) => m.dailySecs)));
+  return { id: 'class', label: 'The group', color: '#f7f5ee', alt: `Together: ${total} a day. ${people.map((m, i) => `${i + 1}. ${m.name}, ${m.time}`).join('; ')}`,
+    data: { people: shown, more: people.length - shown.length, total } };
 }
 
 export function leaderboard(members) {

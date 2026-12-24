@@ -104,11 +104,11 @@ export function CrtBend() {
   const copy = useRef(null);
   const [slow, setSlow] = useState(false);
   useEffect(() => {
-    if (!canCopy || slow) return;
-    // Firefox repaints a whole copy of the page for this. If a computer can't keep up, a flat page beats a slow one.
+    if (!(canBend || canCopy) || slow) return;
+    // The whole page is redrawn through this every frame that something moves. If a device can't keep up, a flat page beats a slow one.
     let request = 0, frames = 0, since = 0, strikes = 0;
     const follow = (now) => {
-      const page = document.querySelector('.ref-site');
+      const page = canCopy && document.querySelector('.ref-site');
       if (page && copy.current) {
         page.id = 'page';
         copy.current.style.backgroundPosition = `0 ${page.getBoundingClientRect().y}px`;
@@ -124,7 +124,8 @@ export function CrtBend() {
     request = requestAnimationFrame(follow);
     return () => cancelAnimationFrame(request);
   }, [slow, path]);
-  if (slow || !(canBend || canCopy)) return null;
+  // In the studio things are dragged by their corners, so what you see has to be where the pointer is.
+  if (slow || path === '/keepsake' || !(canBend || canCopy)) return null;
   const box = { x: 0, y: 0, width, height };
   return <>
     <svg className="lens-filter" width="0" height="0" aria-hidden="true"><filter id="crt" {...box} filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">

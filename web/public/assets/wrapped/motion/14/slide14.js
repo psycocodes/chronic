@@ -3,12 +3,12 @@ const stylesheet = new URL('./slide14.css',import.meta.url).href;
 const fonts=new WeakMap();
 const controlsSvg = `<figure class="frame">
 <svg viewBox="0 0 768 1360" class="stage" role="img" xmlns="http://www.w3.org/2000/svg">
-<defs><radialGradient id="ground"><stop stop-color="#262a00" stop-opacity=".62"/><stop offset="1" stop-color="#262a00" stop-opacity="0"/></radialGradient></defs>
+<defs><radialGradient id="ground"><stop stop-color="#262a00" stop-opacity=".62"/><stop offset="1" stop-color="#262a00" stop-opacity="0"/></radialGradient><clipPath id="slot"><rect width="768" height="860"/></clipPath></defs>
 <image class="wall" width="768" height="830" preserveAspectRatio="none"/>
 <image class="wall" width="768" height="830" preserveAspectRatio="none" transform="matrix(1 0 0 -1 0 1658)"/>
 <ellipse cx="384" cy="1122" rx="400" ry="42" fill="url(#ground)"/>
 <g class="slide"><image class="carriage" x="2" y="536.8" width="765.44" height="166.4"/></g>
-<g class="paper-mover">
+<g clip-path="url(#slot)"><g class="paper-mover"><g class="sheet">
  <image class="paper" x="169" y="251" width="449" height="646" preserveAspectRatio="none"/>
  <g class="ink" pointer-events="none">
   <text class="title" x="217" y="347"></text>
@@ -16,7 +16,7 @@ const controlsSvg = `<figure class="frame">
   <text class="detail a" x="217" y="520"></text>
   <text class="detail b" x="217" y="550"></text>
  </g>
-</g>
+</g></g></g>
 <g class="slide"><image class="bail" x="2" y="606.5" width="765.44" height="31.2"/></g>
 <image class="body" x="2" y="620" width="765.44" height="520"/>
 <svg class="key" display="none" overflow="hidden" width="33" height="37"><image class="body" x="2" y="620" width="765.44" height="520"/></svg>
@@ -89,7 +89,7 @@ export function mount(host,data={}) {
  const link=doc.createElement('link');link.rel='stylesheet';link.href=stylesheet;
  const temp=doc.createElement('template');
  const id='chronic-14-'+(++mountSerial)+'-';
- temp.innerHTML=controlsSvg.replace('id="ground"',`id="${id}ground"`).replace('url(#ground)',`url(#${id}ground)`);
+ temp.innerHTML=controlsSvg.replace('id="ground"',`id="${id}ground"`).replace('url(#ground)',`url(#${id}ground)`).replace('id="slot"',`id="${id}slot"`).replace('url(#slot)',`url(#${id}slot)`);
  root.append(link,temp.content.cloneNode(true));
  const $=(s)=>root.querySelector(s);
  const svg=$('.stage'),stage=$('.paper-mover'),sliding=root.querySelectorAll('.slide'),key=$('.key'),replayBtn=$('.replay'),soundBtn=$('.sound');
@@ -99,7 +99,7 @@ export function mount(host,data={}) {
  const mq=w.matchMedia('(prefers-reduced-motion: reduce)');
  let raf=0,ctx,muted=true,soundBusy=false,disposed=false,ready=false,renderedFinal=true, values, schedule, mode, endTime;
  function final(){
-  cancel(); stage.removeAttribute('transform');sliding.forEach(g=>g.removeAttribute('transform')); key.setAttribute('display','none');
+  cancel(); $('.sheet').classList.remove('idle'); stage.removeAttribute('transform');sliding.forEach(g=>g.removeAttribute('transform')); key.setAttribute('display','none');
   values.forEach((t,i)=>notes[i].textContent=t);
   renderedFinal=true; fitting();
  }
@@ -122,14 +122,14 @@ export function mount(host,data={}) {
   final();
  }
  function draw(ms, previous) {
-  const offsets=[295,179,122,92];let dx=0,dy=352,last=null;
+  const offsets=[295,179,122,92];let dx=0,dy=410,last=null;
   for(let i=0;i<schedule.length;i++){
    const row=schedule[i],chars=Array.from(values[i]);
    const hits=row.events.filter(e=>e.at<=ms);
    notes[i].textContent=chars.slice(0,hits.length).join('');
    for(const e of hits) if(e.sound&&e.at>previous&&e.at>ms-100){last=e;if(!muted)click(ctx);}
   }
-  if(ms<schedule[0].start){dy=blend(352,offsets[0],ms/schedule[0].start)}
+  if(ms<schedule[0].start){dy=blend(410,offsets[0],ms/schedule[0].start)}
   else {
    const i=schedule.findLastIndex(r=>ms>=r.start);
    const row=schedule[i];
@@ -162,7 +162,7 @@ export function mount(host,data={}) {
    if(disposed)return;
    start??=now;
    const ms=now-start;
-   if(ms>=endTime){final();return;}
+   if(ms>=endTime){final();$('.sheet').classList.add('idle');return;}
    draw(ms,previous);previous=ms;
    raf=w.requestAnimationFrame(tick);
   };

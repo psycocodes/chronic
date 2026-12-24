@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import QRCode from 'qrcode';
-import { AVATARS } from './lib/avatars.js';
+import { AVATARS, isCutout } from './lib/avatars.js';
 import { NOTES } from './lib/hand.js';
 import { ICONS } from './icons.js';
 
@@ -40,10 +40,10 @@ export const store = {
 };
 
 // ---------- saving ----------
-/** Opens the share sheet on a phone and downloads the file everywhere else. */
-export async function saveFile(file) {
-  if (navigator.canShare?.({ files: [file] }) && /android|iphone|ipad/i.test(navigator.userAgent)) {
-    try { await navigator.share({ files: [file], title: 'Chronic Wrapped' }); return; }
+/** Downloads the file. An iPhone only puts pictures in Photos through its share sheet, so it gets that. */
+export async function saveFile(file, quiet = false) {
+  if (!quiet && platform() === 'ios' && navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return; }
     catch (error) { if (error.name === 'AbortError') return; }
   }
   const href = URL.createObjectURL(file);
@@ -78,7 +78,7 @@ export function QR({ text, label, dark = '#251b4b' }) {
 // ---------- avatars ----------
 const discs = ['#f8ed9e', '#c7d3ff', '#efc0ec', '#ffcf9f', '#bfe6d0', '#ffb3b8', '#bfe9f5', '#dfe99a'];
 export function Avatar({ name, size }) {
-  return <span className="avatar" style={{ '--avatar': discs[AVATARS.indexOf(name)], ...(size ? { '--size': `${size}px` } : {}) }}>
+  return <span className={isCutout(name) ? 'avatar' : 'avatar is-round'} style={{ '--avatar': discs[AVATARS.indexOf(name) % discs.length], ...(size ? { '--size': `${size}px` } : {}) }}>
     <img src={`/assets/room/avatar-${name}.webp`} alt="" draggable="false" />
   </span>;
 }
@@ -86,10 +86,10 @@ export function Avatar({ name, size }) {
 export const Icon = ({ name }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[name]} fill="currentColor" /></svg>;
 
 // The title bar of a Windows XP window. Maximise works (site.css sizes the window); the other two are for looks.
-export function TitleBar({ children }) {
+export function TitleBar({ children, onClose }) {
   const [max, setMax] = useState(false);
   return <header><img src="/assets/reference/folder-closed.png" alt="" /><span aria-hidden="true">{children}</span><i className="xp-min" />
-    <button type="button" className="xp-max" aria-label="Maximise window" aria-pressed={max} title={max ? 'Restore' : 'Maximise'} onClick={() => setMax(!max)} /><i className="xp-close" /></header>;
+    <button type="button" className="xp-max" aria-label="Maximise window" aria-pressed={max} title={max ? 'Restore' : 'Maximise'} onClick={() => setMax(!max)} />{onClose ? <button type="button" className="xp-close" aria-label="Close" onClick={onClose} /> : <i className="xp-close" />}</header>;
 }
 
 export const Hand = ({ id, className = '', style }) => <span className={`hand ${className}`} style={style} aria-hidden="true">{NOTES[id]}</span>;

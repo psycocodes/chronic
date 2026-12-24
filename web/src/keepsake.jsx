@@ -1,156 +1,136 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Icon, go, saveFile, store } from './ui.jsx';
+import { Icon, TitleBar, go, saveFile, store } from './ui.jsx';
 import { redact } from './lib/payload.js';
-import { referenceDeck } from './lib/reference-deck.js';
-import { H, W, asFile, canvas, findPerson, loadImage } from './lib/keepsake.js';
-import { FONTS, LETTERS } from './lib/keepsake-parts.js';
-import { CATS, makeKit } from './lib/keepsake-kit.js';
-import { BOARDS, LOOKS, STICKERS, artFor, arranged, defaults, drawBoard, layOut, pieceAt, readable } from './lib/keepsake-boards.js';
+import { keepsakeData, referenceDeck } from './lib/reference-deck.js';
+import { FORMATS, LOOKS, TINTS, W, asFile, canvas, findPerson, loadImage } from './lib/keepsake.js';
+import { FONTS, LETTERS, shoot } from './lib/keepsake-parts.js';
+import { catKey } from './lib/cats.js';
+import { fetchArt, kitArt, makeKit } from './lib/keepsake-kit.js';
+import { CUT, SHEET } from './lib/keepsake-stickers.js';
+import { STICKERS, readable } from './lib/keepsake-common.js';
+import { BOARDS, arranged, defaults, drawBoard, layOut, refit } from './lib/keepsake-boards.js';
 import { keep as keepHere, recall } from './lib/keep.js';
-import { Choice, Tiles } from './keepsake-tiles.jsx';
+import { Stage, Thumb } from './keepsake-stage.jsx';
+import { ReferenceDialog } from './reference-player.jsx';
+import { Share } from './share.jsx';
+import { sound } from './sound.js';
 
-const MOST_PHOTOS = 6;
-const VERSIONS = { ...Object.fromEntries(Object.entries(BOARDS).map(([id, { name }]) => [id, name])), tiles: '3D tiles' };
-const TABS = { photos: 'Photos', design: 'Design', stats: 'Stats', words: 'Words', stickers: 'Stickers' };
-const kitArt = (name) => `/assets/keepsake/kit/${name}.webp`;
-const fresh = (id) => ({ options: defaults(id), words: null, edits: {}, extras: [], seed: 0 });
+const MOST_PHOTOS = 6, FIRST = Object.keys(BOARDS)[0];
+const TABS = { photos: 'Photos', filter: 'Filter', style: 'Style', words: 'Words', stickers: 'Stickers', stats: 'Stats' };
+const fresh = (id) => ({ options: defaults(id), words: null, edits: {}, extras: [], swaps: {}, seed: 0, format: 'story' });
+const ask = matchMedia('(prefers-reduced-motion: reduce)');
+
+/** A saved design, with anything that no longer exists put back to how it starts. */
+function mend(id, saved) {
+  const start = fresh(id); if (!saved) return start;
+  const known = { ...Object.fromEntries(Object.entries(BOARDS[id].options).map(([key, option]) => [key, option.colors ?? option.values])), lettering: LETTERS, look: LOOKS, tint: TINTS, cat: { mine: 1, none: 1 } };
+  return { ...start, ...saved, format: saved.format in FORMATS ? saved.format : 'story', extras: (saved.extras ?? []).filter((extra) => extra.text || CUT[extra.art]), options: { ...start.options, ...Object.fromEntries(Object.entries(saved.options ?? {}).filter(([key, value]) => key in start.options && (!known[key] || value in known[key]))) } };
+}
 
 async function openPhoto(file) {
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
   const scale = Math.min(1, 1440 / Math.max(bitmap.width, bitmap.height));
-  const photo = canvas(bitmap.width * scale, bitmap.height * scale);
-  photo.getContext('2d').drawImage(bitmap, 0, 0, photo.width, photo.height);
+  const photo = canvas(bitmap.width * scale, bitmap.height * scale), ctx = photo.getContext('2d');
+  ctx.imageSmoothingQuality = 'high'; ctx.drawImage(bitmap, 0, 0, photo.width, photo.height);
   bitmap.close();
   return photo;
 }
 const asBlob = (source, type) => new Promise((resolve) => { source.toBlob(resolve, type, .92); });
-const fromBlob = async (blob) => openPhoto(blob);
 
+/** Lays a design out, fetching whatever pictures it turns out to need. */
+async function build(person, design, draft) {
+  for (;;) {
+    const kit = makeKit({ ...person, design, draft }), scene = layOut(design.id, kit, design.options, design.seed, design.extras);
+    if (!kit.missing.size) return { ...scene, words: kit.words };
+    await fetchArt([...kit.missing]);
+  }
+}
+/** The finished picture, in any of the shapes. */
+async function render(person, design, format) {
+  const shaped = { ...design, format, edits: refit(design.edits, design.format, format) }, scene = await build(person, shaped), out = canvas(W, scene.h);
+  drawBoard(out.getContext('2d'), scene.back, arranged(scene.layers, shaped.edits));
+  return asFile(out, `chronic-${design.id}${format === 'story' ? '' : `-${format}`}.png`);
+}
+
+// ---------- the ways to choose ----------
+function Choice({ label, options, value, onChange }) {
+  return <fieldset className="studio-set"><legend>{label}</legend>
+    <div>{Object.entries(options).map(([id, text]) => <button key={id} type="button" aria-pressed={value === id} onClick={() => onChange(id)}>{text}</button>)}</div></fieldset>;
+}
 function Swatches({ label, names, value, onChange, look }) {
   return <fieldset className="studio-set"><legend>{label}: {names[value]}</legend>
     <div>{Object.entries(names).map(([id, name]) => <button key={id} type="button" className="studio-swatch" aria-pressed={value === id} aria-label={name} title={name} style={look(id)} onClick={() => onChange(id)} />)}</div></fieldset>;
 }
+const Slide = ({ label, value, min, max, step = 1, show, onChange }) => <label className="field studio-slide"><span>{label}<output>{show ?? value}</output></span><input type="range" min={min} max={max} step={step} value={value} onChange={(event) => onChange(Number(event.target.value))} /></label>;
 const clothLook = (id) => ({
   gingham: { background: 'linear-gradient(90deg, #f0418f80 50%, #0000 0) 0 0 / 14px 14px, linear-gradient(#f0418f80 50%, #fff5f8 0) 0 0 / 14px 14px' }, checker: { background: 'repeating-conic-gradient(#2a2730 0 25%, #fffdf4 0 50%) 0 0 / 22px 22px' },
   cream: { background: '#f6efe0' }, pink: { background: '#ffc4dc' }, sky: { background: '#a9d6f5' }, lilac: { background: '#cdb7f2' }, mint: { background: '#bdeed9' }, yellow: { background: '#ffd640' }, black: { background: '#2a2730' },
 }[id] ?? { backgroundImage: `url(${kitArt(`fabric-${id}`)})`, backgroundSize: '90px' });
+const named = (keys) => Object.fromEntries(keys.map((key) => [key, key === 'hot' ? 'Hot pink' : key[0].toUpperCase() + key.slice(1)]));
 
 function Option({ id, option, value, onChange }) {
-  if (option.colors) return <Swatches label={option.label} names={Object.fromEntries(Object.keys(option.colors).map((key) => [key, key === 'hot' ? 'Hot pink' : key[0].toUpperCase() + key.slice(1)]))} value={value} onChange={onChange} look={(key) => ({ background: option.colors[key] })} />;
-  if (option.max) return <label className="field">{option.label}: {value}<input type="range" min={option.min} max={option.max} value={value} onChange={(e) => onChange(Number(e.target.value))} /></label>;
+  if (option.colors) return <Swatches label={option.label} names={named(Object.keys(option.colors))} value={value} onChange={onChange} look={(key) => ({ background: option.colors[key] })} />;
+  if (option.max) return <Slide label={option.label} value={value} min={option.min} max={option.max} onChange={onChange} />;
   if (id === 'back') return <Swatches label={option.label} names={option.values} value={value} onChange={onChange} look={clothLook} />;
   return <Choice label={option.label} options={option.values} value={value} onChange={onChange} />;
 }
 
-/** A keepsake you put together by hand: pick a version, then drag, turn, swap and add. */
-function Board({ design, setDesign, scene, off, data, keep, busy, photosTab, statsTab, tab, setTab, undo, canUndo }) {
-  const screen = useRef(null), touches = useRef(new Map()), hold = useRef(null);
-  const [chosen, setChosen] = useState(null);
-  const [live, setLive] = useState(null); // The piece being dragged, before it's put down.
-  const [line, setLine] = useState('');
-  const board = BOARDS[design.id], { options } = design;
-  const edits = useMemo(() => (live ? { ...design.edits, [live.id]: { ...design.edits[live.id], ...live.to } } : design.edits), [design.edits, live]);
-  const layers = useMemo(() => (scene ? arranged(scene.layers, edits) : []), [scene, edits]);
-  const loose = layers.filter((layer) => !layer.fixed), piece = loose.find((layer) => layer.id === chosen);
-  const away = scene ? scene.layers.filter((layer) => design.edits[layer.id]?.gone) : [];
+/** The filters, tried on the first photo. */
+function Filters({ shot, options, set }) {
+  const spots = useRef({}), { tint, flash, look } = options;
+  useEffect(() => {
+    let next = 0; const left = Object.keys(LOOKS);
+    const one = () => { const id = left.shift(), spot = spots.current[id]; if (spot) spot.getContext('2d').drawImage(shoot({ ...shot, scale: 2 }, 0, 76, 95, { look: id, tint, flash }), 0, 0, 152, 190); if (left.length) next = setTimeout(one, 0); };
+    next = setTimeout(one, 120);
+    return () => clearTimeout(next);
+  }, [shot, tint, flash]);
+  return <>
+    <fieldset className="studio-set studio-looks"><legend>Filter</legend><div>{Object.entries(LOOKS).map(([id, name]) => <button key={id} type="button" aria-pressed={look === id} onClick={() => set('look')(id)}><canvas ref={(node) => { spots.current[id] = node; }} width={152} height={190} aria-hidden="true" />{name}</button>)}</div></fieldset>
+    {look === 'digicam' && <Slide label="Flash" value={flash} min={0} max={100} step={5} show={flash ? `${flash}%` : 'Off'} onChange={(v) => set('flash', true)(v)} />}
+    {(look === 'halftone' || look === 'riso') && <Swatches label="Ink" names={named(Object.keys(TINTS))} value={tint} onChange={set('tint')} look={(id) => ({ background: `linear-gradient(135deg, ${TINTS[id][1]} 50%, ${look === 'riso' ? TINTS[id][2] : TINTS[id][0]} 0)` })} />}
+  </>;
+}
 
-  useEffect(() => { if (scene) drawBoard(screen.current.getContext('2d'), scene.back, layers, chosen); }, [scene, layers, chosen]);
+function Stickers({ add }) {
+  return <fieldset className="studio-set studio-stickers"><legend>Tap one to stick it on</legend><div>{STICKERS.map((name) => {
+    const [x, y, w, h] = CUT[name], k = 52 / Math.max(w, h);
+    return <button key={name} type="button" aria-label={`Add ${readable(name)}`} title={readable(name)} onClick={() => { sound.play('snap', Math.floor(Math.random() * 5)); add({ art: name }); }}><i style={{ width: w * k, height: h * k, backgroundImage: `url(${kitArt('stickers')})`, backgroundSize: `${SHEET[0] * k}px ${SHEET[1] * k}px`, backgroundPosition: `${-x * k}px ${-y * k}px` }} /></button>;
+  })}</div></fieldset>;
+}
 
-  const set = (patch, tag) => setDesign((now) => ({ ...now, ...patch(now) }), tag);
-  const option = (key) => (value) => set((now) => ({ options: { ...now.options, [key]: value } }), key);
-  const edit = (id, to, tag) => set((now) => ({ edits: { ...now.edits, [id]: { ...now.edits[id], ...to } } }), tag);
-  const nudge = (to) => piece && edit(piece.id, to, `nudge-${piece.id}`);
-  const size = (by) => nudge({ s: Math.max(.25, Math.min(4, piece.s * by)) });
-  const order = (up) => nudge({ z: up ? Math.max(...layers.map((l) => l.z)) + 1 : Math.min(...layers.map((l) => l.z)) - 1 });
-  const remove = () => {
-    if (!piece) return;
-    if (design.extras.some((extra) => extra.id === piece.id)) set((now) => ({ extras: now.extras.filter((extra) => extra.id !== piece.id) }));
-    else edit(piece.id, { gone: true });
-    setChosen(null);
-  };
-  const add = (extra) => {
-    const id = `extra-${Date.now()}`, spread = design.extras.length % 5;
-    set((now) => ({ extras: [...now.extras, { id, ...extra }], edits: { ...now.edits, [id]: { x: W / 2 + (spread - 2) * 60, y: 900 + spread * 50, z: 1000 + now.extras.length } } }));
-    setChosen(id);
-  };
-
-  const point = (event) => { const box = screen.current.getBoundingClientRect(); return [(event.clientX - box.left) / box.width * W, (event.clientY - box.top) / box.height * H]; };
-  const gap = () => { const [a, b] = [...touches.current.values()]; return { long: Math.hypot(a[0] - b[0], a[1] - b[1]), turn: Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI }; };
-  const grab = (target) => { const [[x, y]] = [...touches.current.values()]; hold.current = target && { id: target.id, from: target, x, y, pinch: touches.current.size === 2 ? gap() : null }; };
-  const down = (event) => {
-    if (!scene || touches.current.size > 1) return;
-    touches.current.set(event.pointerId, point(event));
-    screen.current.setPointerCapture(event.pointerId);
-    if (touches.current.size === 2) { grab(piece); return; }
-    const under = pieceAt(layers, ...point(event)), target = under?.fixed ? null : under;
-    setChosen(target?.id ?? null); grab(target);
-  };
-  const move = (event) => {
-    if (!touches.current.has(event.pointerId)) return;
-    touches.current.set(event.pointerId, point(event));
-    const held = hold.current;
-    if (!held) return;
-    if (held.pinch && touches.current.size === 2) {
-      const now = gap();
-      setLive({ id: held.id, to: { s: Math.max(.25, Math.min(4, held.from.s * now.long / held.pinch.long)), r: held.from.r + now.turn - held.pinch.turn } });
-      return;
-    }
-    const [x, y] = point(event);
-    if (!held.far && Math.hypot(x - held.x, y - held.y) < 10) return;
-    held.far = true;
-    setLive({ id: held.id, to: { x: Math.max(0, Math.min(W, held.from.x + x - held.x)), y: Math.max(0, Math.min(H, held.from.y + y - held.y)) } });
-  };
-  const up = (event) => {
-    if (!touches.current.delete(event.pointerId)) return;
-    if (live) edit(live.id, live.to);
-    setLive(null);
-    // Lifting one finger of a pinch leaves the piece where it is until it's picked up again.
-    hold.current = null;
-  };
-  const keys = (event) => {
-    if (!piece) return;
-    const far = event.shiftKey ? 40 : 10;
-    const act = { ArrowLeft: () => nudge({ x: piece.x - far }), ArrowRight: () => nudge({ x: piece.x + far }), ArrowUp: () => nudge({ y: piece.y - far }), ArrowDown: () => nudge({ y: piece.y + far }), '+': () => size(1.08), '=': () => size(1.08), '-': () => size(1 / 1.08), '[': () => nudge({ r: piece.r - 5 }), ']': () => nudge({ r: piece.r + 5 }), Delete: remove, Backspace: remove, Escape: () => setChosen(null) }[event.key];
-    if (act) { event.preventDefault(); act(); }
-  };
-
-  const save = () => keep(() => { const out = canvas(W, H); drawBoard(out.getContext('2d'), scene.back, layers); return out; }, `chronic-${design.id}.png`);
-  const preset = (words) => () => set(() => ({ words }));
-  const tool = (label, act, text) => <button type="button" className={text.length === 1 ? 'is-sign' : undefined} disabled={!piece} aria-label={label} title={label} onClick={act}>{text}</button>;
-  return <div className="studio">
-    <div className="studio-stage">
-      <canvas ref={screen} width={W} height={H} tabIndex={0} role="application" aria-label={`Your ${board.name.toLowerCase()} keepsake: ${data.amount} ${data.line}. Pick a piece, then move it with the arrow keys.`} aria-busy={!scene}
-        onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={keys} />
-      <div className="studio-bar" role="group" aria-label="Selected piece">
-        <select aria-label="Pick a piece" value={piece?.id ?? ''} onChange={(e) => setChosen(e.target.value || null)}><option value="">Pick a piece</option>{loose.map((layer) => <option key={layer.id} value={layer.id}>{layer.label}</option>)}</select>
-        {tool('Remove', remove, 'Remove')}<button type="button" disabled={!canUndo} onClick={() => { setChosen(null); undo(); }}>Undo</button>
-        {tool('Smaller', () => size(1 / 1.12), '−')}{tool('Bigger', () => size(1.12), '+')}{tool('Turn left', () => nudge({ r: piece.r - 8 }), '↺')}{tool('Turn right', () => nudge({ r: piece.r + 8 }), '↻')}
-        {tool('Send to the back', () => order(false), 'Back')}{tool('Bring to the front', () => order(true), 'Front')}
-      </div>
-    </div>
-    <div className="studio-tools">
-      <div className="studio-tabs" role="group" aria-label="What to change">{Object.entries(TABS).map(([id, name]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>{name}</button>)}</div>
-      {tab === 'photos' && <>{photosTab}<Choice label="Filter" options={LOOKS} value={options.look} onChange={option('look')} />
-        <Choice label="Cat" options={{ mine: `Mine (${data.type})`, ...Object.fromEntries(Object.entries(CATS).filter(([, name]) => name !== data.type)), none: 'No cat' }} value={options.cat} onChange={option('cat')} /></>}
-      {tab === 'design' && Object.entries(board.options).filter(([key, o]) => key !== 'stats' && (!o.when || o.when(options))).map(([key, o]) => <Option key={key} id={key} option={o} value={options[key]} onChange={option(key)} />)}
-      {tab === 'stats' && <>{statsTab(off)}{board.options.stats && <Option option={board.options.stats} value={options.stats} onChange={option('stats')} />}</>}
-      {tab === 'words' && <>
-        <label className="field">Main words<input type="text" maxLength={48} value={design.words ?? (board.words === 'name' ? data.name : `${data.amount} ${data.line}`)} onChange={(e) => { const words = e.target.value; set(() => ({ words }), 'words'); }} /></label>
-        <fieldset className="studio-set"><legend>Or use</legend><div><button type="button" onClick={preset(`${data.amount} ${data.line}`)}>My number</button><button type="button" onClick={preset(data.name)}>My name</button><button type="button" onClick={preset(`The ${data.type}`)}>My cat</button><button type="button" onClick={preset('')}>Nothing</button></div></fieldset>
-        <Choice label="Lettering" options={LETTERS} value={options.lettering} onChange={option('lettering')} />
-        <form className="studio-line" onSubmit={(e) => { e.preventDefault(); if (line.trim()) { add({ text: line.trim(), style: options.lettering }); setLine(''); } }}>
-          <label className="field">Add another line<input type="text" maxLength={32} value={line} onChange={(e) => setLine(e.target.value)} /></label><button className="btn quiet" disabled={!line.trim()}>Add it<Icon name="plus" /></button></form></>}
-      {tab === 'stickers' && Object.entries(STICKERS).map(([group, names]) => <fieldset key={group} className="studio-set studio-stickers"><legend>{group}</legend>
-        <div>{names.slice(0, 6).map((name) => <button key={name} type="button" aria-label={`Add ${readable(name)}`} onClick={() => add({ art: name })}><img src={kitArt(name)} alt="" loading="lazy" /></button>)}</div></fieldset>)}
-      {away.length > 0 && <fieldset className="studio-set"><legend>Taken off</legend><div>{away.map((layer) => <button key={layer.id} type="button" onClick={() => edit(layer.id, { gone: false })}>Put back {layer.label}</button>)}</div></fieldset>}
-      <div className="studio-go">
-        <button type="button" className="btn quiet" disabled={!scene} onClick={() => { setChosen(null); set((now) => ({ seed: now.seed + 1, edits: Object.fromEntries(Object.entries(now.edits).filter(([id]) => id.startsWith('extra-'))) })); }}>Shuffle<Icon name="shuffle" /></button>
-        <button type="button" className="btn quiet" onClick={() => { setChosen(null); set(() => fresh(design.id)); }}>Start over<Icon name="retry" /></button>
-        <button type="button" className="btn" disabled={busy || !scene} onClick={save}>{busy ? 'Saving…' : 'Save my keepsake'}<Icon name="download" /></button>
-      </div>
-      <p className="studio-note">Every version keeps your changes on this device, so you can switch and come back.</p>
-    </div>
+/** The photos in the order they're used. Dragging one, or its arrows, changes which picture goes where. */
+function Photos({ photos, picker, status, change, crop }) {
+  const [open, setOpen] = useState(null), [dragged, setDragged] = useState(null);
+  const one = photos.find((photo) => photo.id === open) ?? photos[0], at = photos.indexOf(one);
+  const place = (id, to) => change((all) => { const moved = all.find((photo) => photo.id === id), rest = all.filter((photo) => photo !== moved); return [...rest.slice(0, to), moved, ...rest.slice(to)]; });
+  return <div className="studio-photos">
+    <ol className="studio-roll">
+      {photos.map((photo, i) => <li key={photo.id} draggable onDragStart={() => setDragged(photo.id)} onDragEnd={() => setDragged(null)} onDragOver={(event) => dragged && event.preventDefault()} onDrop={() => dragged && place(dragged, i)}>
+        <button type="button" aria-pressed={photo === one} aria-label={`Photo ${i + 1}`} onClick={() => setOpen(photo.id)}><Thumb photo={photo.photo} size={72} /><b>{i + 1}</b></button></li>)}
+      {photos.length < MOST_PHOTOS && <li><label className="studio-photo"><Icon name="plus" /><span>{photos.length ? 'Add more' : 'Add photos'}</span><input ref={picker.ref} type="file" accept="image/*" multiple onChange={picker.onChange} /></label></li>}
+    </ol>
+    <p role="status" className="studio-status">{status}</p>
+    {one && <div className="studio-crop">
+      <div className="studio-set"><div>
+        <button type="button" disabled={at === 0} onClick={() => place(one.id, at - 1)} aria-label="Move this photo earlier"><Icon name="back" />Earlier</button>
+        <button type="button" disabled={at === photos.length - 1} onClick={() => place(one.id, at + 1)} aria-label="Move this photo later">Later<Icon name="forward" /></button>
+        <button type="button" onClick={() => change((all) => all.filter((photo) => photo !== one))}><Icon name="bin" />Remove</button></div></div>
+      <Slide label="Zoom" value={one.crop.zoom} min={1} max={4} step={.01} show={`${one.crop.zoom.toFixed(1)}×`} onChange={(zoom) => crop(one.id, { zoom })} />
+      <Slide label="Left to right" value={one.crop.x} min={0} max={1} step={.01} show={`${Math.round(one.crop.x * 100)}%`} onChange={(x) => crop(one.id, { x })} />
+      <Slide label="Up and down" value={one.crop.y} min={0} max={1} step={.01} show={`${Math.round(one.crop.y * 100)}%`} onChange={(y) => crop(one.id, { y })} />
+    </div>}
+    <p className="studio-note">Up to six, of anyone or anything. The first one gets the biggest spot. They stay on this device.</p>
   </div>;
+}
+
+/** The pictures to post, made while this is open. */
+function Send({ make }) {
+  const [files, setFiles] = useState(null), [failed, setFailed] = useState(false);
+  useEffect(() => { let live = true; make().then((made) => live && setFiles(made), () => live && setFailed(true)); return () => { live = false; }; }, [make]);
+  const views = useMemo(() => files && [files.story, files.main ?? files.post].map((file) => URL.createObjectURL(file)), [files]);
+  useEffect(() => () => views?.forEach((url) => URL.revokeObjectURL(url)), [views]);
+  return <div className="win-body"><div className="studio-views">{views ? views.map((url, i) => <img key={url} src={url} alt={i ? 'Your keepsake as a post' : 'Your keepsake as a story'} />) : <p role="status">{failed ? '' : 'Getting it ready…'}</p>}</div>
+    {failed ? <p role="alert" className="form-error">The pictures didn’t come out. Close this and try again.</p> : <Share files={files} />}</div>;
 }
 
 export default function Studio({ exit }) {
@@ -158,70 +138,75 @@ export default function Studio({ exit }) {
   const data = useMemo(() => {
     if (!me) return null;
     const deck = referenceDeck(redact(me));
-    return { ...deck.at(-1).data, name: me.name || 'Me', apps: (deck.find((card) => card.id === 3)?.data.rows ?? []).filter((app) => !app.masked).map(({ name, time }) => ({ name, time })) };
+    return { ...keepsakeData(me, deck), name: me.name || 'Me', apps: (deck.find((card) => card.id === 3)?.data.rows ?? []).filter((app) => !app.masked).map(({ name, time }) => ({ name, time })) };
   }, [me]);
-  const [version, setVersion] = useState('pocket');
-  const [designs, setDesigns] = useState({});
-  const [off, setOff] = useState([]);
-  const [photos, setPhotos] = useState([]);
-  const [stock, setStock] = useState(null);
-  const [scene, setScene] = useState(null);
-  const [tab, setTab] = useState('photos');
-  const [status, setStatus] = useState('');
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [opened, setOpened] = useState(false);
-  const past = useRef({});
-  const [, redraw] = useState(0);
-  const key = me?.name || 'me';
+  const [version, setVersion] = useState(FIRST), [designs, setDesigns] = useState({}), [off, setOff] = useState([]), [photos, setPhotos] = useState([]);
+  const [sitter, setSitter] = useState(null), [opened, setOpened] = useState(false), [scene, setScene] = useState(null);
+  const [tab, setTab] = useState('photos'), [chosen, setChosen] = useState(null), [line, setLine] = useState('');
+  const [status, setStatus] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false), [sending, setSending] = useState(false);
+  const past = useRef({}), hurry = useRef(false), picker = useRef(null), [, redraw] = useState(0);
+  const key = me?.name || 'me', design = useMemo(() => ({ ...mend(version, designs[version]), id: version }), [designs, version]), { options } = design, made = BOARDS[version];
 
   useEffect(() => {
     if (!data) { go('/start', true); return undefined; }
     let live = true;
-    const names = artFor(), cats = Object.keys(CATS);
-    Promise.all([Promise.all(names.map((name) => loadImage(kitArt(name)))), Promise.all(cats.map((cat) => loadImage(`/assets/room/cat-${cat}.webp`))), ...FONTS.map((font) => document.fonts.load(font))])
-      .then(([art, faces]) => live && setStock({ art: new Map(names.map((name, i) => [name, art[i]])), cats: Object.fromEntries(cats.map((cat, i) => [cat, faces[i]])) }))
-      .catch(() => live && setError('The studio didn’t load. Check your connection and open it again.'));
+    Promise.all([loadImage(`/assets/room/cat-${catKey(data.type)}.webp`), ...FONTS.map((font) => document.fonts.load(font))])
+      .then(([cat]) => live && setSitter(cat), () => live && setError('The studio didn’t load. Check your connection and open it again.'));
     // A private window may refuse storage. The studio still works; it just won't remember.
     Promise.all([recall(`${key}:designs`), recall(`${key}:photos`)]).then(async ([saved, shots]) => {
-      const back = await Promise.all((shots ?? []).map(async ({ blob, mask, ...rest }) => ({ ...rest, photo: await fromBlob(blob), mask: mask && await fromBlob(mask), blob, maskBlob: mask })));
+      const back = await Promise.all((shots ?? []).map(async ({ blob, mask, ...rest }) => ({ ...rest, photo: await openPhoto(blob), mask: mask && await openPhoto(mask), blob, maskBlob: mask })));
       if (!live) return;
-      if (saved) { setDesigns(saved.designs); setOff(saved.off); setVersion(saved.version in VERSIONS ? saved.version : 'pocket'); }
+      if (saved) { setDesigns(saved.designs); setOff(saved.off); setVersion(saved.version in BOARDS ? saved.version : FIRST); }
       setPhotos((now) => (now.length ? now : back));
     }).catch(() => {}).finally(() => live && setOpened(true));
     return () => { live = false; };
   }, [data, key]);
-
   useEffect(() => { if (!opened) return undefined; const timer = setTimeout(() => keepHere(`${key}:designs`, { designs, off, version }).catch(() => {}), 400); return () => clearTimeout(timer); }, [opened, key, designs, off, version]);
   useEffect(() => { if (!opened) return undefined; const timer = setTimeout(() => keepHere(`${key}:photos`, photos.map(({ id, crop, blob, maskBlob }) => ({ id, crop, blob, mask: maskBlob }))).catch(() => {}), 400); return () => clearTimeout(timer); }, [opened, key, photos]);
 
-  const design = useMemo(() => {
-    if (version === 'tiles') return null;
-    const start = fresh(version), saved = designs[version];
-    return { ...start, ...saved, options: { ...start.options, ...saved?.options }, id: version };
-  }, [designs, version]);
-  const setDesign = useCallback((change, tag) => {
-    const now = design, log = past.current[version] ??= [], last = log.at(-1);
-    // A slider or a word being typed is one step back, not twenty.
-    if (!tag || last?.tag !== tag || Date.now() - last.at > 1200) log.push({ design: now, tag, at: Date.now() }); else last.at = Date.now();
-    if (log.length > 40) log.shift();
-    setDesigns((all) => ({ ...all, [version]: change({ ...now, ...all[version], options: { ...now.options, ...all[version]?.options } }) }));
-  }, [design, version]);
-  const undo = () => { const last = past.current[version]?.pop(); if (last) setDesigns((all) => ({ ...all, [version]: last.design })); redraw((n) => n + 1); };
-  const keepTiles = useCallback((tiles) => setDesigns((all) => ({ ...all, tiles })), []);
-
-  // Laying a board out takes a moment, so it waits for a pause in the typing or sliding.
-  // Moving a piece isn't part of the recipe, so it never rebuilds the board.
-  const recipe = design && JSON.stringify([design.id, design.options, design.words, design.extras, design.seed]);
+  const person = useMemo(() => sitter && data && { data, apps: data.apps, name: data.name, sitter, photos, off }, [sitter, data, photos, off]);
+  // Moving a piece isn't part of the recipe, so it never lays the board out again.
+  const recipe = JSON.stringify([design.id, design.format, design.options, design.words, design.extras, design.swaps, design.seed]);
   useEffect(() => {
-    if (!stock || !opened || !recipe) return undefined;
-    const [id, options, words, extras, seed] = JSON.parse(recipe);
-    const timer = setTimeout(() => {
-      const kit = makeKit({ data, apps: data.apps, name: data.name, ...stock, photos, design: { id, options, words }, off });
-      setScene({ id, ...layOut(id, kit, options, seed, extras) });
-    }, 60);
-    return () => clearTimeout(timer);
-  }, [stock, opened, data, photos, off, recipe]);
+    if (!person || !opened) return undefined;
+    const [id, format, chosenOptions, words, extras, swaps, seed] = JSON.parse(recipe), plan = { id, format, options: chosenOptions, words, extras, swaps, seed };
+    let live = true, frame = 0;
+    const show = (draft) => build(person, plan, draft).then((next) => { if (live) { setScene({ ...next, id }); setError(''); } }, (fault) => { console.warn('The board didn’t lay out.', fault); if (live) setError('Some of the pictures didn’t load. Check your connection and pick the version again.'); });
+    // While a slider moves, a rough print keeps up. The proper one follows once it stops.
+    const quick = hurry.current; hurry.current = false;
+    if (quick) frame = requestAnimationFrame(() => show(true));
+    const timer = setTimeout(() => show(false), quick ? 260 : 30);
+    return () => { live = false; cancelAnimationFrame(frame); clearTimeout(timer); };
+  }, [person, opened, recipe]);
+
+  const ready = scene?.id === version ? scene : null;
+  const layers = useMemo(() => (ready ? arranged(ready.layers, design.edits) : []), [ready, design.edits]);
+  const away = ready ? ready.layers.filter((layer) => design.edits[layer.id]?.gone) : [];
+
+  const set = useCallback((patch, tag) => {
+    const log = past.current[version] ??= [], last = log.at(-1);
+    // A slider or a word being typed is one step back, not twenty.
+    if (!tag || last?.tag !== tag || Date.now() - last.at > 1200) log.push({ design, tag, at: Date.now() }); else last.at = Date.now();
+    if (log.length > 40) log.shift();
+    setDesigns((all) => { const now = mend(version, all[version]); return { ...all, [version]: { ...now, ...patch(now) } }; });
+  }, [design, version]);
+  const undo = () => { const last = past.current[version]?.pop(); if (last) { sound.play('page'); setChosen(null); setDesigns((all) => ({ ...all, [version]: last.design })); } redraw((n) => n + 1); };
+  const option = (name, slides) => (value) => { hurry.current = Boolean(slides); set((now) => ({ options: { ...now.options, [name]: value } }), name); };
+  const edit = (id, to, tag) => set((now) => ({ edits: { ...now.edits, [id]: { ...now.edits[id], ...to } } }), tag);
+  const remove = ({ id }) => { if (design.extras.some((extra) => extra.id === id)) set((now) => ({ extras: now.extras.filter((extra) => extra.id !== id) })); else edit(id, { gone: true }); };
+  const add = (extra) => {
+    const id = `extra-${Date.now()}`, n = design.extras.length, h = FORMATS[design.format][1];
+    set((now) => ({ extras: [...now.extras, { id, ...extra }], edits: { ...now.edits, [id]: { x: W / 2 + (n % 5 - 2) * 70, y: h * .45 + n % 5 * 50, z: 1000 + n } } }));
+    setChosen(id);
+  };
+  const shuffle = () => { sound.play('page'); setChosen(null); set((now) => ({ seed: now.seed + 1, edits: Object.fromEntries(Object.entries(now.edits).filter(([id]) => id.startsWith('extra-'))) })); };
+  const crop = (id, to) => { hurry.current = true; setPhotos((all) => all.map((shot) => (shot.id === id ? { ...shot, crop: { ...shot.crop, ...to } } : shot))); };
+  const main = photos.find((photo) => photo.id === design.swaps[0]) ?? photos[0];
+  const pan = useMemo(() => {
+    if (!made.panned || !main || !ready) return null;
+    const s = Math.max(W / main.photo.width, ready.h / main.photo.height) * main.crop.zoom;
+    return { ...main.crop, spare: [main.photo.width * s - W, main.photo.height * s - ready.h].map((v) => (v > 1 ? v : 0)), set: (to) => crop(main.id, to) };
+  }, [made, main, ready]);
 
   const addPhotos = async (event) => {
     const files = [...event.target.files].slice(0, MOST_PHOTOS - photos.length);
@@ -234,48 +219,68 @@ export default function Studio({ exit }) {
         const photo = await openPhoto(file), entry = { id: `${Date.now()}-${Math.random()}`, photo, crop: { zoom: 1, x: .5, y: .35 }, blob: await asBlob(photo, 'image/jpeg') };
         setPhotos((all) => [...all, entry]);
         // The cut-out only lifts a person off their background, so the photo works without it.
-        const mask = await findPerson(photo).catch(() => null);
-        if (mask) { found += 1; const maskBlob = await asBlob(mask, 'image/png'); setPhotos((all) => all.map((one) => (one.id === entry.id ? { ...one, mask, maskBlob } : one))); }
+        const person = await findPerson(photo).catch(() => null);
+        if (person) { found += 1; const { mask, middle } = person, maskBlob = await asBlob(mask, 'image/png'); setPhotos((all) => all.map((one) => (one.id === entry.id ? { ...one, mask, maskBlob, crop: { ...one.crop, x: middle } } : one))); }
       } catch { failed += 1; }
     }
     setStatus(failed < files.length ? (found ? 'Added. You’re cut out where the design needs it.' : 'Added.') : '');
     if (failed) setError('This browser can’t open some of those photos. Try a JPG or PNG.');
   };
-  const crop = (one, to) => setPhotos((all) => all.map((shot) => (shot.id === one ? { ...shot, crop: { ...shot.crop, ...to } } : shot)));
-
-  const keep = async (draw, name) => {
+  const save = async () => {
     setBusy(true); setError('');
-    try { await saveFile(await asFile(draw(), name)); }
+    try { await saveFile(await render(person, design, design.format)); sound.play('shutter'); }
     catch { setError('The picture couldn’t be saved. Try again.'); }
     finally { setBusy(false); }
   };
+  const makeAll = useCallback(async () => {
+    const story = await render(person, design, 'story'), post = await render(person, design, design.format === 'story' ? 'post' : design.format);
+    return { story, post, ...(design.format !== 'story' && { main: post }) };
+  }, [person, design]);
 
   if (!data) return null;
-  const photosTab = <div className="studio-photos">
-    <label className="btn studio-photo" aria-disabled={photos.length >= MOST_PHOTOS}>{photos.length ? 'Add more photos' : 'Add your photos'}<Icon name="plus" /><input type="file" accept="image/*" multiple disabled={photos.length >= MOST_PHOTOS} onChange={addPhotos} /></label>
-    <p className="studio-note">Up to six. You, your pet, your desk, anything. They stay on this device.</p>
-    <p role="status" className="studio-status">{status}</p>
-    {photos.map((one, i) => <details key={one.id} className="studio-shot" open={photos.length === 1 || undefined}><summary><Thumb photo={one.photo} />Photo {i + 1}</summary>
-      {[['Zoom', 'zoom', 1, 3], ['Left to right', 'x', 0, 1], ['Up and down', 'y', 0, 1]].map(([label, prop, min, max]) => <label key={prop} className="field">{label}<input type="range" min={min} max={max} step=".01" value={one.crop[prop]} onChange={(e) => crop(one.id, { [prop]: Number(e.target.value) })} /></label>)}
-      <div className="studio-set"><div>{i > 0 && <button type="button" onClick={() => setPhotos((all) => [one, ...all.filter((shot) => shot !== one)])}>Make it the main one</button>}<button type="button" onClick={() => setPhotos((all) => all.filter((shot) => shot.id !== one.id))}>Remove photo {i + 1}</button></div></div>
-    </details>)}
-  </div>;
-  const statsTab = () => <fieldset className="studio-set"><legend>Which stats</legend><p className="studio-note">The first six you leave on are the big ones. Receipts list the rest.</p>
-    <div>{data.items.map((item, i) => <button key={i} type="button" aria-pressed={!off.includes(i)} onClick={() => setOff((now) => (now.includes(i) ? now.filter((n) => n !== i) : [...now, i]))}>{item.value} {item.label}</button>)}</div></fieldset>;
-  const ownCat = stock?.cats[data.type.toLowerCase().replace(' ', '-')];
+  const pickVersion = (to) => { sound.play('page'); setChosen(null); setVersion(to); };
+  const preset = (words) => () => set(() => ({ words })), [count, unit] = data.headline;
+  const loading = !sitter || !opened;
   return <>
-    <fieldset className="studio-versions"><legend>Pick a version</legend>
-      <div>{Object.entries(VERSIONS).map(([to, name]) => <button key={to} type="button" aria-pressed={version === to} onClick={() => setVersion(to)}><img src={`/assets/keepsake/version-${to}.webp`} alt="" width="90" height="160" />{name}</button>)}</div></fieldset>
+    <fieldset className="studio-versions"><legend>Pick a keepsake</legend>
+      <div>{Object.entries(BOARDS).map(([id, { name }]) => <button key={id} type="button" aria-pressed={version === id} onClick={(event) => { pickVersion(id); event.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest', behavior: ask.matches ? 'auto' : 'smooth' }); }}><img src={`/assets/keepsake/version-${id}.webp`} alt="" width="90" height="160" />{name}</button>)}</div></fieldset>
     {error && <p role="alert" className="form-error">{error}</p>}
-    {!stock || !opened ? !error && <p role="status">Getting the craft box out…</p>
-      : version === 'tiles' ? <Tiles data={data} photo={photos[0]} cat={ownCat} keep={keep} busy={busy} kept={designs.tiles} onKeep={keepTiles}>{photosTab}</Tiles>
-        : <Board key={version} design={design} setDesign={setDesign} scene={scene?.id === version ? scene : null} off={off} data={data} keep={keep} busy={busy} photosTab={photosTab} statsTab={statsTab} tab={tab} setTab={setTab} undo={undo} canUndo={past.current[version]?.length > 0} />}
+    {loading ? !error && <p role="status">Getting the craft box out…</p> : <div className="studio">
+      <Stage key={version} scene={ready} layers={layers} label={`Your ${made.name.toLowerCase()} keepsake: ${data.amount} ${data.line}`} chosen={chosen} choose={setChosen} edit={edit} remove={remove} onFixed={() => ready && Object.keys(made.options).length && setTab('style')}
+        pan={pan} photos={photos} swaps={design.swaps} swap={(slot, id) => set((now) => ({ swaps: { ...now.swaps, [slot]: id } }))} addPhoto={() => { setTab('photos'); picker.current?.click(); }}
+        undo={<button type="button" disabled={!past.current[version]?.length} onClick={undo} title="Undo" aria-label="Undo"><Icon name="undo" /></button>}>
+        <div className="studio-shape" role="group" aria-label="Shape">{Object.entries(FORMATS).map(([id, [name, tall]]) => <button key={id} type="button" aria-pressed={design.format === id} onClick={() => { if (id !== design.format) { sound.play('clip'); set((now) => ({ format: id, edits: refit(now.edits, now.format, id) })); } }}><i style={{ aspectRatio: `${W} / ${tall}` }} />{name}</button>)}</div>
+      </Stage>
+      <div className="studio-tools">
+        <div className="studio-tabs" role="group" aria-label="What to change">{Object.entries(TABS).map(([id, name]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => { sound.play('tap'); setTab(id); }}>{name}</button>)}</div>
+        <div className="studio-pane">
+          {tab === 'photos' && <Photos photos={photos} picker={{ ref: picker, onChange: addPhotos }} status={status} change={setPhotos} crop={crop} />}
+          {tab === 'filter' && <Filters shot={main ?? { cat: sitter }} options={options} set={option} />}
+          {tab === 'style' && <>{Object.entries(made.options).filter(([name, o]) => name !== 'stats' && (!o.when || o.when(options))).map(([name, o]) => <Option key={name} id={name} option={o} value={options[name]} onChange={option(name)} />)}
+            <Choice label="Your cat" options={{ mine: `${data.type}`, none: 'No cat' }} value={options.cat} onChange={option('cat')} /></>}
+          {tab === 'words' && <>
+            <label className="field">Main words<input type="text" maxLength={48} value={design.words ?? ready?.words ?? ''} onChange={(event) => { const words = event.target.value; set(() => ({ words }), 'words'); }} /></label>
+            <fieldset className="studio-set"><legend>Or use</legend><div><button type="button" onClick={preset(`${data.amount} ${data.line}`)}>My total</button><button type="button" onClick={preset(`${count} ${unit}`)}>{count} {unit}</button><button type="button" onClick={preset(data.name)}>My name</button><button type="button" onClick={preset(`The ${data.type}`)}>My cat</button><button type="button" onClick={preset('')}>Nothing</button></div></fieldset>
+            <Choice label="Lettering" options={LETTERS} value={options.lettering} onChange={option('lettering')} />
+            <form className="studio-line" onSubmit={(event) => { event.preventDefault(); if (line.trim()) { add({ text: line.trim(), style: options.lettering }); setLine(''); } }}>
+              <label className="field">Add another line<input type="text" maxLength={32} value={line} onChange={(event) => setLine(event.target.value)} /></label><button className="btn quiet" disabled={!line.trim()}>Add it<Icon name="plus" /></button></form></>}
+          {tab === 'stickers' && <Stickers add={add} />}
+          {tab === 'stats' && (made.panned ? <p>This one keeps to a single number. Every other keepsake shows your stats.</p> : <><fieldset className="studio-set"><legend>Which stats</legend><p className="studio-note">The first six you leave on are the big ones.</p>
+            <div>{data.items.map((item, i) => <button key={i} type="button" aria-pressed={!off.includes(i)} onClick={() => setOff((now) => (now.includes(i) ? now.filter((n) => n !== i) : [...now, i]))}>{item.value} {item.label}</button>)}</div></fieldset>
+            {made.options.stats && <Option option={made.options.stats} value={options.stats} onChange={option('stats')} />}</>)}
+          {away.length > 0 && <fieldset className="studio-set"><legend>Taken off</legend><div>{away.map((layer) => <button key={layer.id} type="button" onClick={() => edit(layer.id, { gone: false })}><Icon name="plus" />{layer.label}</button>)}</div></fieldset>}
+        </div>
+        <div className="studio-go">
+          <button type="button" className="btn" disabled={busy || !ready} onClick={save}>{busy ? 'Saving…' : 'Save it'}<Icon name="download" /></button>
+          <button type="button" className="btn" disabled={!ready} onClick={() => setSending(true)}>Share it<Icon name="open" /></button>
+          <button type="button" className="btn quiet" disabled={!ready} onClick={shuffle}>Shuffle<Icon name="shuffle" /></button>
+          <button type="button" className="btn quiet" onClick={() => { setChosen(null); set(() => fresh(version)); }}>Start over<Icon name="retry" /></button>
+        </div>
+      </div>
+    </div>}
     <div className="studio-exit">{exit}</div>
+    {sending && <ReferenceDialog title="Share your keepsake" className="ref-site share-dialog" onClose={() => setSending(false)}>
+      {({ requestClose }) => <section className="win"><TitleBar onClose={requestClose}>share_keepsake</TitleBar><Send make={makeAll} /></section>}
+    </ReferenceDialog>}
   </>;
-}
-
-function Thumb({ photo }) {
-  const spot = useRef(null);
-  useEffect(() => { const ctx = spot.current.getContext('2d'), s = Math.max(48 / photo.width, 48 / photo.height); ctx.drawImage(photo, (48 - photo.width * s) / 2, (48 - photo.height * s) / 2, photo.width * s, photo.height * s); }, [photo]);
-  return <canvas ref={spot} width={48} height={48} aria-hidden="true" />;
 }

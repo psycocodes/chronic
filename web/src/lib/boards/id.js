@@ -1,9 +1,10 @@
 // A club card for people who are always online, scanned with whatever was in their pocket.
 import { H, W, canvas } from '../keepsake.js';
+import { TYPES } from '../cats.js';
 import * as P from '../keepsake-parts.js';
 import { BACKS, C, board, mixOf, paint, pick, spread } from '../keepsake-common.js';
 
-const { make, put, fill, round, disc, fade, shade, dice, show, sans, mono, hand } = P;
+const { make, put, fill, round, disc, fade, shade, dice, show, sans, mono, hand, serif, grain, around, crease } = P;
 const type = (s) => `${s}px ChronicTypewriter14`, INK = '#1d1a24', CLUB = 'Chronic Scrollers Club', TAU = Math.PI * 2;
 const lines = (ctx, x, y, step, font, size, wide, ...rows) => rows.forEach((row, i) => put(ctx, row, x, y + i * step, font, size, wide, 'left'));
 /** Typed hard enough to leave a dent. */
@@ -14,25 +15,6 @@ const kept = {};
 const once = (name, draw) => (kept[name] ??= draw());
 /** A cat only has to be redrawn once in each ink; a photo can change at any time. */
 const redrawn = (kit, how, w, h, color = '') => { const draw = () => how(portrait(kit, w, h), color); return kit.cat ? once(`${w} ${color} ${kit.cat.src}`, draw) : draw(); };
-const specks = () => once('specks', () => make(190, 190, (ctx) => { const roll = dice(4); for (let i = 0; i < 2600; i++) fill(ctx, roll() > .5 ? '#fff' : '#000', roll() * 190, roll() * 190, 1 + roll(), 1 + roll()); }).img);
-function grain(ctx, w, h, much = .06) { ctx.save(); ctx.globalAlpha = much; ctx.fillStyle = ctx.createPattern(specks(), 'repeat'); ctx.fillRect(0, 0, w, h); ctx.restore(); }
-/** Crumpled paper: one sheet broken into flat pieces that each catch the light differently. */
-function crumple(ctx, w, h, seed, folds = 16, much = 1) {
-  const roll = dice(seed), pieces = [[[0, 0], [w, 0], [w, h], [0, h]]], size = (p) => Math.abs(p.reduce((sum, [x, y], i) => { const [a, b] = p[(i + 1) % p.length]; return sum + x * b - a * y; }, 0));
-  for (let i = 0; i < folds; i++) {
-    const p = pieces.splice(pieces.reduce((best, q, n) => (size(q) > size(pieces[best]) ? n : best), 0), 1)[0], t = [0, 1].map((k) => p.reduce((sum, q) => sum + q[k], 0) / p.length), a = roll() * TAU, side = ([x, y]) => (x - t[0]) * Math.cos(a) + (y - t[1]) * Math.sin(a), one = [], two = [];
-    p.forEach((q, n) => { const next = p[(n + 1) % p.length], d = side(q), e = side(next); (d < 0 ? one : two).push(q); if (d < 0 !== e < 0) { const k = d / (d - e), cut = [q[0] + (next[0] - q[0]) * k, q[1] + (next[1] - q[1]) * k]; one.push(cut); two.push(cut); } });
-    pieces.push(one, two);
-  }
-  ctx.save(); ctx.lineWidth = 1.6;
-  for (const p of pieces) {
-    const xs = p.map((q) => q[0]), ys = p.map((q) => q[1]), box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], [a, b, c] = [roll(), roll(), roll() * .5];
-    if (roll() > .5) [box[0], box[2]] = [box[2], box[0]];
-    ctx.beginPath(); p.forEach((q) => ctx.lineTo(...q)); ctx.closePath(); ctx.fillStyle = fade(ctx, ...box, ...[a * a, c, b * b].map((v) => `rgba(52,54,86,${v * .24 * much})`)); ctx.fill();
-    ctx.strokeStyle = fade(ctx, ...box, `rgba(255,255,255,${.85 * much})`, `rgba(255,255,255,0)`, `rgba(60,62,90,${.2 * much})`); ctx.stroke();
-  }
-  ctx.restore();
-}
 /** Paper with an edge that isn't quite straight. */
 function sheet(ctx, w, h, seed, rough = 5) {
   const roll = dice(seed), n = 9, j = () => roll() * rough; ctx.beginPath();
@@ -40,12 +22,10 @@ function sheet(ctx, w, h, seed, rough = 5) {
   for (let i = 0; i < n; i++) ctx.lineTo(w - i / n * w - j(), h - j()); for (let i = 0; i < n; i++) ctx.lineTo(j(), h - i / n * h - j());
   ctx.closePath(); ctx.clip();
 }
-// Where the face is in each cat's picture: its middle and how wide it is.
-const FACES = { 589: [.605, .8], 594: [.405, .66], 481: [.5, .9] };
 function portrait(kit, w, h) {
   if (!kit.cat) return kit.photo(0, w / 1.4, h / 1.4);
-  const out = canvas(w, h), [mid, wide] = FACES[kit.cat.width] ?? [.5, 1], s = w / (kit.cat.width * wide);
-  out.getContext('2d', { willReadFrequently: true }).drawImage(kit.cat, w / 2 - kit.cat.width * mid * s, h * .03, kit.cat.width * s, kit.cat.height * s);
+  const out = canvas(w, h), [l, r, , , a, b] = TYPES[kit.type].face, mid = (l[0] + r[0]) / 2, s = w / (kit.cat.width * Math.max((r[0] - l[0]) * 2.7, (b[0] - a[0]) * .9)), top = Math.min(a[1], b[1]) * kit.cat.height * s;
+  out.getContext('2d', { willReadFrequently: true }).drawImage(kit.cat, w / 2 - kit.cat.width * mid * s, h * .05 - top, kit.cat.width * s, kit.cat.height * s);
   return out;
 }
 /** Redraws a picture dot by dot. `dot` gets how light it is there and a way to look at its neighbours, and answers [r, g, b, a]. */
@@ -61,12 +41,6 @@ const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)), cl
 const engraved = (img, color) => { const c = rgb(color); return etch(img, (l, x, y) => [...c, clamp((1.02 - l * 1.35 - (Math.sin((y + l * 9 + Math.sin(x / 26) * 3) * 1.45) + 1) * .32) * 3.2)]); };
 const stamped = (img, color, flip) => { const c = rgb(color); return etch(img, (l) => [...c, clamp((flip ? l - .4 : .5 - l) * 5 + .12)]); };
 const struck = (img) => etch(img, (l, x, y, at) => { const lit = (at(x + 3, y + 3) - at(x - 3, y - 3)) * -2.6 + (l - .4) * .35, v = lit > 0 ? 255 : 30; return [v, v, v + 4, clamp(Math.abs(lit)) * .85]; });
-/** Letters round a circle, over the top of it or along the bottom. */
-function around(ctx, text, r, font, under) {
-  ctx.save(); ctx.font = font; ctx.textAlign = 'center'; const turn = under ? -1 : 1; let a = -turn * ctx.measureText(text).width / r / 2;
-  for (const c of text) { const step = ctx.measureText(c).width / r; a += turn * step / 2; ctx.save(); ctx.rotate(a); ctx.translate(0, under ? r : -r); ctx.fillText(c, 0, 0); ctx.restore(); a += turn * step / 2; }
-  ctx.restore();
-}
 /** The club's sign: an eye that won't close. */
 function eye(ctx, s, wide = 3) {
   ctx.lineWidth = wide; ctx.beginPath(); ctx.moveTo(-s, 0); ctx.quadraticCurveTo(0, -s * .95, s, 0); ctx.quadraticCurveTo(0, s * .95, -s, 0); ctx.stroke(); disc(ctx, 0, 0, s * .34); ctx.stroke(); disc(ctx, 0, 0, s * .13); ctx.stroke();
@@ -86,7 +60,7 @@ const stamp = (kit, color, d, flip) => make(d, d, (ctx) => {
   if (kit.cat) ctx.drawImage(stamped(portrait(kit, 260, 300), color, flip), -d * .3, -d * .29, d * .6, d * .69); else eye(ctx, d * .2, 5);
   ctx.restore();
   // Ink never takes evenly.
-  ctx.globalCompositeOperation = 'destination-out'; ctx.translate(-d / 2, -d / 2); grain(ctx, d, d, .32); ctx.fillStyle = fade(ctx, 0, 0, d, d, '#0000', '#0000', '#0006'); ctx.fillRect(0, 0, d, d);
+  ctx.globalCompositeOperation = 'destination-out'; ctx.translate(-d / 2, -d / 2); grain(ctx, d, d, .9); ctx.fillStyle = fade(ctx, 0, 0, d, d, '#0000', '#0000', '#0006'); ctx.fillRect(0, 0, d, d);
 });
 const press = (ctx, kit, o, x, y, d, turn) => { ctx.save(); ctx.translate(x, y); ctx.rotate(turn); if (!dark(o)) ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(stamp(kit, C[o.stamp], d, dark(o)).img, -d / 2, -d / 2, d, d); ctx.restore(); };
 
@@ -131,17 +105,24 @@ const BACK = [900, 580, (ctx, kit, o, ink) => {
   form(ctx, kit, o, 616, 506, 232, 0, 23, [['Also me', 'tired']]);
 }];
 
+/** The fine wavy lines printed under a card so it can't be photocopied, with the club's name in tiny letters. */
+const security = (w, h, color) => once(`security ${w} ${color}`, () => make(w, h, (ctx) => {
+  ctx.strokeStyle = ctx.fillStyle = color; ctx.lineWidth = .9; ctx.globalAlpha = .2;
+  for (let k = -6; k < h / 9 + 6; k++) { ctx.beginPath(); for (let x = 0; x <= w; x += 9) ctx.lineTo(x, k * 9 + Math.sin(x / 82 + k * .09) * 22 + Math.sin(x / 31 - k * .05) * 5); ctx.stroke(); }
+  ctx.globalAlpha = .26; for (const [x, y, r] of [[w * .8, h * .28, Math.min(w, h) * .3], [w * .3, h * .86, Math.min(w, h) * .2]]) for (let k = 0; k < 13; k++) { ctx.beginPath(); for (let a = 0; a <= 200; a++) { const t = a / 200 * TAU, s = r * (.5 + k * .04) * (1 + .13 * Math.sin(12 * t + k * .5)); ctx.lineTo(x + Math.cos(t) * s, y + Math.sin(t) * s); } ctx.stroke(); }
+  ctx.globalAlpha = .42; ctx.font = sans(7.5); const row = `${CLUB.toUpperCase()} · `.repeat(12); for (const y of [12, h - 7]) ctx.fillText(row, 20, y);
+}).img);
 /** The printed card, in its plastic or without. */
 function card(kit, o, [w, h, print]) {
   const base = CARD.colors[o.card], ink = dark(o) ? '#fff' : INK, pad = o.finish === 'none' ? 0 : 30, all = [w + pad * 2, h + pad * 2];
   return make(...all, (ctx) => {
     if (pad) { round(ctx, 1, 1, all[0] - 2, all[1] - 2, 38); ctx.fillStyle = fade(ctx, 0, 0, ...all, '#ffffff6b', '#e9eef624', '#ffffff52', '#dfe6f01f', '#ffffff66'); ctx.fill(); ctx.strokeStyle = '#8f98a866'; ctx.lineWidth = 1.5; ctx.stroke(); round(ctx, 4, 4, all[0] - 8, all[1] - 8, 35); ctx.strokeStyle = '#ffffffd9'; ctx.lineWidth = 2; ctx.stroke(); }
     ctx.save(); ctx.translate(pad, pad); round(ctx, 0, 0, w, h, 26); ctx.save(); ctx.clip();
-    fill(ctx, base, 0, 0, w, h); grain(ctx, w, h, .035); if (o.finish === 'holo') rainbow(ctx, w, h, dark(o) ? .34 : .6); ctx.save(); ctx.translate(w * .66, h * .55); ctx.rotate(-.25); ctx.strokeStyle = dark(o) ? '#ffffff24' : '#0000001a'; eye(ctx, Math.min(w, h) * .3, 5); ctx.restore();
+    fill(ctx, base, 0, 0, w, h); grain(ctx, w, h, .09); if (o.finish === 'holo') rainbow(ctx, w, h, dark(o) ? .34 : .6); ctx.drawImage(security(w, h, dark(o) ? '#ffffff' : shade(base, -.45)), 0, 0);
     ctx.fillStyle = ink; print(ctx, kit, o, ink);
     if (h > w) { round(ctx, w / 2 - 46, 26, 92, 20, 10); ctx.fillStyle = '#17131f'; ctx.fill(); }
     ctx.fillStyle = fade(ctx, 0, 0, w, h, '#ffffff4d', '#ffffff00', '#ffffff14', '#ffffff00', '#ffffff2e', '#00000012'); ctx.fillRect(0, 0, w, h);
-    if (o.finish === 'holo') watching(ctx, w, h);
+    if (o.finish === 'holo') foil(ctx, w, h);
     ctx.restore(); ctx.strokeStyle = shade(base, -.22); ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
     if (pad) for (const [x, wide] of [[.13, 34], [.18, 8], [.78, 46]]) { ctx.save(); round(ctx, 4, 4, all[0] - 8, all[1] - 8, 35); ctx.clip(); ctx.fillStyle = '#ffffff1f'; ctx.beginPath(); const at = all[0] * x; ctx.moveTo(at + 130, 0); ctx.lineTo(at + 130 + wide, 0); ctx.lineTo(at - 130 + wide, all[1]); ctx.lineTo(at - 130, all[1]); ctx.fill(); ctx.restore(); }
   });
@@ -149,8 +130,10 @@ function card(kit, o, [w, h, print]) {
 function rainbow(ctx, w, h, much) {
   ctx.save(); ctx.globalAlpha = much; ctx.fillStyle = fade(ctx, 0, 0, w, h, '#ff9ae2', '#fff0a0', '#9affd6', '#9ad0ff', '#d79aff', '#ff9abc', '#fff0a0', '#9afff0', '#a8b4ff', '#ff9ae2'); ctx.fillRect(0, 0, w, h); ctx.restore();
 }
-function watching(ctx, w, h) {
-  ctx.save(); ctx.globalAlpha = .28; ctx.strokeStyle = '#fff'; for (let y = 0; y < h + 60; y += 74) for (let x = y / 74 % 2 * 62; x < w + 60; x += 124) { ctx.save(); ctx.translate(x, y); ctx.rotate(-.3); eye(ctx, 24, 2); ctx.restore(); }
+/** A hologram foil: its pattern shows where the light catches it. */
+function foil(ctx, w, h) {
+  ctx.save(); ctx.globalAlpha = .34; ctx.fillStyle = ctx.strokeStyle = '#fff'; ctx.rotate(-.3); ctx.font = show(30); ctx.lineWidth = 1.2;
+  for (let y = -40, n = 0; y < h * 1.5; y += 46, n++) for (let x = -h * .4 - n % 2 * 60; x < w; x += 120) { ctx.fillText('CSC', x, y + 9); disc(ctx, x + 82, y, 11); ctx.stroke(); disc(ctx, x + 82, y, 5); ctx.fill(); }
   ctx.restore();
 }
 const cord = (color) => make(300, 470, (ctx) => {
@@ -161,58 +144,58 @@ const cord = (color) => make(300, 470, (ctx) => {
 // ---------- pocket things that carry a figure ----------
 /** '612h' reads better as hours. */
 const spell = ({ value, label }) => { const hours = value.match(/^([\d,.]+)h$/); return hours ? [hours[1], 'HOURS', label] : [value, '', label]; };
-const NOTES = [['#e9f6ee', '#7fd0c4', '#1c6d86', '#26315c'], ['#fdeef3', '#f3a6c8', '#a8488a', '#5a1d4c'], ['#fff6dc', '#f4c063', '#b0641c', '#5f2f10'], ['#eef0ff', '#a7b0f0', '#4b52b8', '#23265f']];
-/** A note's paper and its fine lines, the slow part, printed once in each colour. */
-const plate = (n) => once(`plate ${n}`, () => make(600, 300, (ctx, w, h) => {
-  const [paper, wash, line] = NOTES[n];
-  ctx.fillStyle = fade(ctx, 0, 0, w, 60, paper, paper, wash, P.lift(wash)); ctx.fillRect(0, 0, w, h); ctx.lineWidth = .8; ctx.strokeStyle = line; ctx.globalAlpha = .42;
-  for (let k = 0; k < 26; k++) { ctx.beginPath(); for (let x = 0; x <= w; x += 8) ctx.lineTo(x, 214 + k * 3.4 + Math.sin(x / 46 + k * .16) * (26 - k * .6)); ctx.stroke(); }
-  for (const [x, y, r, petals] of [[446, 148, 168, 14], [70, 262, 74, 9]]) for (let k = 0; k < 15; k++) { ctx.beginPath(); for (let a = 0; a <= 140; a++) { const t = a / 140 * TAU, s = r * (.62 + k * .026) * (1 + .1 * Math.sin(petals * t + k * .42)); ctx.lineTo(x + Math.cos(t) * s, y + Math.sin(t) * s * .86); } ctx.stroke(); }
-}).img);
-/** Play money, in hours. */
-function money(kit, item, n) {
-  const [, wash, , ink] = NOTES[n % 4], [big, unit, label] = spell(item);
-  return make(600, 300, (ctx, w, h) => {
-    sheet(ctx, w, h, 2, 2); ctx.drawImage(plate(n % 4), 0, 0, w, h);
-    ctx.save(); ctx.beginPath(); ctx.ellipse(446, 150, 102, 122, 0, 0, TAU); ctx.clip(); ctx.fillStyle = fade(ctx, 0, 30, 0, 270, '#fffdf6', P.lift(wash)); ctx.fillRect(340, 20, 220, 270);
-    ctx.drawImage(redrawn(kit, engraved, 300, 360, ink), 342, 32, 208, 250); ctx.restore(); ctx.strokeStyle = ink; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(446, 150, 102, 122, 0, 0, TAU); ctx.stroke(); ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(446, 150, 108, 128, 0, 0, TAU); ctx.stroke();
-    ctx.fillStyle = ink; put(ctx, 'THE BANK OF CHRONIC', 28, 42, sans, 17, 290, 'left'); const tall = put(ctx, big, 26, unit ? 144 : 152, show, unit ? 128 : 116, 296, 'left');
-    if (unit) put(ctx, unit, 28, 144 + tall * .1 + 32, show, 48, 200, 'left'); put(ctx, label.toUpperCase(), 28, unit ? 222 : 196, sans, 28, 290, 'left');
-    put(ctx, 'CANNOT BE SPENT. IT ALREADY WAS.', 28, 276, sans, 15, 290, 'left'); ctx.save(); ctx.translate(584, 150); ctx.rotate(-Math.PI / 2); put(ctx, `ZZ 0000${n + 1} AM`, 0, 0, mono, 20, 180); ctx.restore();
-    ctx.globalAlpha = .8; ctx.fillStyle = fade(ctx, 318, 0, 350, 300, '#f7a8e0', '#fff4a8', '#a8f7d8', '#a8c8ff', '#e2a8ff', '#ffd0a8', '#a8f0ff'); ctx.fillRect(316, 0, 20, h); ctx.globalAlpha = 1;
-    ctx.strokeStyle = '#ffffffa8'; ctx.lineWidth = 1.5; for (let y = -10; y < h; y += 14) { ctx.beginPath(); ctx.moveTo(316, y); ctx.lineTo(336, y + 14); ctx.stroke(); }
-    crumple(ctx, w, h, n + 3, 7, .55); grain(ctx, w, h, .03); ctx.fillStyle = fade(ctx, 170, 0, 206, 0, '#fff0', '#0000001c', '#ffffff66', '#fff0'); ctx.fillRect(170, 0, 36, h);
-  });
-}
-/** The back of a ticket, with its magnetic stripe. */
+const NOTES = [['#e4f0e2', '#1d4a3b'], ['#fbe6ee', '#6d1f4b'], ['#fdf0d2', '#64380f'], ['#e4e9fb', '#262d6e']];
+/** A real old banknote with its words cleared, paid out in hours. */
+const money = (kit, item, n) => make(640, 272, (ctx, w, h) => {
+  const [paper, ink] = NOTES[n % 4], [big, unit, label] = spell(item), k = w / 1400, note = kit.art('note'), x = 699 * k, y = 332 * k, clear = (...box) => fill(ctx, '#f3f3f5', ...box);
+  ctx.save(); ctx.beginPath(); ctx.ellipse(x, y, 140 * k, 174 * k, 0, 0, TAU); ctx.clip(); fill(ctx, '#f6f5f2', 0, 0, w, h);
+  const wide = 292 * k; ctx.drawImage(redrawn(kit, engraved, 300, 372, '#14181b'), x - wide / 2, y - 176 * k, wide, wide * 1.24); ctx.restore();
+  ctx.drawImage(note, 0, 0, w, h); clear(98, 206, 34, 12); clear(546, 192, 18, 16);
+  // One ink on tinted paper, like any other country's money.
+  ctx.globalCompositeOperation = 'color'; ctx.globalAlpha = .35; fill(ctx, ink, 0, 0, w, h); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'multiply'; fill(ctx, paper, 0, 0, w, h); ctx.globalCompositeOperation = 'lighten'; ctx.globalAlpha = .75; fill(ctx, ink, 0, 0, w, h); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = paper; put(ctx, 'THE BANK OF CHRONIC', w / 2, 24, serif, 14, 180); put(ctx, 'ALREADY SPENT', w / 2, 251, serif, 17, 180);
+  ctx.fillStyle = ink; put(ctx, big, 172, unit ? 128 : 136, serif, unit ? 92 : 84, 152); if (unit) put(ctx, unit, 172, 164, serif, 28, 150);
+  put(ctx, label, 467, 118, serif, 38, 150); put(ctx, 'this note is legal tender for', 172, 192, P.thin, 11, 150); put(ctx, 'all hours, public and private', 172, 205, P.thin, 11, 150);
+  ctx.fillStyle = '#b3262d'; put(ctx, `ZZ 0000${n + 1} AM`, 467, 154, mono, 22, 150); put(ctx, `ZZ 0000${n + 1} AM`, 172, 54, mono, 18, 140);
+  crease(ctx, w, h, kit.art, .28, 'hard-light'); ctx.fillStyle = fade(ctx, 196, 0, 236, 0, '#fff0', '#0000001f', '#ffffff59', '#fff0'); ctx.fillRect(196, 0, 40, h);
+});
+/** The orange card ticket from a railway counter. */
 const stub = (kit, item, n) => make(470, 300, (ctx, w, h) => {
-  round(ctx, 0, 0, w, h, 20); ctx.clip(); fill(ctx, ['#f3efe6', '#fbe9ee', '#e8f2ea'][n % 3], 0, 0, w, h); ctx.fillStyle = ctx.strokeStyle = '#4d4a52'; const [big, unit, label] = spell(item);
-  ctx.save(); ctx.translate(44, 36); eye(ctx, 17, 2.5); ctx.restore(); put(ctx, 'Last Train Home', 74, 44, sans, 25, 220, 'left'); put(ctx, 'Missed again', w - 24, 44, P.thin, 19, 140, 'right');
-  ctx.fillStyle = fade(ctx, 0, 62, 0, 122, '#2a2222', '#4a3d3b', '#2c2423'); ctx.fillRect(0, 62, w, 60); ctx.fillStyle = '#ffffff0f'; for (const y of [70, 84, 97, 111]) ctx.fillRect(0, y, w, 1.5);
-  ctx.fillStyle = '#2a2730'; put(ctx, unit ? `${big} hours` : big, 24, 212, show, 104, 240, 'left'); put(ctx, label, 26, 246, sans, 28, w - 52, 'left');
-  ctx.save(); ctx.translate(284, 148); ctx.strokeStyle = '#4d4a52'; ctx.lineWidth = 1.8; ctx.strokeRect(0, 0, 162, 74); ctx.fillStyle = '#6d6974'; put(ctx, 'Reason for travel', 9, 20, P.thin, 16, 140, 'left'); ctx.rotate(-.05); ctx.fillStyle = '#22307c'; put(ctx, ['snacks', 'charger', 'water'][n % 3], 78, 62, hand, 44, 140); ctx.restore();
-  ctx.fillStyle = '#6d6974'; put(ctx, 'Valid from the bed to the kitchen and straight back.', 26, 278, P.thin, 17, w - 52, 'left');
-  crumple(ctx, w, h, n + 11, 3, .5); grain(ctx, w, h, .05); ctx.strokeStyle = '#0000001f'; ctx.lineWidth = 3; round(ctx, 0, 0, w, h, 20); ctx.stroke();
+  const [big, unit, label] = spell(item), ink = '#3a2c2a', field = (name, value, x, y, wide, size = 25) => { ctx.fillStyle = '#b4532a'; put(ctx, name, x, y, sans, 13.5, wide, 'left'); ctx.fillStyle = ink; put(ctx, value, x, y + size, mono, size, wide, 'left'); };
+  round(ctx, 0, 0, w, h, 17); ctx.clip(); fill(ctx, ['#f8e9d3', '#f6ead9', '#f9e6d2'][n % 3], 0, 0, w, h);
+  // The pale railway pattern under the print.
+  ctx.save(); ctx.globalAlpha = .3; ctx.strokeStyle = '#e59a62'; ctx.lineWidth = 1; for (let k = -30; k < 60; k++) { ctx.beginPath(); ctx.moveTo(k * 13, 44); ctx.lineTo(k * 13 + 90, 150); ctx.lineTo(k * 13, 256); ctx.stroke(); } ctx.restore();
+  for (const [y, tall] of [[0, 40], [h - 36, 36]]) { ctx.fillStyle = fade(ctx, 0, y, w, y + tall, '#f0823c', '#ee7429', '#f28c4a'); ctx.fillRect(0, y, w, tall); }
+  ctx.fillStyle = '#fff6ea'; put(ctx, 'Last Train Home', 22, 28, sans, 22, 210, 'left'); put(ctx, 'NOT TRANSFERABLE', w - 22, 27, sans, 14, 160, 'right');
+  field('Class', 'STD', 22, 62, 60); field('Ticket type', ['ANYTIME', 'NO RETURN', 'OFF-PEAK'][n % 3], 100, 62, 150); field('Adult', 'ONE', 268, 62, 60); field('Sleep', 'NIL', 340, 62, 60); field('Coach', String.fromCharCode(65 + n), 410, 62, 40);
+  field('From', 'BED', 22, 118, 150, 28); field('To', ['KITCHEN', 'CHARGER', 'BED'][n % 3], 22, 168, 150, 28); field('Route', 'THE LONG WAY', 22, 218, 170, 23);
+  ctx.fillStyle = ink; const s = put(ctx, unit ? `${big}h` : big, w - 24, 206, show, 104, 230, 'right'); void s; put(ctx, label.toUpperCase(), w - 24, 238, mono, 27, 230, 'right');
+  ctx.fillStyle = '#fff6ea'; put(ctx, `${String(71094 + n * 3117)}  0${n + 1}:4${n}`, 22, h - 12, mono, 20, 200, 'left'); put(ctx, 'KEEP THIS TICKET', w - 22, h - 13, sans, 13, 160, 'right');
+  crease(ctx, w, h, kit.art, .26, 'hard-light'); grain(ctx, w, h, .09);
 });
-const GOLD = ['#fff3c4', '#c89b3c', '#8a6420', '#e9c56b', '#fff6d6', '#a67a2b'], SILVER = ['#ffffff', '#b4b7c2', '#7f8492', '#dcdfe7', '#ffffff', '#969ba9'];
-/** Two metals, with the cat on it instead of a king. */
+/** A real two-metal coin with a new face struck into it. */
 const coin = (kit, item, n) => make(250, 250, (ctx, d) => {
-  const r = d / 2, [ring, middle] = n >> 1 & 1 ? [GOLD, SILVER] : [SILVER, GOLD], [big, unit, label] = spell(item), core = r * .73; ctx.translate(r, r);
-  disc(ctx, 0, 0, r - 1); ctx.fillStyle = fade(ctx, -r, -r, r, r, ...ring); ctx.fill(); ctx.strokeStyle = ring[2]; ctx.lineWidth = 2; ctx.stroke();
-  for (let i = 0; i < 90; i++) { ctx.save(); ctx.rotate(i / 90 * TAU); fill(ctx, '#00000040', r - 7, 0, 6, 2); fill(ctx, '#ffffff80', r - 7, 2, 6, 2); ctx.restore(); }
-  ctx.lineWidth = 3; ctx.strokeStyle = '#00000038'; disc(ctx, 0, 0, r - 9); ctx.stroke(); ctx.strokeStyle = '#ffffff8c'; ctx.lineWidth = 1.5; disc(ctx, .8, .8, r - 11); ctx.stroke();
-  disc(ctx, 0, 0, core); ctx.fillStyle = fade(ctx, -core, -core, core, core, ...middle); ctx.fill(); ctx.strokeStyle = '#00000059'; ctx.lineWidth = 2.5; ctx.stroke(); ctx.save(); ctx.clip();
-  if (kit.cat) ctx.drawImage(redrawn(kit, struck, 220, 220), -core * .72, -core * .98, core * 1.44, core * 1.44); else { ctx.translate(0, -core * .3); ctx.strokeStyle = '#00000070'; eye(ctx, core * .44, 4); }
-  ctx.restore();
-  const cut = (draw) => [['#ffffffd9', 1.6], ['#231c1c', 0]].forEach(([color, by]) => { ctx.save(); ctx.translate(by, by); ctx.fillStyle = color; draw(); ctx.restore(); });
-  ctx.fillStyle = middle[3]; ctx.globalAlpha = .82; round(ctx, -core * .84, core * .2, core * 1.68, core * .52, 12); ctx.fill(); ctx.globalAlpha = 1;
-  cut(() => { put(ctx, unit ? `${big}h` : big, 0, core * .62, show, 66, core * 1.62); around(ctx, label.toUpperCase(), r * .785, sans(Math.min(21, 300 / label.length))); around(ctx, 'HEADS OR HEADS', r * .895, sans(14), true); });
+  const r = d / 2, [big, unit, label] = spell(item), core = r * .69; ctx.drawImage(kit.art(n >> 1 & 1 ? 'coin-2' : 'coin'), 0, 0, d, d); ctx.translate(r, r);
+  // Brightened, since the pictures were taken indoors.
+  ctx.globalCompositeOperation = 'soft-light'; disc(ctx, 0, 0, r - 1); ctx.fillStyle = fade(ctx, -r, -r, r, r, '#fff', '#ffffffb3', '#ffffff40', '#ffffffa6'); ctx.fill(); ctx.globalCompositeOperation = 'source-over';
+  ctx.save(); disc(ctx, 0, 0, core); ctx.clip();
+  if (kit.cat) ctx.drawImage(redrawn(kit, struck, 220, 220), -core * .74, -core * 1.02, core * 1.48, core * 1.48); else { ctx.translate(0, -core * .3); ctx.strokeStyle = '#00000070'; eye(ctx, core * .44, 4); }
+  ctx.fillStyle = fade(ctx, 0, core * .05, 0, core * .5, '#8b7d5200', n >> 1 & 1 ? '#a9abb0e6' : '#b79a4be6'); ctx.fillRect(-core, core * .05, core * 2, core); ctx.restore();
+  const cut = (draw) => [['#fffbe6d9', 1.7], ['#1d150ce0', 0]].forEach(([color, by]) => { ctx.save(); ctx.translate(by, by); ctx.fillStyle = color; draw(); ctx.restore(); });
+  cut(() => { put(ctx, unit ? `${big}h` : big, 0, core * .7, serif, 62, core * 1.5); around(ctx, label.toUpperCase(), r * .79, sans(Math.min(20, 280 / label.length))); around(ctx, 'HEADS OR HEADS', r * .9, sans(13), true); });
 });
-const chips = [C.hot, C.lime, C.sky, C.yellow, C.lilac, C.orange];
-/** A paint card from the hardware shop, in a colour named after one of the figures. */
-const chip = (kit, item, n) => make(236, 286, (ctx, w, h) => {
-  const color = chips[n % 6], [big, unit, label] = spell(item); round(ctx, 0, 0, w, h, 9); ctx.clip(); fill(ctx, '#fbfaf6', 0, 0, w, h); fill(ctx, color, 0, 0, w, 186); ctx.fillStyle = fade(ctx, 0, 0, w, 186, '#ffffff38', '#ffffff00', '#0000001a'); ctx.fillRect(0, 0, w, 186);
-  ctx.fillStyle = P.inkOn(color); put(ctx, unit ? `${big}h` : big, w / 2, 128, show, 96, w - 34); ctx.fillStyle = INK; put(ctx, label, 16, 224, sans, 29, w - 32, 'left'); put(ctx, `One coat. No undo. CSC-${n + 1}`, 16, 256, P.thin, 16, w - 32, 'left'); crumple(ctx, w, h, n + 21, 2, .4); grain(ctx, w, h, .04);
+const chips = [['#ee3f8c', 'Just One More'], ['#a9cf3a', 'Left on Read'], ['#58aee8', 'Blue Light'], ['#f7c52b', 'Low Battery'], ['#a07fe0', 'Purple 3 AM'], ['#f4813a', 'Snooze']];
+/** A strip of shades from the hardware shop. The strongest one is the figure. */
+const chip = (kit, item, n) => make(206, 372, (ctx, w, h) => {
+  const [color, name] = chips[n % 6], [big, unit, label] = spell(item); round(ctx, 0, 0, w, h, 7); ctx.clip(); fill(ctx, '#faf8f3', 0, 0, w, h);
+  [[.62, 58], [.36, 58], [0, 146]].reduce((y, [pale, tall], i) => {
+    fill(ctx, color, 0, y, w, tall); ctx.fillStyle = `rgba(255,255,255,${pale})`; ctx.fillRect(0, y, w, tall);
+    ctx.fillStyle = i < 2 ? '#2a2730b8' : P.inkOn(color); if (i < 2) { put(ctx, ['Barely', 'A Bit'][i], 14, y + tall - 12, P.thin, 17, 110, 'left'); put(ctx, `CSC-${n + 1}0${i + 1}`, w - 12, y + tall - 12, P.thin, 13, 70, 'right'); }
+    else { put(ctx, unit ? `${big}h` : big, w / 2, y + 96, show, 88, w - 26); put(ctx, `CSC-${n + 1}03`, w - 12, y + tall - 10, P.thin, 13, 70, 'right'); }
+    return y + tall + 5;
+  }, 0);
+  ctx.fillStyle = INK; put(ctx, label, 14, 304, sans, 25, w - 28, 'left'); ctx.fillStyle = '#5d5966'; put(ctx, name, 14, 327, P.thin, 17, w - 28, 'left'); put(ctx, 'Matt. Two coats a night.', 14, 350, P.thin, 13.5, w - 28, 'left');
+  crease(ctx, w, h, kit.art, .16, 'hard-light'); grain(ctx, w, h, .12); ctx.fillStyle = fade(ctx, 0, 0, w, h, '#ffffff3d', '#ffffff00', '#00000014'); ctx.fillRect(0, 0, w, h);
 });
 
 // ---------- the rest of the pocket ----------
@@ -232,15 +215,15 @@ function swatches(kit, print) {
     grain(ctx, w, h, .03);
   });
 }
-const plaster = (color) => make(196, 470, (ctx, w, h) => {
+const plaster = (kit, color) => make(196, 470, (ctx, w, h) => {
   ctx.beginPath(); for (let x = 0; x <= w; x += 7) ctx.lineTo(x, x / 7 % 2 ? 0 : 5); for (let x = w; x >= 0; x -= 7) ctx.lineTo(x, h - (x / 7 % 2 ? 0 : 5)); ctx.closePath(); ctx.clip(); fill(ctx, '#f4f4f8', 0, 0, w, h);
   ctx.save(); ctx.translate(w / 2, h / 2); ctx.rotate(-.42); ctx.fillStyle = color; for (let y = -7; y < 8; y++) for (let x = -2; x < 3; x++) { ctx.save(); ctx.translate(x * 142 + y % 2 * 68, y * 54); ctx.transform(1, 0, -.2, 1, 0, 0); put(ctx, 'Sore', 0, 0, show, 34, 90); put(ctx, 'Thumb', 8, 22, show, 34, 90); ctx.restore(); } ctx.restore();
-  round(ctx, w * .2, h * .2, w * .6, h * .6, 60); ctx.fillStyle = '#e8c7b82e'; ctx.fill(); ctx.lineWidth = 7; ctx.strokeStyle = '#5a5a7826'; ctx.stroke(); ctx.lineWidth = 3; ctx.strokeStyle = '#ffffffb8'; ctx.stroke(); crumple(ctx, w, h, 31, 16, .8);
+  round(ctx, w * .2, h * .2, w * .6, h * .6, 60); ctx.fillStyle = '#e8c7b82e'; ctx.fill(); ctx.lineWidth = 7; ctx.strokeStyle = '#5a5a7826'; ctx.stroke(); ctx.lineWidth = 3; ctx.strokeStyle = '#ffffffb8'; ctx.stroke(); crease(ctx, w, h, kit.art, .26, 'hard-light');
 });
 function till(kit) {
   const rows = (kit.apps.length ? kit.apps.map((a) => [a.name, a.time]) : kit.items.map((i) => [i.label, i.value])).slice(0, 3);
   return make(420, 400 + rows.length * 38, (ctx, w, h) => {
-    sheet(ctx, w, h, 6, 9); fill(ctx, '#f6f6fa', 0, 0, w, h); crumple(ctx, w, h, 9, 46); ctx.fillStyle = '#4c4a58'; ctx.save(); ctx.translate(4, 0); ctx.rotate(-.008);
+    sheet(ctx, w, h, 6, 9); fill(ctx, '#f6f6fa', 0, 0, w, h); crease(ctx, w, h, kit.art, .42, 'hard-light'); ctx.fillStyle = '#4c4a58'; ctx.save(); ctx.translate(4, 0); ctx.rotate(-.008);
     put(ctx, 'CORNER OF THE BED', w / 2, 60, mono, 36, w - 70); put(ctx, 'Open all night', w / 2, 92, mono, 23, w - 80); let y = 146;
     rows.forEach(([name, amount]) => { put(ctx, amount, w - 40, y, mono, 27, 130, 'right'); put(ctx, name.toUpperCase(), 34, y, mono, 27, w - 210, 'left'); y += 38; });
     put(ctx, '-'.repeat(40), w / 2, y - 4, mono, 24, w - 70); put(ctx, 'TOTAL DUE', 34, y + 34, mono, 32, 170, 'left'); put(ctx, kit.amount.toUpperCase(), w - 40, y + 34, mono, 32, 180, 'right');
@@ -258,11 +241,11 @@ function scanner(ctx) {
 
 const SHAPES = { note: money, ticket: stub, coin, chip }, MIX = ['note', 'ticket', 'coin', 'chip', 'coin', 'chip'];
 /** How big each one is when they're all the same. */
-const SIZE = { note: .58, ticket: .7, coin: .95, chip: .88 };
+const SIZE = { note: .56, ticket: .7, coin: .95, chip: .74 };
 /** Where everything goes for each way the card can sit. The first two figures slide under the card. `long` is for six notes or six tickets. */
 const PLACES = {
   wide: { cards: [[540, 862, 0]], plaster: [500, 440, 5, .9], left: [236, 1392, -7, .92], middle: [566, 1384, 2, .96],
-    mix: [[806, 402, 10, .96], [228, 420, -8, .92], [862, 1290, 14, 1], [884, 1546, 6, .94], [396, 1690, -10, .9], [650, 1714, -7, .84]],
+    mix: [[806, 402, 10, .96], [228, 420, -8, .92], [884, 1262, 14, 1], [900, 1560, 6, .9], [398, 1700, -10, .9], [668, 1690, -7, .86]],
     long: [[806, 410, 8], [240, 414, -8], [872, 1286, 9], [880, 1496, -6], [250, 1736, -6], [664, 1754, 5]] },
   tall: { cards: [[356, 802, -2]], plaster: [780, 1130, 8, .9], left: [226, 1580, -7, .9], middle: [560, 1570, 2, .9],
     mix: [[882, 372, 7, .6], [896, 590, -6, .74], [896, 838, 14, .95], [906, 1108, 6, .92], [850, 1390, -10, .9], [866, 1660, -7, .86]] },
@@ -285,7 +268,7 @@ export const id = {
     const sink = o.shape === 'wide' && kit.stats.length < 3 ? 150 : 0, place = (id, label, part, [x, y, ...rest]) => b.add(id, label, part, x, y + sink, ...rest);
     const figure = (item, n) => { const [x, y, r, s] = spots[n], as = o.stats === 'mix' ? MIX[n] : o.stats; place(`stat-${item.label}`, `${item.value} ${item.label}`, SHAPES[as](kit, item, n), [x, y, r, as === o.stats ? SIZE[as] : s]); };
     const items = mixOf(seed, kit.stats);
-    place('plaster', 'Plaster', has('mix', 'swatch', 'photos') && plaster(color === C.red ? C.blue : color), at.plaster);
+    place('plaster', 'Plaster', has('mix', 'swatch', 'photos') && plaster(kit, color === C.red ? C.blue : color), at.plaster);
     place('receipt', 'Receipt', (loose || has('receipt')) && till(kit), at.left); place('strip', 'Photo strip', has('photos') && P.strip(kit, { shots: 2, from: 1, w: 270 }), at.left);
     place('swatches', 'Ink swatches', (loose || has('swatch')) && swatches(kit, o.print), at.middle);
     items.slice(0, 2).forEach(figure);

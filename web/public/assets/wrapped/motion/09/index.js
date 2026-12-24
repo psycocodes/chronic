@@ -52,7 +52,7 @@ export function mount(host,data={}){
   return api;
  }
  function present(ms){
-  const f=Math.max(0,Math.min(1,(ms-460)/1820)),dy=-944*Math.pow(1-f,3);
+  const f=Math.max(0,Math.min(1,(ms-460)/1820)),idle=ms>duration?ms-duration:0,dy=-944*Math.pow(1-f,3)-7*(1-Math.cos(idle/1100));
   drawer.style.transform='translateY('+(100*dy/1065)+'%)';
  }
  function seek(ms){
@@ -64,7 +64,7 @@ export function mount(host,data={}){
   if(!alive)return;played=true;seek(media.matches?duration:0);
   if(media.matches)return;
   const start=performance.now();
-  const frame=t=>{if(!alive)return;const elapsed=t-start;present(elapsed);raf=elapsed<duration?requestAnimationFrame(frame):null;};
+  const frame=t=>{if(!alive)return;const elapsed=t-start;present(elapsed);raf=requestAnimationFrame(frame);};
   raf=requestAnimationFrame(frame);
  }
  function reduced(){button.hidden=!info.showReplay||media.matches;if(media.matches)seek(duration);}

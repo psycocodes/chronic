@@ -1,25 +1,14 @@
 // The keepsake boards. Each one lists what can be changed and lays its pieces out; the person moves them from there.
-import { H, LOOKS, W, canvas } from './keepsake.js';
+import { FORMATS, H, W, canvas } from './keepsake.js';
 import * as P from './keepsake-parts.js';
-import { C, STAT_SHAPES, STICKERS, back, board, checks, cloth, gingham, mixOf, paint, pick, range, readable, spread, statPiece, stickerSize } from './keepsake-common.js';
+import { C, STAT_SHAPES, back, board, mixOf, paint, pick, range, readable, spread, statPiece, stickerSize, stickers } from './keepsake-common.js';
 import { file } from './boards/file.js';
 import { scrap } from './boards/scrap.js';
 import { id } from './boards/id.js';
 import { booth } from './boards/booth.js';
 import { blog } from './boards/blog.js';
 
-const { dice } = P;
-
-export const WALLS = { hills: 'Green hills', teal: 'Plain teal', night: 'Starry night', sunset: 'Sunset', hearts: 'Hearts' };
-function wallpaper(ctx, name) {
-  const roll = dice(3), sky = { hills: ['#3f7fe0', '#a9d1f7'], teal: ['#008080', '#008080'], night: ['#120d33', '#4a2a7d'], sunset: ['#ff7eb0', '#ffd68a'], hearts: ['#ffc4dc', '#ffc4dc'] }[name];
-  const g = ctx.createLinearGradient(0, 0, 0, H * .75); g.addColorStop(0, sky[0]); g.addColorStop(1, sky[1]); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  if (name === 'hills' || name === 'sunset') {
-    ctx.save(); ctx.filter = 'blur(16px)'; ctx.fillStyle = '#ffffffb8'; for (let i = 0; i < 9; i++) { const x = roll() * W, y = 120 + roll() * 900; for (let k = 0; k < 7; k++) { ctx.beginPath(); ctx.ellipse(x + (k - 3) * 48, y + roll() * 34, 70 + roll() * 40, 24 + roll() * 20, 0, 0, 7); ctx.fill(); } } ctx.restore();
-    for (const [y, dip, a, b] of [[1290, 150, name === 'hills' ? '#6fb53a' : '#c25a9a', name === 'hills' ? '#3c7f1f' : '#7a3a86'], [1420, -190, name === 'hills' ? '#8fd049' : '#8d4a9e', name === 'hills' ? '#3f8a22' : '#4a2a6d']]) { const hill = ctx.createLinearGradient(0, y - 100, 0, H); hill.addColorStop(0, a); hill.addColorStop(1, b); ctx.fillStyle = hill; ctx.beginPath(); ctx.moveTo(0, y); ctx.bezierCurveTo(W * .3, y - dip, W * .65, y + dip * .7, W, y - dip * .4); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill(); }
-  } else if (name === 'night') for (let i = 0; i < 170; i++) { ctx.fillStyle = `rgba(255,255,255,${.3 + roll() * .7})`; const s = 2 + Math.floor(roll() * 3) * 2, x = roll() * W, y = roll() * H; ctx.fillRect(x - s * 2, y, s * 5, s); ctx.fillRect(x, y - s * 2, s, s * 5); }
-  else if (name === 'hearts') { ctx.fillStyle = '#ff8fc0'; const heart = ['.11.11.', '1111111', '1111111', '.11111.', '..111..', '...1...']; for (let row = 0; row < 14; row++) for (let col = 0; col < 7; col++) heart.forEach((line, y) => [...line].forEach((on, x) => on === '1' && ctx.fillRect(col * 170 + (row % 2) * 85 - 20 + x * 9, row * 145 + 30 + y * 9, 9, 9))); }
-}
+const { dice, fade } = P;
 
 // ---------- the boards ----------
 const TRIMS = {
@@ -75,61 +64,36 @@ const bag = {
   },
 };
 
-const FILLS = { mix: 'A mix', buttons: 'Buttons', gems: 'Gems', cars: 'Toy cars', flowers: 'Flowers' };
-const MATS = { gingham: 'Gingham', checker: 'Checkerboard', linen: 'Green linen', dots: 'Black polka', cream: 'Cream' };
+const POOLS = {
+  mix: () => ['button', 'gem', 'shiny', 'button', 'gem', 'flower', 'clip', 'bow'].flatMap((kind, n) => mixOf(n + 3, stickers(kind)).slice(0, 14)), buttons: () => stickers('button'), gems: () => stickers('gem'),
+  shiny: () => stickers('shiny'), cars: () => [], flowers: () => stickers('flower'),
+};
+/** Every edge buried in things, three deep, with the photos and the name in the clearing. */
 const frame = {
   name: 'Frame', lettering: 'beads', words: 'name',
-  options: { back: back('stripe'), fill: pick('Stuck on it', FILLS), much: range('How many', 0, 60, 46), rail: paint('Frame', 'white pink sky yellow lime red black brown'), mat: pick('Behind the photos', MATS), inside: pick('Photos', { strips: 'Two strips', one: 'One big one', four: 'Four small' }), stats: pick('Stats as', STAT_SHAPES, 'bead') },
+  options: { back: back('linen'), fill: pick('Stuck all round', { mix: 'A bit of everything', buttons: 'Buttons', gems: 'Gems', shiny: 'Shiny stickers', cars: 'Toy cars', flowers: 'Flowers' }), much: range('How thick', 1, 4, 3), inside: pick('Photos', { strips: 'Two strips', one: 'One big one', four: 'Four small' }), stats: pick('Stats as', STAT_SHAPES, 'bead') },
   build(kit, o, seed) {
-    const b = board(kit, seed), box = { x: 50, y: 170, w: 980, h: 1610, rail: 172 }, iw = box.w - box.rail * 2, ih = box.h - box.rail * 2, roll = dice(seed + 21);
-    b.fix('mat', P.make(iw + 8, ih + 8, (ctx, w, h) => {
-      if (o.mat === 'gingham') gingham(ctx, w, h, 46, '#fffafc', '#f0418f'); else if (o.mat === 'checker') checks(ctx, w, h, 80, '#fffdf4', '#d3353c'); else if (o.mat === 'cream') { ctx.fillStyle = C.cream; ctx.fillRect(0, 0, w, h); } else ctx.drawImage(kit.art(`fabric-${o.mat}`), 0, 0, w, w * H / W);
-      for (const [x, y, x2, y2] of [[0, 0, 0, 46], [0, 0, 40, 0]]) { const g = ctx.createLinearGradient(x, y, x2, y2); g.addColorStop(0, '#0000006b'); g.addColorStop(1, '#0000'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); }
-    }), 540, 975);
-    if (o.inside === 'strips') { b.add('strip-1', 'Photo strip', P.strip(kit, { shots: 4, w: 256 }), 392, 940, -3); b.add('strip-2', 'Second strip', P.strip(kit, { shots: 4, w: 256, from: 1, paper: '#1d1a24' }), 686, 1000, 3); }
-    else if (o.inside === 'one') b.add('photo', 'Photo', P.make(iw - 70, ih - 230, (ctx, w, h) => { ctx.fillStyle = '#fffdf8'; ctx.fillRect(0, 0, w, h); ctx.drawImage(kit.photo(0, w - 40, h - 40), 20, 20, w - 40, h - 40); }), 540, 925, 0);
-    else [[400, 640, -5], [684, 700, 4], [398, 1080, 3], [686, 1140, -4]].forEach(([x, y, r], n) => b.add(`photo-${n}`, `Photo ${n + 1}`, P.polaroid(kit, n, [kit.name, kit.amount, kit.type, kit.line][n], 278), x, y, r));
-    b.fix('frame', P.woodFrame(C[o.rail], box), 540, 975);
-    // Things sit all along the rail, spaced by how many there are.
-    const pools = { buttons: STICKERS.Buttons, gems: STICKERS.Gems, flowers: STICKERS.Flowers, mix: [...STICKERS.Buttons.slice(0, 12), ...STICKERS.Gems.slice(0, 12), 'shiny-cherry', 'shiny-frog', 'flower-daisy', 'flower-poppy', 'bow-red', 'bow-blue'] };
-    const long = 2 * (box.w + box.h - box.rail * 2), picks = mixOf(seed + 1, pools[o.fill] ?? []);
-    for (let i = 0; i < o.much; i++) {
-      const lane = (i % 2 ? .3 : .7) + (roll() - .5) * .16, w = box.w - box.rail, h = box.h - box.rail, at = (i + .5) / o.much * long, d = (lane - .5) * box.rail;
-      // The name and the first two figures sit on the rail, so nothing goes under them.
-      if ((kit.words.trim() && at > w * .16 && at < w * .84) || (kit.stats.length && at > w * 1.1 + h && at < w * 1.9 + h)) continue;
-      const [x, y, turn] = at < w ? [at, -d, 0] : at < w + h ? [w + d, at - w, 90] : at < w * 2 + h ? [w * 2 + h - at, h + d, 180] : [-d, long - at, -90];
-      const cx = box.x + box.rail / 2 + x, cy = box.y + box.rail / 2 + y, tilt = (roll() - .5) * 50;
-      if (o.fill === 'cars') b.add(`car-${i}`, `Toy car ${i + 1}`, P.car(i + seed), cx, cy, turn + tilt * .5 + (i % 5 === 3 ? 180 : 0), .74);
-      else { const name = picks[i % picks.length], img = kit.art(name), size = o.fill === 'flowers' ? 135 : 74 + roll() * 34; b.add(`${name}-${i}`, readable(name), P.cutout(img, size * Math.min(1, img.width / img.height) * (name.startsWith('bow') ? 1.2 : 1)), cx, cy, tilt); }
-    }
-    b.words(540, 255, { most: 16, size: 98, wide: 700 });
-    b.stats([[345, 1695, -2], [738, 1692, 2], [540, 1575, 1], [350, 1505, -3], [700, 1478, 3], [540, 385, 0]], o.stats);
-    b.cat(892, 1310, 8, () => P.dieCut(kit.cat, 200, 9));
-    return b.layers;
-  },
-};
-
-const METAL = { silver: 'Silver', gold: 'Gold' };
-const glass = {
-  name: 'Glass', lettering: 'chrome', words: 'name',
-  options: { back: back('foil'), style: pick('Style', { enamel: 'Enamel frame', window: 'Painted glass' }), color: paint('Main colour', 'yellow green pink sky lilac red navy cream'), second: paint('Second colour', 'pink cream yellow mint sky purple orange'), trim: { ...pick('Enamel details', { ladybirds: 'Ladybirds', daisies: 'Daisies', swirls: 'Swirls' }), when: (o) => o.style === 'enamel' }, metal: { ...pick('Metal', METAL), when: (o) => o.style === 'enamel' }, painted: pick('Photo', { yes: 'Painted', no: 'As it is' }) },
-  build(kit, o, seed) {
-    const b = board(kit, seed), first = { ...kit, painted: (w, h) => (o.painted === 'yes' ? P.paintOnGlass(kit.photo(0, w, h)) : kit.photo(0, w, h)) };
-    if (o.style === 'window') {
-      b.fix('window', P.leadedWindow(first, { glass: [C[o.color] === C.navy ? '#8fa6d8' : P.lift(C[o.color]), C[o.color]], petal: C[o.second] }), 540, 910);
-      b.cat(850, 1190, 6, () => P.dieCut(kit.cat, 180, 9));
-      b.words(540, 1812, { most: 20, size: 88 });
-      return b.layers;
-    }
-    const box = { w: 900, h: 1310, rail: 150 }, iw = box.w - box.rail * 2, ih = box.h - box.rail * 2;
-    b.fix('photo', P.make(iw + 6, ih + 6, (ctx, w, h) => ctx.drawImage(first.painted(w, h), 0, 0, w, h)), 540, 815);
-    b.fix('frame', P.enamelFrame({ color: C[o.color], second: C[o.second], metal: o.metal, trim: o.trim }, box), 540, 815);
-    const metal = P.METALS[o.metal], tint = [C[o.color], C[o.second], '#ffffff', C[o.second], C[o.color], '#ffffff'], n = kit.stats.length;
-    b.add('chain', 'Chain', n && P.make(980, 130, (ctx, w) => { for (let i = 0; i <= 62; i++) { const t = i / 62; ctx.save(); ctx.translate(12 + t * (w - 24), 16 + Math.sin(t * Math.PI) * 92); ctx.rotate(Math.cos(t * Math.PI) * .32); ctx.lineWidth = 4; ctx.strokeStyle = i % 2 ? metal[1] : metal[2]; ctx.beginPath(); ctx.ellipse(0, 0, 10, i % 2 ? 3 : 7, 0, 0, 7); ctx.stroke(); ctx.restore(); } }), 540, 1505);
-    kit.stats.forEach((item, i) => { const t = n === 1 ? .5 : .07 + i / (n - 1) * .86, d = Math.min(176, 1000 / n); b.add(`stat-${item.label}`, `${item.value} ${item.label}`, P.charm(item, tint[i % 6], metal, d), 50 + t * 980, 1448 + Math.sin(t * Math.PI) * 92 + d / 2 + 14, (t - .5) * -8); });
-    b.add('total', 'Total', P.charm({ value: kit.amount, label: kit.line }, C[o.second], metal, 250), 540, 1385);
-    b.cat(890, 1210, 7, () => P.dieCut(kit.cat, 190, 9));
-    b.words(540, 1816, { most: 18, size: 92 });
+    const b = board(kit, seed), h = kit.h, roll = dice(seed + 21), raw = { raw: true }, cars = o.fill === 'cars', pool = mixOf(seed + 1, POOLS[o.fill]()), deep = 118 + o.much * 26;
+    const thing = (n, size) => { if (cars) return P.car(kit, n + seed, size * 1.75); const img = kit.art(pool[n % pool.length]), s = Math.min(1, img.width / img.height); return P.cutout(img, size * s); };
+    // Places along the edge, evenly spread, so no gap shows and nothing piles up.
+    const spots = (lanes, gap) => lanes.flatMap((lane) => { const w = W - lane * 2, tall = h - lane * 2, long = 2 * (w + tall), n = Math.round(long / gap); return Array.from({ length: n }, (_, i) => { const at = (i + (roll() - .5) * .5 + (lane % 7) / 7) / n * long; return at < w ? [lane + at, lane, 0] : at < w + tall ? [W - lane, lane + at - w, 90] : at < w * 2 + tall ? [W - lane - (at - w - tall), h - lane, 180] : [lane, h - lane - (at - w * 2 - tall), -90]; }); });
+    const small = { flowers: 1.35, shiny: 1.3, cars: .92 }[o.fill] ?? 1, lanes = [-6, 44, 96, 146, 190].filter((lane) => lane < deep);
+    const under = P.make(W, h, (ctx) => mixOf(seed + 9, spots(lanes, 74 * small)).forEach(([x, y, turn], n) => {
+      const part = thing(n * 7 + 3, (84 + roll() * 40) * small); ctx.save(); ctx.translate(x + (roll() - .5) * 26, y + (roll() - .5) * 26); ctx.rotate(((cars ? turn : 0) + (roll() - .5) * 70) * Math.PI / 180);
+      ctx.shadowColor = '#1b1024a6'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 7; ctx.drawImage(part.img, -part.w / 2, -part.h / 2, part.w, part.h); ctx.restore();
+    }));
+    b.fix('heap', { ...under, printed: true }, W / 2, h / 2, raw);
+    // The clearing: name, photos, figures.
+    const top = deep + 36, room = h - top * 2, name = 118 * Math.min(1, room / 900), rows = Math.ceil(kit.stats.length / 2), foot = rows * Math.min(78, room * .075) + 10, mid = top + name + (room - name - foot) / 2, tall = room - name - foot - 24, wide = W - deep * 2 - 50;
+    const show = (idx, label, part, x, y, r, s) => b.add(idx, label, part, W / 2 + (x - W / 2) * s, mid + y * s, r, s, raw);
+    if (o.inside === 'strips') { const shots = tall > 760 ? 4 : tall > 560 ? 3 : 2, one = P.strip(kit, { shots, w: 268 }), s = Math.min(1.12, tall / (one.h + 50)); show('strip-1', 'Photo strip', one, 396, -14, -3, s); show('strip-2', 'Second strip', P.strip(kit, { shots, w: 268, from: 1, paper: '#1d1a24' }), 688, 20, 3, s); }
+    else if (o.inside === 'one') b.add('photo', 'Photo', P.make(Math.min(wide, tall * .82), tall - 10, (ctx, w, ph) => { P.fill(ctx, '#fffdf8', 0, 0, w, ph); ctx.drawImage(kit.photo(0, w - 36, ph - 36), 18, 18, w - 36, ph - 36); }), W / 2, mid, -1, 1, raw);
+    else { const s = Math.min(1.08, tall / 780); [[398, -200, -5], [686, -180, 4], [400, 190, 3], [688, 205, -4]].forEach(([x, y, r], n) => show(`photo-${n}`, `Photo ${n + 1}`, P.polaroid(kit, n, [kit.name, kit.amount, kit.type, kit.line][n], 292), x, y, r, s)); }
+    kit.stats.forEach((item, n) => { const pin = o.stats !== 'bead', last = n === kit.stats.length - 1 && n % 2 === 0; b.add(`stat-${item.label}`, `${item.value} ${item.label}`, statPiece(kit, item, n, o.stats), last ? W / 2 : n % 2 ? 712 : 368, h - top - foot + (Math.floor(n / 2) + .5) * foot / rows, [-2, 2, 1.5, -1.5][n % 4], pin ? .5 : Math.min(1, foot / rows / 66), raw); });
+    b.words(W / 2, top + name * .42, { most: 16, size: 112, wide: wide - 20, raw: true });
+    b.cat(W - deep - 90, mid + tall * .34, 8, () => P.dieCut(kit.cat, 190, 9), Math.min(1, room / 1100), raw);
+    // A few loose ones on top, to move about.
+    mixOf(seed + 4, spots([deep - 40], 330)).slice(0, 14).forEach(([x, y, turn], n) => { const part = thing(n * 5 + 11, 128 * small), name = cars ? `Toy car ${n + 1}` : readable(pool[(n * 5 + 11) % pool.length]); b.add(`loose-${n}`, name, part, x, y, (cars ? turn : 0) + (roll() - .5) * 40, 1, raw); });
     return b.layers;
   },
 };
@@ -137,18 +101,21 @@ const glass = {
 const ink = paint('Brush colour', 'hot blue red purple green yellow white');
 const desk = {
   name: 'Paint', lettering: 'marker', words: 'amount',
-  options: { wall: pick('Wallpaper', WALLS), skin: pick('Theme', Object.fromEntries(Object.entries(P.SKINS).map(([id, [name]]) => [id, name]))), page: pick('On the canvas', { person: 'Just you', photo: 'Whole photo' }), ink, doodles: pick('Doodles', { hearts: 'Hearts', stars: 'Stars', crown: 'Crown', none: 'None' }) },
+  options: { wall: pick('Wallpaper', { hills: 'Green hills', night: 'Starry night', sunset: 'Sunset', teal: 'Plain teal' }), skin: pick('Theme', Object.fromEntries(Object.entries(P.SKINS).map(([id, [name]]) => [id, name]))), page: pick('On the canvas', { person: 'Just you', photo: 'Whole photo' }), ink, doodles: pick('Doodles', { hearts: 'Hearts', stars: 'Stars', crown: 'Crown', none: 'None' }) },
+  backing(ctx, kit, o) {
+    if (o.wall === 'teal') { P.fill(ctx, '#008080', 0, 0, W, H); return; }
+    const img = kit.art(`wall-${o.wall}`), s = Math.max(W / img.width, kit.h / img.height); ctx.drawImage(img, (W - img.width * s) / 2, (kit.h - img.height * s) * .4, img.width * s, img.height * s);
+  },
   build(kit, o, seed) {
     const b = board(kit, seed), color = C[o.ink], [first, second, ...others] = mixOf(seed, kit.stats);
     b.add('window-2', 'Photo window', P.photoWindow(o.skin, kit, 1, 350), 855, 320, 0);
-    b.add('paint', 'Paint window', P.paintWindow(kit, o.skin, (ctx, x, y, w, h) => {
-      if (o.page === 'photo') ctx.drawImage(kit.photo(0, w, h), x, y, w, h);
-      else {
-        ctx.fillStyle = '#fff'; ctx.fillRect(x, y, w, h); ctx.fillStyle = P.lift(color === C.white ? C.pink : color); ctx.beginPath(); ctx.ellipse(x + w / 2, y + h * .56, w * .46, h * .4, 0, 0, 7); ctx.fill();
-        const { img, w: pw, h: ph } = kit.person(w * .94, h * .84); ctx.drawImage(img, x + (w - pw) / 2, y + h - ph, pw, ph);
-      }
-      doodle(ctx, o.doodles, color, x, y, w, h);
+    const you = o.page === 'person' && kit.person(656, 640), cut = you && !you.whole;
+    const page = b.add('paint', 'Paint window', P.paintWindow(kit, o.skin, (ctx, x, y, w, h) => {
+      if (!cut) { ctx.drawImage(kit.photo(0, w, h), x, y, w, h); return; }
+      P.fill(ctx, '#fff', x, y, w, h); ctx.fillStyle = P.lift(color === C.white ? C.pink : color); ctx.beginPath(); ctx.ellipse(x + w / 2, y + h * .56, w * .46, h * .4, 0, 0, 7); ctx.fill();
     }), 510, 850, 0);
+    if (cut) b.add('person', 'You, cut out', you, page.x + 49, page.y + 344 - you.h / 2, 0, 1, { on: page });
+    if (o.doodles !== 'none') b.add('doodles', 'Doodles', { ...P.make(698, 753, (ctx, w, h) => doodle(ctx, o.doodles, color, 0, 0, w, h)), printed: true }, page.x + 49, page.y - 32, 0, 1, { on: page });
     kit.apps.slice(0, 4).forEach((app, i) => b.add(`app-${i}`, `${app.name} shortcut`, P.shortcut(app), 92 + i * 158, 118, 0));
     if (first) b.add(`stat-${first.label}`, `${first.value} ${first.label}`, P.errorBox(o.skin, first), 730, 1392, 0);
     if (second) b.add(`stat-${second.label}`, `${second.value} ${second.label}`, P.errorBox(o.skin, second), 800, 1570, 0);
@@ -157,13 +124,12 @@ const desk = {
     b.cat(955, 1090, 5, () => P.dieCut(kit.cat, 210, 8));
     b.words(560, 480, { most: 26, size: 100, r: -4, wide: 700, color: color === C.white || color === C.yellow ? C.hot : color });
     b.add('pointer', 'Pointer', P.pointer(), 650, 1130, 0);
-    b.fix('taskbar', P.taskbar(o.skin, kit), W / 2, H - 44);
+    b.fix('taskbar', P.taskbar(o.skin, kit), W / 2, kit.h - 44, { raw: true });
     return b.layers;
   },
 };
 /** Drawn with a mouse, badly, on purpose. */
 function doodle(ctx, kind, color, x, y, w, h) {
-  if (kind === 'none') return;
   const roll = dice(8); ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 9; ctx.lineCap = ctx.lineJoin = 'round';
   const line = (points, at, s) => { ctx.beginPath(); points.forEach(([px, py]) => ctx.lineTo(at[0] + px * s + (roll() - .5) * 5, at[1] + py * s + (roll() - .5) * 5)); ctx.stroke(); };
   const heart = [[0, 1], [-.9, .1], [-.95, -.5], [-.5, -.85], [0, -.35], [.5, -.85], [.95, -.5], [.9, .1], [0, 1]], star = [[0, -1], [.3, -.3], [1, -.25], [.45, .2], [.65, .95], [0, .5], [-.65, .95], [-.45, .2], [-1, -.25], [-.3, -.3], [0, -1]];
@@ -174,11 +140,11 @@ function doodle(ctx, kind, color, x, y, w, h) {
 
 const basket = {
   name: 'Basket', lettering: 'cutout', words: 'name',
-  options: { back: back('mint'), basket: paint('Basket', 'red hot blue green yellow lilac black'), bill: pick('On the bill', { apps: 'Top apps', stats: 'Stats' }), items: range('Groceries', 0, 6, 5), stats: pick('Stats as', STAT_SHAPES, 'price') },
+  options: { basket: paint('Basket colour', 'red hot orange yellow lime green sky blue lilac white black'), back: back('mint'), bill: pick('On the bill', { apps: 'Top apps', stats: 'Stats' }), items: range('Groceries', 0, 6, 6), stats: pick('Stats as', STAT_SHAPES, 'price') },
   build(kit, o, seed) {
     const b = board(kit, seed), apps = mixOf(seed, kit.apps.slice(0, o.items)), places = [[285, 590, -9], [525, 565, 4], [765, 590, 9], [262, 1300, 7], [250, 940, -5], [500, 1390, -7]];
     b.fix('basket', P.basket(C[o.basket]), 540, 1010);
-    apps.forEach((app, i) => { const [x, y, r] = places[i]; const pack = P.grocery(app.name, i); b.add(`app-${app.name}`, app.name, pack, x, y, r); b.add(`price-${app.name}`, `${app.name} price`, P.priceTag(app.time), x + 12, y + pack.h / 2 - 14, r + 3); });
+    apps.forEach((app, i) => { const [x, y, r] = places[i]; const pack = P.grocery(app.name, i + seed, kit.art), at = b.add(`app-${app.name}`, app.name, pack, x, y, r); b.add(`price-${app.name}`, `${app.name} price`, P.priceTag(app.time, app.name), at.x + 10, at.y + pack.h / 2 - 26, r + 3, .92, { on: at }); });
     b.add('tray', 'Your picture', P.tray(kit, 0), 508, 1015, -4);
     b.add('bill', 'Receipt', P.receipt(kit, { title: 'Chronic Mart', rows: (o.bill === 'apps' ? kit.apps.slice(0, 7).map((a) => [a.name, a.time]) : kit.items.slice(0, 7).map((i) => [i.label, i.value])), art: kit.art }), 852, 1235, 8, .96);
     b.stats([[190, 1640, -10, .92], [450, 1665, 7, .92], [915, 440, 10, .86], [150, 400, -8, .86], [900, 1725, 5, .86], [660, 1720, -5, .86]], o.stats);
@@ -188,35 +154,109 @@ const basket = {
   },
 };
 
-export const BOARDS = { pocket, bag, frame, glass, paint: desk, basket, file, scrap, id, booth, blog };
-export const defaults = (version) => ({ ...Object.fromEntries(Object.entries(BOARDS[version].options).map(([key, option]) => [key, option.start])), lettering: BOARDS[version].lettering, look: 'none', cat: 'mine' });
-export { LOOKS, STICKERS, readable };
+// ---------- one big photo ----------
+/** Where the person's head starts, as a share of the page. */
+function headAt({ cut }) {
+  const small = canvas(72, Math.round(72 * cut.height / cut.width)), ctx = small.getContext('2d', { willReadFrequently: true }); ctx.drawImage(cut, 0, 0, small.width, small.height);
+  const { data } = ctx.getImageData(0, 0, small.width, small.height);
+  for (let y = 0; y < small.height; y++) { let on = 0; for (let x = 0; x < 72; x++) on += data[(y * 72 + x) * 4 + 3] > 140; if (on > 5) return y / small.height; }
+  return 1;
+}
+const page = (img, h) => ({ img, w: W, h });
+/** The big number goes behind the person when there's one clear person with some air above them. Otherwise it goes on top, where it can be read. */
+function behindYou(kit, o, tall) {
+  const scene = kit.scene(W, kit.h), top = scene.cut ? headAt(scene) * kit.h : 0, fits = scene.cut && top > tall * .6 + kit.h * .02 && top < kit.h * .72;
+  return { scene, behind: o.place === 'behind' || (o.place === 'auto' && fits) ? Boolean(scene.cut) : false, y: fits ? Math.min(top - tall * .1, kit.h * .5) : kit.h * .2 };
+}
+/** Words as wide as the page, drawn at the size they're shown. */
+const across = (kit, wide, stretch, color) => { const text = kit.words.trim(); if (!text) return null; const make = (size) => P.words(kit, text, kit.lettering, { most: 40, size, color }), s = 90 * wide / make(90).w, part = make(Math.min(420, s)); return { ...part, h: part.h * stretch }; };
+const where = pick('The number goes', { auto: 'Wherever it fits', behind: 'Behind you', front: 'In front' });
+const under = (text, { font, size, color, edge }) => P.make(900, size * 1.5, (ctx, w) => { ctx.lineWidth = size * .2; ctx.strokeStyle = edge ?? '#0000'; ctx.font = font(size); ctx.textAlign = 'center'; if (edge) ctx.strokeText(text, w / 2, size); ctx.fillStyle = color; P.put(ctx, text, w / 2, size, font, size, w - 30); });
+const two = (n) => String(n).padStart(2, '0');
+/** What a camera would have burned into the corner. */
+function burned(look, when) {
+  if (look === 'digicam' || look === 'film') return P.make(330, 70, (ctx, w) => { ctx.fillStyle = '#ffb03a'; ctx.shadowColor = '#ff5a00'; ctx.shadowBlur = 16; P.put(ctx, `${two(when.getMonth() + 1)} ${two(when.getDate())} '${two(when.getFullYear() % 100)}`, w - 14, 50, P.mono, 48, w - 24, 'right'); });
+  if (look !== 'camcorder' && look !== 'night') return null;
+  return P.make(330, 70, (ctx, w) => { ctx.fillStyle = '#fff'; ctx.shadowColor = '#000'; ctx.shadowBlur = 8; P.put(ctx, `REC ${two(when.getHours())}:${two(when.getMinutes())}`, w - 14, 50, P.mono, 46, w - 70, 'right'); ctx.fillStyle = '#ff2b3d'; P.disc(ctx, 34, 36, 13); ctx.fill(); });
+}
 
-/** Every picture a board can use, so all of them are ready before it's drawn. */
-export const artFor = () => [...new Set([...Object.values(STICKERS).flat(), ...Object.values(BOARDS).flatMap((made) => made.art ?? [])]), 'pocket', 'bag', 'weave', 'letters', ...Object.keys(cloth).map((name) => `fabric-${name}`)];
+const original = {
+  name: 'Original', lettering: 'chrome', words: 'days', look: 'digicam', cat: 'none', panned: true,
+  options: { place: where },
+  backing(ctx, kit) { ctx.drawImage(kit.scene(W, kit.h).full, 0, 0, W, kit.h); },
+  build(kit, o, seed) {
+    const b = board(kit, seed), raw = { raw: true }, h = kit.h, big = across(kit, 1010, 1.08), { scene, behind, y } = behindYou(kit, o, big?.h ?? 300);
+    if (big) b.add('words', 'The number', big, W / 2, behind ? y : h * .17, 0, 1, raw);
+    if (scene.cut) { const you = b.fix('person', { ...page(scene.cut, h), printed: true }, W / 2, h / 2, raw); if (!behind) b.layers.unshift(b.layers.splice(b.layers.indexOf(you), 1)[0]); }
+    b.add('line', 'The line under it', { ...under(kit.under, { font: P.show, size: 92, color: '#fff', edge: '#251b4b' }), printed: true }, W / 2, h - 185, 0, 1, raw);
+    const date = burned(o.look, new Date()); if (date) b.add('date', 'Date', { ...date, printed: true }, o.look === 'digicam' || o.look === 'film' ? W - 190 : 190, o.look === 'digicam' || o.look === 'film' ? h - 60 : 70, 0, 1, raw);
+    b.cat(170, h - 330, -6, () => P.dieCut(kit.cat, 210, 9), 1, raw);
+    return b.layers;
+  },
+};
+/** Blur by shrinking, since Safari has no canvas filters. */
+function soften(ctx, img, w, h, much) {
+  let from = img; for (const k of [4, much]) { const next = canvas(w / k, h / k), c = next.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(from, 0, 0, next.width, next.height); from = next; }
+  const mid = canvas(w / 6, h / 6), m = mid.getContext('2d'); m.imageSmoothingQuality = 'high'; m.drawImage(from, 0, 0, mid.width, mid.height); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(mid, 0, 0, w, h);
+}
+const poster = {
+  name: 'Poster', lettering: 'serif', words: 'days', look: 'bw', panned: true,
+  options: { ink: { ...paint('Lettering colour', 'yellow'), colors: { yellow: '#ffdf2b', white: '#fffdf4', red: '#f0302c', pink: '#ff7db8', lime: '#c9f53f', sky: '#86ccff', orange: '#ff8a2b', black: '#17131a' } }, blur: pick('Background', { soft: 'Blurred', sharp: 'As it is' }), place: where },
+  backing(ctx, kit, o) {
+    const { full, cut } = kit.scene(W, kit.h);
+    // Without a cut-out to put back on top, blurring would only blur them.
+    if (o.blur === 'soft' && cut) soften(ctx, full, W, kit.h, 26); else ctx.drawImage(full, 0, 0, W, kit.h);
+    ctx.fillStyle = fade(ctx, 0, 0, 0, kit.h, '#00000059', '#00000014', '#00000000', '#00000026', '#000000b3'); ctx.fillRect(0, 0, W, kit.h);
+  },
+  build(kit, o, seed) {
+    const b = board(kit, seed), raw = { raw: true }, h = kit.h, color = poster.options.ink.colors[o.ink], big = across(kit, 1040, h > 1500 ? 1.75 : 1.3, color), { scene, behind, y } = behindYou(kit, o, big?.h ?? 400), said = { font: P.serif, size: 104, color };
+    if (big) b.add('words', 'The number', { ...big, printed: true }, W / 2, behind ? y : h * .2, 0, 1, raw);
+    if (scene.cut) { const you = b.fix('person', { ...page(scene.cut, h), printed: true }, W / 2, h / 2, raw); if (!behind) b.layers.unshift(b.layers.splice(b.layers.indexOf(you), 1)[0]); }
+    b.add('line', 'The line under it', { ...under(kit.under, said), printed: true }, W / 2, h - 120, 0, 1, raw);
+    b.cat(W - 160, h - 330, 7, () => P.dieCut(kit.cat, 200, 9), 1, raw);
+    return b.layers;
+  },
+};
+
+export const BOARDS = { id, blog, file, pocket, paint: desk, booth, basket, bag, scrap, frame, original, poster };
+export const defaults = (version) => ({ ...Object.fromEntries(Object.entries(BOARDS[version].options).map(([key, option]) => [key, option.start])), lettering: BOARDS[version].lettering, look: BOARDS[version].look ?? 'none', tint: 'blue', flash: 60, cat: BOARDS[version].cat ?? 'mine' });
 
 /** Gives each piece its shadow once, so dragging stays quick. What's printed straight on the page has none. Stickers keep theirs from one change to the next. */
 const shadowed = new WeakMap();
 function ready({ part, ...layer }) {
-  const { img, w, h } = part, m = 34, key = Math.round(w);
+  const { img, w, h } = part, m = part.printed ? 0 : 34, key = Math.round(w);
+  if (part.printed) return { ...layer, w, h, m, img };
   if (!shadowed.has(img)) shadowed.set(img, new Map());
   const done = shadowed.get(img);
   if (!done.has(key)) {
     const k = Math.min(1.4, Math.max(1, img.width / w)), out = canvas((w + m * 2) * k, (h + m * 2) * k), ctx = out.getContext('2d');
-    ctx.scale(k, k); if (!part.printed) { ctx.shadowColor = '#1b10248a'; ctx.shadowBlur = 18 * k; ctx.shadowOffsetX = 4 * k; ctx.shadowOffsetY = 9 * k; } ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(img, m, m, w, h);
+    ctx.scale(k, k); ctx.imageSmoothingQuality = 'high';
+    // A tight shadow where it touches the page and a loose one from the lamp.
+    for (const [color, blur, x, y] of [['#1b102466', 5, 1, 2], ['#1b102470', 22, 5, 11]]) { ctx.shadowColor = color; ctx.shadowBlur = blur * k; ctx.shadowOffsetX = x * k; ctx.shadowOffsetY = y * k; ctx.drawImage(img, m, m, w, h); }
     done.set(key, out);
   }
   return { ...layer, w, h, m, img: done.get(key) };
 }
 
+/** How much smaller pieces get on a shorter page. They spread out sideways, so they don't have to shrink as much as the page does. */
+const snug = (h) => (h < H ? Math.sqrt(h / H) * .98 : 1);
+/** Moves a layout made for the tall page onto this one. */
+function settle(layer, h) {
+  if (layer.raw) return layer;
+  const s = snug(h), base = layer.on && settle(layer.on, h);
+  return base ? { ...layer, x: base.x + (layer.x - layer.on.x) * s, y: base.y + (layer.y - layer.on.y) * s, s: layer.s * s } : { ...layer, y: layer.y * h / H, s: layer.s * s };
+}
+/** A person's own changes, carried over to a page of another shape. */
+export const refit = (edits, from, to) => Object.fromEntries(Object.entries(edits).map(([key, { y, s, ...rest }]) => [key, { ...rest, ...(y != null && { y: y * FORMATS[to][1] / FORMATS[from][1] }), ...(s != null && { s: s * snug(FORMATS[to][1]) / snug(FORMATS[from][1]) }) }]));
+
 /** Lays a board out: its background, and its pieces with their usual places. */
 export function layOut(version, kit, options, seed, extras) {
-  const made = BOARDS[version], backing = canvas(W, H), ctx = backing.getContext('2d');
-  if (made.backing) made.backing(ctx, kit, options); else if (options.wall) wallpaper(ctx, options.wall); else spread(ctx, kit, options.back);
-  const g = ctx.createRadialGradient(W / 2, H * .45, W * .5, W / 2, H * .5, H * .68); g.addColorStop(0, '#0000'); g.addColorStop(1, '#0000002e'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  const added = extras.map((e) => ({ id: e.id, label: e.text ? `“${e.text}”` : readable(e.art), part: e.text ? P.words(kit, e.text, e.style, { size: 88 }) : P.cutout(kit.art(e.art), stickerSize(e.art) * 1.25), x: W / 2, y: H / 2, r: 0, s: 1 }));
-  return { back: backing, layers: [...made.build(kit, options, seed), ...added].map((layer, z) => ({ ...ready(layer), z })) };
+  const made = BOARDS[version], h = kit.h, backing = canvas(W, h), ctx = backing.getContext('2d');
+  if (made.backing) made.backing(ctx, kit, options); else spread(ctx, kit, options.back);
+  if (!made.panned) { const g = ctx.createRadialGradient(W / 2, h * .45, W * .5, W / 2, h * .5, Math.hypot(W, h) * .6); g.addColorStop(0, '#0000'); g.addColorStop(1, '#0000002e'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, h); }
+  kit.took();
+  const added = extras.map((e) => ({ id: e.id, extra: true, label: e.text ? `“${e.text}”` : readable(e.art), part: e.text ? P.words(kit, e.text, e.style, { size: 88 }) : P.cutout(kit.art(e.art), stickerSize(e.art) * 1.25), x: W / 2, y: H / 2, r: 0, s: 1 }));
+  return { h, back: backing, layers: [...made.build(kit, options, seed), ...added].map((layer, z) => { const { on, ...rest } = settle(layer, h); void on; return { ...ready(rest), z }; }) };
 }
 
 // ---------- arranging ----------
@@ -224,26 +264,36 @@ export function layOut(version, kit, options, seed, extras) {
 export const arranged = (layers, edits) => layers.map((layer) => ({ ...layer, ...edits[layer.id] })).filter((layer) => !layer.gone).sort((a, b) => a.z - b.z);
 
 const turned = (layer, x, y) => { const a = -layer.r * Math.PI / 180, dx = x - layer.x, dy = y - layer.y; return [(dx * Math.cos(a) - dy * Math.sin(a)) / layer.s, (dx * Math.sin(a) + dy * Math.cos(a)) / layer.s]; };
+const shapes = new WeakMap();
+/** Whether a piece covers a point, or has a hole there. Looked up in a tiny copy, which also gives a finger some slack. */
+function solid(layer, u, v) {
+  if (!layer.img || Math.min(layer.w, layer.h) * layer.s < 130) return true;
+  if (!shapes.has(layer.img)) { const k = 90 / Math.max(layer.img.width, layer.img.height), small = canvas(layer.img.width * k, layer.img.height * k), ctx = small.getContext('2d', { willReadFrequently: true }); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(layer.img, 0, 0, small.width, small.height); shapes.set(layer.img, ctx.getImageData(0, 0, small.width, small.height)); }
+  const { data, width, height } = shapes.get(layer.img), x = Math.floor((u + layer.w / 2 + layer.m) / (layer.w + layer.m * 2) * width), y = Math.floor((v + layer.h / 2 + layer.m) / (layer.h + layer.m * 2) * height);
+  return x >= 0 && y >= 0 && x < width && y < height && data[(y * width + x) * 4 + 3] > 150;
+}
 /** The top piece under a point. Small ones get a little extra room for a thumb. */
 export function pieceAt(layers, x, y) {
   return layers.findLast((layer) => {
     const [u, v] = turned(layer, x, y), room = Math.max(0, 45 / layer.s - Math.min(layer.w, layer.h) / 2);
-    return Math.abs(u) <= layer.w / 2 + room && Math.abs(v) <= layer.h / 2 + room && (!layer.fixed || solid(layer, u, v));
+    return Math.abs(u) <= layer.w / 2 + room && Math.abs(v) <= layer.h / 2 + room && solid(layer, u, v);
   });
 }
-/** Whether a fixed piece really covers a point, or has a hole there. */
-function solid(layer, u, v) {
-  const x = Math.round((u + layer.w / 2 + layer.m) * layer.img.width / (layer.w + layer.m * 2)), y = Math.round((v + layer.h / 2 + layer.m) * layer.img.height / (layer.h + layer.m * 2));
-  return layer.img.getContext('2d').getImageData(x, y, 1, 1).data[3] > 200;
+/** Moves a piece one step up or down, past the next one it touches. Pieces that hold a place of their own swap with it. */
+export function step(layers, piece, up) {
+  const at = layers.findIndex((layer) => layer.id === piece.id), reach = (l) => Math.hypot(l.w, l.h) * l.s / 2, way = up ? layers.slice(at + 1) : layers.slice(0, at).reverse();
+  const next = way.find((l) => Math.hypot(l.x - piece.x, l.y - piece.y) < (reach(l) + reach(piece)) * .8);
+  if (!next) return null;
+  const beyond = layers[layers.indexOf(next) + (up ? 1 : -1)];
+  return beyond ? (next.z + beyond.z) / 2 : next.z + (up ? 1 : -1);
 }
 
-export function drawBoard(ctx, backing, layers, chosen) {
+export function drawBoard(ctx, backing, layers) {
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(backing, 0, 0);
+  if (backing) ctx.drawImage(backing, 0, 0);
   for (const layer of layers) {
     ctx.save(); ctx.translate(layer.x, layer.y); ctx.rotate(layer.r * Math.PI / 180); ctx.scale(layer.s, layer.s);
     ctx.drawImage(layer.img, -layer.w / 2 - layer.m, -layer.h / 2 - layer.m, layer.w + layer.m * 2, layer.h + layer.m * 2);
-    if (layer.id === chosen) { const p = 10 / layer.s; ctx.setLineDash([18 / layer.s, 12 / layer.s]); for (const [c, l] of [['#fff', 9], ['#3041b6', 5]]) { ctx.strokeStyle = c; ctx.lineWidth = l / layer.s; ctx.strokeRect(-layer.w / 2 - p, -layer.h / 2 - p, layer.w + p * 2, layer.h + p * 2); } }
     ctx.restore();
   }
 }

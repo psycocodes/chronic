@@ -1,5 +1,6 @@
-// A photo booth strip on linen, with painted tiles behind it and ink cats that won't get off.
+// A photo booth strip on linen, with a bit of patchwork behind it and ink cats that won't get off.
 import { canvas } from '../keepsake.js';
+import { TYPES } from '../cats.js';
 import * as P from '../keepsake-parts.js';
 import { C, board, mixOf, paint, pick, range } from '../keepsake-common.js';
 
@@ -8,9 +9,8 @@ const INK = '#1a171d', PAPER = '#fffdf7', TAU = Math.PI * 2, T = 146;
 const own = (label, colors) => ({ ...paint(label, 'white'), colors, start: Object.keys(colors)[0] });
 const CLOTH = { linen: '#ebe8e3', blush: '#f2dcdb', sky: '#d3e2ee', butter: '#faefcd', sage: '#d2ddcb', black: '#2b2830' };
 const CARD = { cobalt: '#1b7fc6', red: '#cf3a2d', orange: '#ee7d2d', yellow: '#f3c634', green: C.green, pink: '#f391b8', lilac: '#ab98e2', black: '#242128' };
-// Ground, second, deep, dark, pale, accent.
-const GLAZES = { citrus: ['#f08a1c', '#f8c437', '#0f6b72', '#1d1b22', '#fbf3df', '#e04b1d'], delft: ['#3a6fd0', '#a8c8ec', '#1d3f97', '#14214a', '#f8f5ec', '#2752b8'], berry: ['#ef6a9b', '#ffc6d2', '#8d2050', '#3a1128', '#fff3ec', '#d8283f'], garden: ['#79b04a', '#f4d255', '#1f6549', '#14301f', '#fbf6e3', '#e9683b'] };
-const SAYS = { Checker: ['Just checking the time.', 'Still no idea of the time.'], 'Night Owl': ['One more video.', 'That was four videos ago.'], Pacer: ['Can put the phone down.', 'Tells everyone about it.'] };
+// The quilt: five colours of cloth, then the thread.
+const QUILTS = { sorbet: ['Pink and butter', '#f49abb', '#fbe08c', '#fdf6ea', '#9fcbe8', '#e25b7f'], denim: ['Blues', '#5f87b5', '#dfe7ee', '#2f4a73', '#a9c4df', '#f3eee2'], orchard: ['Red and green', '#cf3e3b', '#f6e9cf', '#5e8a4e', '#f0b7a8', '#e9b13c'], grape: ['Lilac and lime', '#b79ae0', '#d7e58a', '#fbf4ff', '#7d5bb5', '#ffc6dd'] };
 
 // ---------- drawn by hand ----------
 let threads;
@@ -44,79 +44,46 @@ function blot(ctx, points, roll, color = INK) {
   for (let i = 0; i < 26; i++) { ctx.globalAlpha = .12 + roll() * .3; ctx.lineWidth = .8 + roll() * 1.8; const u = x + (roll() - .5) * 170, v = y + (roll() - .6) * 200; ctx.beginPath(); ctx.moveTo(u, v); ctx.lineTo(u + 8 + roll() * 26, v - 10 - roll() * 30); ctx.stroke(); }
   ctx.restore(); return path;
 }
-/** Glaze goes on in strokes and gathers at the edges. */
-function daub(ctx, points, color, roll, s) {
-  const path = trace(points, roll, s * .022);
-  ctx.save(); ctx.fillStyle = color; ctx.fill(path); ctx.clip(path);
-  const xs = points.map((q) => q[0]), ys = points.map((q) => q[1]), x = Math.min(...xs), y = Math.min(...ys), w = Math.max(...xs) - x, h = Math.max(...ys) - y;
-  for (let i = 0; i < 7; i++) { ctx.globalAlpha = .1 + roll() * .16; ctx.strokeStyle = shade(color, i % 2 ? -.32 : .4); ctx.lineWidth = s * (.02 + roll() * .06); const at = y + roll() * h, tilt = (roll() - .5) * h * .5; ctx.beginPath(); ctx.moveTo(x, at); ctx.quadraticCurveTo(x + w / 2, at + tilt, x + w, at - tilt * .4); ctx.stroke(); }
-  ctx.globalAlpha = .5; ctx.strokeStyle = shade(color, -.35); ctx.lineWidth = s * .016; ctx.stroke(path); ctx.restore();
-}
 const ring = (x, y, rx, ry = rx, n = 12) => Array.from({ length: n }, (_, i) => [x + Math.cos(i / n * TAU) * rx, y + Math.sin(i / n * TAU) * ry]);
-/** A leaf that points away from the middle. */
-const leaf = (a, from, to, fat) => [[from, 0, 1], [from + (to - from) * .35, -fat], [from + (to - from) * .75, -fat * .8], [to, 0, 1], [from + (to - from) * .75, fat * .8], [from + (to - from) * .35, fat]].map(([x, y, sharp]) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a), sharp]);
-const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
 
-// ---------- tiles ----------
-// Each one paints in a square that runs from -1 to 1.
-const MOTIFS = {
-  rose(on, [a, b, c, d, w, e]) {
-    on(b); corners.forEach(([x, y]) => { on(c, ring(x, y, .5)); on(a, ring(x, y, .24)); });
-    for (let i = 0; i < 8; i++) on(i % 2 ? c : e, leaf(i / 8 * TAU, .16, i % 2 ? .66 : .84, i % 2 ? .13 : .2));
-    on(w, ring(0, 0, .23)); on(d, ring(0, 0, .1));
-  },
-  eye(on, [a, b, c, d, w, e]) {
-    on(w); corners.forEach(([x, y]) => { on(a, ring(x, y, .36)); });
-    for (let i = 0; i < 5; i++) { const t = (i - 2) * .42; on(i % 2 ? b : e, leaf(t - Math.PI / 2, .5, .9, .11)); on(i % 2 ? e : b, leaf(t + Math.PI / 2, .5, .9, .11)); }
-    on(c, [[-.92, 0, 1], [-.4, -.5], [.4, -.5], [.92, 0, 1], [.4, .5], [-.4, .5]]); on(w, [[-.7, 0, 1], [-.32, -.33], [.32, -.33], [.7, 0, 1], [.32, .33], [-.32, .33]]);
-    on(a, ring(0, 0, .28)); on(d, ring(0, 0, .15)); on(w, ring(.07, -.08, .05));
-  },
-  tulip(on, [a, b, c, d, w, e]) {
-    on(a); corners.forEach(([x, y]) => on(w, ring(x, y, .3)));
-    on(c, [[-.05, 1], [-.04, .1], [.05, .1], [.05, 1]]); for (const f of [-1, 1]) on(c, [[0, .95, 1], [f * .5, .7], [f * .74, .12, 1], [f * .3, .36]]);
-    on(e, [[0, .22], [-.44, .08], [-.5, -.62, 1], [-.2, -.34], [0, -.8, 1], [.2, -.34], [.5, -.62, 1], [.44, .08]]); on(b, [[0, .1], [-.18, -.1], [0, -.52, 1], [.18, -.1]]);
-    for (const f of [-1, 1]) on(d, ring(f * .72, -.22, .09)); on(d, ring(0, -.06, .06));
-  },
-  arcs(on, [, b, c, d, w, e]) { on(c); [[b, 1.62], [e, 1.24], [w, .9], [d, .58], [b, .28]].forEach(([color, r]) => on(color, ring(-1, 1, r, r, 22))); },
-  moon(on, [a, b, c, d, w]) {
-    on(d); corners.forEach(([x, y]) => { on(c, ring(x, y, .42)); on(a, ring(x, y, .2)); });
-    on(b, ring(-.04, 0, .56)); on(d, ring(.2, -.1, .45)); for (const [x, y, r] of [[.24, -.12, .2], [.62, .3, .12], [.5, -.56, .1]]) on(w, Array.from({ length: 8 }, (_, i) => [x + Math.cos(i / 8 * TAU) * (i % 2 ? r * .4 : r), y + Math.sin(i / 8 * TAU) * (i % 2 ? r * .4 : r), 1]));
-  },
-};
-const PATTERNS = { mix: ['rose', 'moon', 'eye', 'tulip', 'arcs', 'rose'], flowers: ['rose', 'tulip', 'tulip', 'rose'], eyes: ['eye', 'arcs', 'arcs', 'eye'], arcs: ['arcs'], nights: ['moon', 'eye'] };
-const square = [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]];
-/** One glazed tile, or two in a row for a figure. `paintIt` gets a brush that works from -1 to 1. */
-function tile(ctx, x, y, w, h, roll, turn, paintIt) {
-  ctx.save(); ctx.beginPath(); ctx.roundRect(x + 2, y + 2, w - 4, h - 4, 5); ctx.clip(); ctx.translate(x + w / 2, y + h / 2); ctx.rotate(turn * Math.PI / 2);
-  paintIt((color, shape = square) => daub(ctx, shape.map(([u, v, sharp]) => [u * w / 2, v * h / 2, sharp]), color, roll, h));
-  ctx.rotate(-turn * Math.PI / 2);
-  ctx.fillStyle = fade(ctx, -w / 2, -h / 2, w / 2, h / 2, '#ffffff5c', '#ffffff0d', '#ffffff00', '#ffffff24', '#0000001f'); ctx.fillRect(-w / 2, -h / 2, w, h);
-  const u = w / 2 - 4, v = h / 2 - 4; ctx.lineWidth = 2.5; for (const [c, d] of [['#ffffff99', 1], ['#0000004d', -1]]) { ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(-d * u, d * v); ctx.lineTo(-d * u, -d * v); ctx.lineTo(d * u, -d * v); ctx.stroke(); }
+// ---------- patchwork ----------
+const PRINTS = { mix: ['ditsy', 'denim', 'gingham', 'plain', 'linen', 'stripe', 'ditsy', 'dots', 'plain'], flowers: ['ditsy', 'plain', 'ditsy', 'linen'], checks: ['gingham', 'plain', 'gingham', 'denim'], denim: ['denim', 'denim', 'plain'] };
+/** One square of cloth, sewn down along its edge. Every one is a real piece of fabric or a print on it. */
+function patch(ctx, kit, x, y, w, h, kind, color, second, roll) {
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.translate(x, y);
+  const cloth = (name, zoom) => { const img = kit.art(name), sw = w / zoom, sh = h / zoom; ctx.drawImage(img, roll() * Math.max(0, img.width - sw), roll() * Math.max(0, img.height - sh), sw, sh, 0, 0, w, h); };
+  if (kind === 'denim' || kind === 'linen') { cloth(`fabric-${kind}`, .8); ctx.globalCompositeOperation = 'color'; ctx.fillStyle = color; ctx.fillRect(0, 0, w, h); ctx.globalCompositeOperation = 'soft-light'; ctx.fillRect(0, 0, w, h); ctx.globalCompositeOperation = 'source-over'; }
+  else {
+    ctx.fillStyle = color; ctx.fillRect(0, 0, w, h);
+    if (kind === 'gingham') { ctx.fillStyle = second; ctx.globalAlpha = .55; for (let i = 0; i < w; i += 36) { ctx.fillRect(i, 0, 18, h); ctx.fillRect(0, i, w, 18); } ctx.globalAlpha = 1; }
+    if (kind === 'stripe') { ctx.fillStyle = second; for (let i = 6; i < w; i += 30) { ctx.fillRect(i, 0, 13, h); ctx.fillRect(i + 19, 0, 2.5, h); } }
+    if (kind === 'dots') { ctx.fillStyle = second; for (let r = 0; r * 21 < h + 20; r++) for (let i = 0; i < w + 20; i += 42) { disc(ctx, i + r % 2 * 21, r * 21 + 6, 6.5); ctx.fill(); } }
+    if (kind === 'ditsy') for (let r = 0; r < 4; r++) for (let i = 0; i < 4; i++) { const img = kit.art(['flower-violet', 'flower-daisy', 'flower-poppy', 'flower-leaf', 'flower-pink'][Math.floor(roll() * 5)]), s = 36 / Math.max(img.width, img.height); ctx.save(); ctx.translate((i + r % 2 * .5) * w / 3.5 + roll() * 8, (r + .35) * h / 3.4); ctx.rotate(roll() * 7); ctx.drawImage(img, -img.width * s / 2, -img.height * s / 2, img.width * s, img.height * s); ctx.restore(); }
+    ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = .8; cloth('weave', 1); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  }
+  // Wadding pushes the middle up and the seam pulls the edge down.
+  const g = ctx.createRadialGradient(w * .42, h * .38, 0, w / 2, h / 2, Math.max(w, h) * .72); g.addColorStop(0, '#ffffff3d'); g.addColorStop(.6, '#ffffff00'); g.addColorStop(1, '#1b102466'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  ctx.lineWidth = 3; ctx.lineCap = 'round'; for (const [tone, d] of [['#1b10244d', 1.6], ['#fffaf0', 0]]) { ctx.strokeStyle = tone; ctx.setLineDash([11, 9]); ctx.strokeRect(10 + d, 10 + d, w - 20, h - 20); }
   ctx.restore();
 }
-/** Tiles still in their cement, broken off wherever the piece ended. */
-const wall = (o, cols, rows, seed) => make(cols * T, rows * T, (ctx, w, h) => {
-  const roll = dice(seed), list = PATTERNS[o.tiles], glaze = GLAZES[o.glaze];
-  ctx.fillStyle = '#d9d0c0'; ctx.fillRect(0, 0, w, h);
-  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const name = list[(r * Math.ceil(cols) + c + seed) % list.length]; tile(ctx, c * T, r * T, T, T, roll, name === 'arcs' ? r % 2 * 2 + (r + c) % 2 : 0, (on) => MOTIFS[name](on, glaze)); }
+const quilt = (kit, o, cols, rows, seed) => make(cols * T, rows * T, (ctx) => {
+  const roll = dice(seed), list = PRINTS[o.quilt], [, ...colors] = QUILTS[o.colours];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const n = r * Math.ceil(cols) + c + seed, color = colors[(n + r) % 5]; patch(ctx, kit, c * T, r * T, T, T, list[n % list.length], color, colors[(n + r + 2) % 5], roll); }
 });
 
 // ---------- figures ----------
 const inTwo = (text, most) => { const words = text.split(' '), half = Math.ceil(words.length / 2); return text.length > most && words.length > 1 ? [words.slice(0, half).join(' '), words.slice(half).join(' ')] : [text]; };
 const type = (ctx, text, x, y, size, wide, font = P.sans, align = 'left') => put(ctx, text, x, y, font, size, wide, align);
-/** House number tiles, with a figure for the number. */
-const plaque = (o, item, n) => make(n < 2 ? T * 2 : 190, n < 2 ? T : 134, (ctx, w, h) => {
-  const big = n < 2, room = w - (big ? 84 : 42);
-  const [a, b, c, d, pale, e] = GLAZES[o.glaze], edge = n % 2 ? e : c, roll = dice(n + 40);
-  tile(ctx, 0, 0, w, h, roll, 0, (on) => {
-    on(edge); on(pale, [[-.92, -.62], [-.84, -.82], [.84, -.82], [.92, -.62], [.92, .62], [.84, .82], [-.84, .82], [-.92, .62]]);
-    corners.forEach(([x, y]) => { on(n % 2 ? c : a, ring(x * .93, y * .88, .13, .26)); on(b, ring(x * .93, y * .88, .06, .12)); });
-  });
-  ctx.fillStyle = d; put(ctx, item.value, w / 2, h * .6, P.show, big ? 88 : 72, room); put(ctx, item.label, w / 2, h * .8, P.sans, 27, room);
+/** A cotton label sewn onto a scrap of cloth. */
+const plaque = (kit, o, item, n) => make(n < 2 ? T * 2 : 200, n < 2 ? T : 138, (ctx, w, h) => {
+  const [, ...colors] = QUILTS[o.colours], list = PRINTS[o.quilt], e = 23; patch(ctx, kit, 0, 0, w, h, list[(n + 1) % list.length], colors[n % 5], colors[(n + 2) % 5], dice(n + 40));
+  ctx.save(); ctx.shadowColor = '#1b102466'; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2; ctx.fillStyle = '#fdf9ef'; ctx.fillRect(e, e, w - e * 2, h - e * 2); ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.rect(e, e, w - e * 2, h - e * 2); ctx.clip(); ctx.globalCompositeOperation = 'overlay'; ctx.drawImage(kit.art('weave'), 0, 0, w, h, 0, 0, w, h); ctx.restore();
+  ctx.fillStyle = INK; put(ctx, item.value, w / 2, h * .6, P.show, n < 2 ? 76 : 62, w - e * 2 - 22); put(ctx, item.label, w / 2, h * .765, P.sans, 23, w - e * 2 - 20);
 });
 const caption = (item, ink) => { const lines = inTwo(item.label, 12); return make(176, 82 + lines.length * 30, (ctx, w) => { ctx.fillStyle = ink; type(ctx, item.value, 2, 68, 88, w - 4, P.show); lines.forEach((l, i) => type(ctx, l, 3, 98 + i * 29, 29, w - 6)); }); };
 const slip = (kit, item, n) => make(n === 4 ? 222 : 196, 122, (ctx, w, h) => { ctx.fillStyle = '#fdfcfa'; ctx.fillRect(0, 0, w, h); P.crease(ctx, w, h, kit.art, .1); ctx.fillStyle = INK; type(ctx, item.value, 18, 72, 82, w - 36, P.show); type(ctx, item.label, 19, 103, 28, w - 38); });
-const SHAPES = { mix: 'A mix', tile: 'Painted tiles', slip: 'Paper labels', type: 'Just type' };
+const SHAPES = { mix: 'A mix', tile: 'Sewn labels', slip: 'Paper labels', type: 'Just type' };
 const MIXED = ['tile', 'tile', 'type', 'type', 'slip', 'type'];
 
 // ---------- the strip ----------
@@ -143,7 +110,7 @@ const strip = (kit, o, from) => {
   const color = CARD[o.card], pitch = Math.min(320, 1048 / o.shots), h = 38 + o.shots * pitch + 208, ph = pitch - 20, pw = Math.min(332, ph * ratio[o.shape]), w = Math.max(364, pw + 92);
   return make(w, h, (ctx) => {
     ctx.fillStyle = color; ctx.fillRect(0, 0, w, h);
-    ctx.globalAlpha = .13; ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(kit.art('fabric-foil'), 0, 0, w, h); ctx.globalAlpha = .08; ctx.globalCompositeOperation = 'overlay'; ctx.drawImage(kit.art('weave'), 0, 0, w, h, 0, 0, w, h); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    ctx.globalAlpha = .13; ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(kit.art('crease'), 0, 0, w, h); ctx.globalAlpha = .08; ctx.globalCompositeOperation = 'overlay'; ctx.drawImage(kit.art('weave'), 0, 0, w, h, 0, 0, w, h); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     for (let i = 0; i < o.shots; i++) {
       const x = w / 2 + (i % 2 ? 7 : -5), y = 34 + pitch * (i + .5);
       ctx.save(); cut(ctx, o.shape, x, y, pw, ph); ctx.clip(); ctx.drawImage(developed(kit, i + from, pw, ph, o.tone, color), x - pw / 2, y - ph / 2, pw, ph);
@@ -154,13 +121,9 @@ const strip = (kit, o, from) => {
     rub(ctx, .1, w, h); ctx.fillStyle = fade(ctx, 0, 0, w, h, '#ffffff26', '#ffffff00', '#ffffff14', '#0000001a'); ctx.fillRect(0, 0, w, h);
   });
 };
-const print = (kit, o) => make(516, 464, (ctx, w, h) => {
-  if (o.main === 'photo') ctx.drawImage(kit.photo(0, w, h), 0, 0, w, h);
-  else {
-    const [, b, , , pale, e] = GLAZES[o.glaze], roll = dice(12), { img, w: pw, h: ph } = kit.person(w * .9, h * .93); ctx.save(); ctx.translate(w / 2, h / 2);
-    daub(ctx, square.map(([x, y]) => [x * w / 2, y * h / 2, 1]), b, roll, h); for (let i = 0; i < 16; i++) daub(ctx, leaf(i / 16 * TAU, 120, 330, 34), i % 2 ? pale : e, roll, h);
-    ctx.restore(); ctx.drawImage(img, (w - pw) / 2, h - ph, pw, ph);
-  }
+const print = (kit, o, whole) => make(516, 464, (ctx, w, h) => {
+  if (whole) ctx.drawImage(kit.photo(0, w, h), 0, 0, w, h);
+  else { const [, a, b, c] = QUILTS[o.colours]; ctx.fillStyle = b; ctx.fillRect(0, 0, w, h); ctx.fillStyle = c; ctx.globalAlpha = .75; for (let i = 0; i < 16; i++) { ctx.beginPath(); ctx.moveTo(w / 2, h * .62); ctx.arc(w / 2, h * .62, 520, i / 16 * TAU, (i + .5) / 16 * TAU); ctx.fill(); } ctx.globalAlpha = 1; disc(ctx, w / 2, h * .62, 176); ctx.fillStyle = a; ctx.fill(); P.grain(ctx, w, h, .14); }
   ctx.fillStyle = fade(ctx, 0, 0, w, h, '#ffffff33', '#ffffff00', '#ffffff00', '#ffffff1f'); ctx.fillRect(0, 0, w, h); ctx.strokeStyle = '#00000040'; ctx.lineWidth = 2; ctx.strokeRect(0, 0, w, h);
 });
 
@@ -215,8 +178,8 @@ const dot = (s) => make(s, s, (ctx) => { disc(ctx, s / 2, s / 2, s / 2); ctx.fil
 export const booth = {
   name: 'Photo booth', lettering: 'marker', words: 'name',
   options: {
-    card: own('Strip', CARD), shape: pick('Photo shape', FRAMES), main: pick('Big photo', { photo: 'Whole photo', person: 'Just you' }), shots: range('Photos on the strip', 3, 5, 4), tone: pick('Strip photos', { bw: 'Black and white', tint: 'Tinted', colour: 'Colour' }),
-    tiles: pick('Tiles', { mix: 'A mix', flowers: 'Flowers', eyes: 'Eyes', arcs: 'Arches', nights: 'Late nights' }), glaze: pick('Tile colours', { citrus: 'Orange and teal', delft: 'Blue and white', berry: 'Pink and red', garden: 'Green and yellow' }),
+    card: own('Strip', CARD), shape: pick('Photo shape', FRAMES), main: pick('Big photo', { person: 'Just you', photo: 'Whole photo' }), shots: range('Photos on the strip', 3, 5, 4), tone: pick('Strip photos', { bw: 'Black and white', tint: 'Tinted', colour: 'Colour' }),
+    quilt: pick('Patchwork', { mix: 'A mix', flowers: 'Flowers', checks: 'Checks', denim: 'Denim' }), colours: pick('Patchwork colours', Object.fromEntries(Object.entries(QUILTS).map(([key, [name]]) => [key, name]))),
     ink: pick('Ink drawings', { cats: 'Cats', flowers: 'Flowers', stars: 'Stars', none: 'None' }), cloth: own('Background', CLOTH), stats: pick('Stats as', SHAPES),
   },
   /** Linen with a few squares of a see-through picture showing. */
@@ -235,16 +198,17 @@ export const booth = {
       const p = b.layers.at(-1); for (const k of ['x', 'y', 'r']) p[k] = at[k] + (p[k] - at[k]) * loose;
     };
     const card = strip(kit, o, seed % 5), top = 950 - card.h / 2, low = 950 + card.h / 2, plain = o.stats === 'type' && kit.stats.length;
-    lay('tiles-1', 'Tiles', wall(o, 2.35, 2, 1 + seed % 5), 677, 662);
-    lay('tiles-2', 'More tiles', wall(o, 2, plain ? 1 : 3, 3 + seed % 5), 702, plain ? 1323 : 1469);
+    lay('tiles-1', 'Patchwork', quilt(kit, o, 2.35, 2, 1 + seed % 5), 677, 662);
+    lay('tiles-2', 'More patchwork', quilt(kit, o, 2, plain ? 1 : 3, 3 + seed % 5), 702, plain ? 1323 : 1469);
     lay('strip', 'Photo strip', card, 518 - card.w / 2, 950, -3);
-    lay('photo', 'Photo', print(kit, o), 764, 1034);
+    const you = o.main === 'person' && kit.person(500, 560), alone = you && !you.whole; lay('photo', 'Photo', print(kit, o, !alone), 764, 1034);
+    if (alone) { const big = b.layers.at(-1); b.add('person', 'You, cut out', you, big.x, big.y + 228 - you.h / 2, 0, 1, { on: big }); Object.assign(b.layers.at(-1), { x: big.x, y: big.y + 228 - you.h / 2, r: 0 }); }
     b.words(side(794), kit.words.length > 12 ? 272 : 312, { most: kit.words.length > 24 ? 18 : 12, size: 104, r: flip ? 4 : -4, wide: 480, color: INK });
-    // Bare type needs bare linen, so then the lower tiles make room for it.
+    // Bare type needs bare linen, so then the lower patches make room for it.
     const spots = plain ? [[656, 1474], [656, 1606], [956, 584], [956, 722], [656, 1738], [956, 1408]] : [[702, 1469], [702, 1615], [956, 584], [956, 722], [590, 1236, -2], [956, 1408]];
-    mixOf(seed, kit.stats).forEach((item, n) => { const [x, y, r] = spots[n], as = o.stats === 'mix' ? MIXED[n] : o.stats; lay(`stat-${item.label}`, `${item.value} ${item.label}`, { tile: () => plaque(o, item, n), slip: () => slip(kit, item, n), type: () => ({ ...caption(item, ink), printed: true }) }[as](), x, y, r, 1, as === 'type' ? .1 : .3); });
+    mixOf(seed, kit.stats).forEach((item, n) => { const [x, y, r] = spots[n], as = o.stats === 'mix' ? MIXED[n] : o.stats; lay(`stat-${item.label}`, `${item.value} ${item.label}`, { tile: () => plaque(kit, o, item, n), slip: () => slip(kit, item, n), type: () => ({ ...caption(item, ink), printed: true }) }[as](), x, y, r, 1, as === 'type' ? .1 : .3); });
     b.cat(side(966), 1212, flip ? -5 : 5, () => P.dieCut(kit.cat, 176, 8));
-    lay('type', kit.type, { printed: true, ...make(184, 150, (ctx, w) => { ctx.fillStyle = ink; type(ctx, `The ${kit.type}`, 2, 28, 32, w - 4); SAYS[kit.type]?.flatMap((l) => inTwo(l, 12)).forEach((l, i) => type(ctx, l, 2, 62 + i * 28, 26, w - 4, P.thin)); }) }, 960, 1610);
+    lay('type', kit.type, { printed: true, ...make(184, 150, (ctx, w) => { ctx.fillStyle = ink; type(ctx, `The ${kit.type}`, 2, 28, 32, w - 4); TYPES[kit.type].says.flatMap((l) => inTwo(l, 12)).forEach((l, i) => type(ctx, l, 2, 62 + i * 28, 26, w - 4, P.thin)); }) }, 960, 1610);
     if (o.ink === 'none') return b.layers;
     // Black ink on black cloth gets a pale edge.
     const drawn = (part) => (dark ? P.dieCut(part.img, part.w, 5, PAPER) : part), cats = o.ink === 'cats', [mark, name] = o.ink === 'stars' ? [star, 'Star'] : [flower, 'Flower'];
