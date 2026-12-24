@@ -155,7 +155,7 @@ html:has(.xp-max[aria-pressed='true']) { overflow: hidden; }
 /* Under the hill: earth, with a burrow for every step and a shaft down to the room. Drawn in cells of --c, like the room. */
 .home { --c: 4px; --p: 7px; }
 .how { position: relative; height: calc(222 * var(--c)); color: #fbeed6; text-align: center; background: linear-gradient(#1d120e00 60%, #1d120e 99%), url(/assets/home/soil.webp) 50% 0 / calc(320 * var(--c)) auto; image-rendering: pixelated; }
-.how-turf { position: absolute; left: 0; right: 0; top: calc(-38 * var(--c)); height: calc(78 * var(--c)); background: url(/assets/home/turf.webp) 50% 0 / calc(320 * var(--c)) auto repeat-x; image-rendering: auto; pointer-events: none; }
+.how-turf { position: absolute; left: 0; right: 0; top: calc(-38 * var(--c)); height: calc(78 * var(--c)); background: url(/assets/home/turf.webp) 50% 0 / calc(320 * var(--c)) auto repeat-x; image-rendering: pixelated; pointer-events: none; }
 .how-burrows { position: absolute; left: 0; right: 0; top: calc(6 * var(--c)); bottom: 0; background: url(/assets/home/burrows-wide.webp) 50% 0 / calc(400 * var(--c)) auto no-repeat; }
 /* Somebody in the side hole. */
 .how-eyes { position: absolute; left: calc(50% - 165 * var(--c)); top: calc(188 * var(--c)); width: calc(9 * var(--c)); height: calc(4 * var(--c)); --lid: linear-gradient(#ffe3a0, #ffe3a0); --pupil: linear-gradient(#1d120e, #1d120e); background: var(--pupil) calc(1 * var(--c)) var(--c) / var(--c) calc(2 * var(--c)) no-repeat, var(--pupil) calc(7 * var(--c)) var(--c) / var(--c) calc(2 * var(--c)) no-repeat, var(--lid) 0 0 / calc(3 * var(--c)) 100% no-repeat, var(--lid) 100% 0 / calc(3 * var(--c)) 100% no-repeat; animation: blink 5.2s infinite; }

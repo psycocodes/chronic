@@ -15,6 +15,12 @@ RAMPS = dict(  # dark to light; the shadows lean to blue or red, the lights to y
     E=['#323852', '#4e5876', '#74809e', '#9ea9bf', '#cbd3dc'],             # grey, silver
     Q=['#10265a', '#17499c', '#2479cc', '#45b4e6', '#a5ebf3'],             # water
     V=['#46316b', '#7454a4', '#a98bd0'],
+    U=['#2f1430', '#4a2040', '#683052', '#834566', '#a0647e'],             # the wallpaper: a warm purple
+    P=['#5c1741', '#9a2a66', '#cf4f8c', '#ee8db6', '#fbc9da', '#fff0ec'],  # lilies, the shell lamp, pink fur
+    D=['#5c2438', '#8f3f55', '#ba5f74', '#d98a99', '#efb7bc'],             # the knitted throw
+    T=['#142032', '#25405a', '#40687c', '#719ba4', '#bcd5ca'],             # glazed clay
+    Y=['#a6cbea', '#cfe6f8'],                                              # a drawn sky
+    F=['#4c240f', '#6e3817', '#935020', '#b86d30', '#d9934c'],             # capybara plush
     N=['#14131b', '#2b2934'],
     K=['#ee86a0'], I=['#1d120e'], X=['#1d120e'])
 NAMES = [f'{r}{i}' for r, cs in RAMPS.items() for i in range(len(cs))]
@@ -41,6 +47,10 @@ class Art:
     def _turn(self, cx, cy, turn):
         t, dx, dy = math.radians(turn), self.x - cx, self.y - cy
         return dx * math.cos(t) + dy * math.sin(t), dy * math.cos(t) - dx * math.sin(t)
+
+    def curl(self, cx, cy, r, turns, start=0, way=1, t=1):
+        'A spiral that winds in towards its middle.'
+        n = int(60 * turns); return self.path([(cx + r * (1 - .86 * k / n) * math.cos(math.radians(start) + way * k / n * turns * 2 * math.pi) - .5, cy + r * (1 - .86 * k / n) * math.sin(math.radians(start) + way * k / n * turns * 2 * math.pi) - .5) for k in range(n + 1)], t)
 
     def round(self, x, y, w, h, r):
         r = (r,) * 4 if isinstance(r, (int, float)) else r  # top left, top right, bottom right, bottom left
@@ -107,7 +117,7 @@ class Art:
 
     def outline(self, m=None):
         """One dark cell around the shape, tinted by the material beside it."""
-        tint = {'W': 'W0', 'B': 'B0', 'S': 'S0', 'G': 'G0', 'C': 'W1', 'A': 'W1', 'R': 'R0', 'L': 'L0', 'E': 'E0', 'Q': 'Q0', 'V': 'V0', 'N': 'N0', 'K': 'R0', 'I': 'I0', 'X': 'I0'}
+        tint = {'W': 'W0', 'B': 'B0', 'S': 'S0', 'G': 'G0', 'C': 'W1', 'A': 'W1', 'R': 'R0', 'L': 'L0', 'E': 'E0', 'Q': 'Q0', 'V': 'V0', 'N': 'N0', 'K': 'R0', 'I': 'I0', 'X': 'I0', 'U': 'U0', 'P': 'P0', 'F': 'F0', 'D': 'D0', 'T': 'T0', 'Y': 'B1'}
         src, out = self.a.copy(), self.a.copy()
         solid = (src != OFF) & (src != AT['X0'])
         if m is not None: solid &= m
@@ -130,6 +140,31 @@ class Art:
     def flip(self): self.a = self.a[:, ::-1].copy(); return self
 
     def image(self): return Image.fromarray(RGBA[self.a], 'RGBA')
+
+
+def photo(img, w, h, ramps, contrast=1.0, light=0):
+    """A picture made of cells: every cell takes the nearest colour of the given ramps."""
+    a = Art(w, h); names = [f'{r[0]}{i}' for r in ramps for i in range(int(r[1]), int(r[3]) + 1)]
+    small = np.asarray(img.convert('RGB').resize((w, h), Image.BOX), float); small = (small - small.mean()) * contrast + small.mean() + light
+    pal = np.array([RGBA[AT[n], :3] for n in names], float)
+    near = ((small[:, :, None] - pal) ** 2 * [.3, .59, .11]).sum(3).argmin(2)
+    a.a[:] = np.array([AT[n] for n in names])[near]; return a
+
+
+def lean(art, degrees, squash=1.0, room=8):
+    """Tips a finished picture over without soft edges: it is enlarged eight times by the Scale2x rule, turned, and read back cell by cell."""
+    big = np.where(art.a == AT['X0'], OFF, art.a)
+    for _ in range(3):
+        p = np.pad(big, 1, mode='edge'); u, d, l, r = p[:-2, 1:-1], p[2:, 1:-1], p[1:-1, :-2], p[1:-1, 2:]
+        out = np.repeat(np.repeat(big, 2, 0), 2, 1)
+        out[0::2, 0::2] = np.where((l == u) & (l != d) & (u != r), u, big); out[0::2, 1::2] = np.where((u == r) & (u != l) & (r != d), r, big)
+        out[1::2, 0::2] = np.where((d == l) & (d != r) & (l != u), l, big); out[1::2, 1::2] = np.where((r == d) & (r != u) & (d != l), d, big)
+        big = out
+    b = Art(art.w + 2 * room, art.h + room); t = math.radians(degrees); foot = (b.w / 2, b.h - 2)
+    dx, dy = (b.x - foot[0]), b.y - foot[1]
+    x = (dx * math.cos(t) + dy * math.sin(t)) / squash + art.w / 2; y = dy * math.cos(t) - dx * math.sin(t) + art.h - 2
+    i, j = np.floor(x * 8).astype(int), np.floor(y * 8).astype(int); ok = (i >= 0) & (j >= 0) & (i < art.w * 8) & (j < art.h * 8)
+    b.a[ok] = big[j[ok], i[ok]]; return b
 
 
 def strip(frames):
