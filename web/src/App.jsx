@@ -12,7 +12,6 @@ import Room from './Room.jsx';
 import { CodeScreen } from './crt.jsx';
 import { Gallery } from './gallery.jsx';
 import { placeOf, sound } from './sound.js';
-import { demoRoom } from './lib/demo.js';
 import { Scenery } from './scenery.jsx';
 import { Stepper, Phones, CopyText, AndroidScreens, IosScreens, Action } from './onboard.jsx';
 
@@ -25,7 +24,7 @@ export default function App() {
   const room = path.match(/^\/r\/([A-Za-z2-9]{6})$/)?.[1]?.toUpperCase();
   if (room) return <Room key={room} code={room} />;
   if (path === '/debug' && Debug) return <Suspense><Debug /></Suspense>;
-  const pages = { '/': ReferenceHome, '/start': Start, '/connect/android': ConnectAndroid, '/connect/ios': ConnectIos, '/import': Import, '/me': Me, '/wrap': Wrap, '/done': Done, '/keepsake': Keepsake, '/downloads': ConnectAndroid, '/demo': DemoRoom, '/room': RoomDoor, '/pc': PhoneDoor, '/privacy': Privacy };
+  const pages = { '/': ReferenceHome, '/start': Start, '/connect/android': ConnectAndroid, '/connect/ios': ConnectIos, '/import': Import, '/me': Me, '/wrap': Wrap, '/done': Done, '/keepsake': Keepsake, '/downloads': ConnectAndroid, '/room': RoomDoor, '/pc': PhoneDoor, '/privacy': Privacy };
   const Page = pages[path] || NotFound;
   return <Page />;
 }
@@ -50,11 +49,39 @@ function RoomDoor() {
       <div className="door-new">
         <h2>No code yet?</h2>
         <p>Start a room and send the link. You’ll get a blend with each friend, a yearbook full of awards, and a leaderboard. Android and iPhone play on the same terms.</p>
-        <p className="door-friends">{demoRoom().map((m, i) => <span key={m.id} style={{ '--i': i }}><Avatar name={avatarOf(m)} size={62} /></span>)}</p>
-        <div className="door-actions">{me ? <CreateRoom p={me} /> : <Link to="/start" className="btn alt">Make my wrap first<Icon name="next" /></Link>}<Link to="/r/DEMO22" className="btn quiet">Look around a demo room<Icon name="look" /></Link></div>
+        <p className="door-friends">{['smug-yellow', 'rainbow-unicorn', 'white-rabbit', 'megamind'].map((name, i) => <span key={name} style={{ '--i': i }}><Avatar name={name} size={62} /></span>)}</p>
+        <div className="door-actions">{me ? <CreateRoom p={me} /> : <Link to="/start" className="btn alt">Make my wrap first<Icon name="next" /></Link>}</div>
       </div>
     </div>
+    <MyRooms />
   </Shell>;
+}
+
+/** Every room this browser made or joined, newest first. The codes are kept here; who's in them comes from the server. */
+function MyRooms() {
+  const [rooms, setRooms] = useState(() => Object.entries(store.rooms()).reverse().map(([code, { publicId }]) => ({ code, publicId })));
+  useEffect(() => {
+    let alive = true;
+    for (const { code } of rooms) fetch(`/api/room?code=${code}`).then(async (response) => {
+      const patch = response.ok ? { members: (await response.json()).members } : response.status === 404 ? { gone: true } : { failed: true };
+      if (alive) setRooms((all) => all.map((room) => (room.code === code ? { ...room, ...patch } : room)));
+    }).catch(() => { if (alive) setRooms((all) => all.map((room) => (room.code === code ? { ...room, failed: true } : room))); });
+    return () => { alive = false; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the rooms known when the page opened
+  }, []);
+  if (!rooms.length) return null;
+  const forget = (code) => { store.forgetRoom(code); setRooms((all) => all.filter((room) => room.code !== code)); };
+  return <Window title="my_rooms" className="my-rooms">
+    <h2>Your rooms</h2>
+    <ul>{rooms.map(({ code, publicId, members, gone, failed }) => {
+      const mine = members?.find((m) => m.id === publicId), out = gone || (members && !mine);
+      return <li key={code}><Link to={`/r/${code}`}><b>{code}</b>
+        <span>{members?.slice(0, 6).map((m) => <Avatar key={m.id} name={avatarOf(m)} size={40} />)}</span>
+        <small>{gone ? 'This room is gone.' : failed ? 'Couldn’t check who’s in it.' : !members ? 'Looking…' : !mine ? 'You’re not in this one any more.' : `${members.length === 1 ? 'Just you' : `${members.length} people`}${mine.host ? ' · You’re the host' : ''}`}</small></Link>
+        {out && <button type="button" className="link" onClick={() => forget(code)}><Icon name="close" />Take off the list</button>}</li>;
+    })}</ul>
+    <p>Rooms you made or joined in this browser.</p>
+  </Window>;
 }
 
 const phoneWords = { label: 'Code from your phone', title: 'PHONE CODE', wrong: 'CHECK YOUR PHONE', ready: 'PRESS OPEN' };
@@ -109,11 +136,6 @@ function Privacy() {
       <section><Icon name="look" /><div><h2>On this site, page counts.</h2><p>We count visits to see which pages people open. Your numbers and room codes are never part of that.</p></div></section>
     </Window>
   </Shell>;
-}
-
-function DemoRoom() {
-  useEffect(() => go('/r/DEMO22', true), []);
-  return null;
 }
 
 const STEPS = ['You', 'Your phone', 'Your wrap', 'Your friends'];
@@ -402,7 +424,7 @@ function profileOf(raw) {
 
 function finishImport(raw, room, send) {
   store.setMe(profileOf(raw));
-  if (ROOM_RE.test(room) && room !== 'DEMO22') store.setPending(room);
+  if (ROOM_RE.test(room)) store.setPending(room);
   sendOnArrival = send;
   go('/me', true);
 }

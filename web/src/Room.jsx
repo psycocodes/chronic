@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Icon, Avatar, Hand, Link, QR, store } from './ui.jsx';
+import { Avatar, CardBack, Hand, Icon, Link, QR, TitleBar, store } from './ui.jsx';
 import { CreateRoom, Window } from './App.jsx';
 import { FooterNav, ReferenceNav } from './reference-home.jsx';
-import { DeckPlayer } from './reference-player.jsx';
+import { ReferenceDialog, ReferenceStory } from './reference-player.jsx';
 import { Portrait, roomScenes } from './room-art.jsx';
 import { ShareCard } from './gallery.jsx';
 import { Scenery } from './scenery.jsx';
 import { avatarOf } from './lib/avatars.js';
 import { group } from './lib/compare.js';
-import { demoRoom } from './lib/demo.js';
 import { fmt, redact } from './lib/payload.js';
 import { duoDeck, groupCard, leaderboard, yearbook } from './lib/room-deck.js';
 import { sanitizeMember } from './lib/sanitize.js';
@@ -20,18 +19,17 @@ const merge = (was = [], now) => {
 };
 
 export default function Room({ code }) {
-  const isDemo = code === 'DEMO22';
-  const [state, setState] = useState(() => (isDemo ? { members: demoRoom() } : { loading: true }));
+  const [state, setState] = useState({ loading: true });
   const [tick, setTick] = useState(0);
   const [status, setStatus] = useState('');
   const [joining, setJoining] = useState(false);
-  const myId = isDemo ? 'demo000001' : store.rooms()[code]?.publicId;
+  const [kicking, setKicking] = useState(null);
+  const myId = store.rooms()[code]?.publicId;
   const me = store.me();
   const link = `${location.origin}/r/${code}`;
 
   // Looks again by itself: every 30 seconds at first, then every 2 minutes, and only while someone's watching.
   useEffect(() => {
-    if (isDemo) return;
     const controller = new AbortController(), since = Date.now();
     let timer;
     const look = async (fresh) => {
@@ -52,7 +50,7 @@ export default function Room({ code }) {
     look(tick > 0);
     document.addEventListener('visibilitychange', back);
     return () => { controller.abort(); clearTimeout(timer); document.removeEventListener('visibilitychange', back); };
-  }, [code, tick, isDemo]);
+  }, [code, tick]);
 
   const members = useMemo(() => state.members || [], [state.members]);
   const mine = members.find((m) => m.id === myId);
@@ -71,10 +69,19 @@ export default function Room({ code }) {
       store.setRoom(code, result.memberId, result.publicId);
       store.setPending(null);
       // Shown at once: the reload takes seconds, and until then the join button would come back.
-      setState((s) => ({ ...s, members: [...(s.members || []).filter((m) => m.id !== result.publicId), { ...member, id: result.publicId }] }));
+      setState((s) => ({ ...s, members: [...(s.members || []).filter((m) => m.id !== result.publicId), { ...member, id: result.publicId, ...(mine?.host ? { host: true } : {}) }] }));
       setTick((t) => t + 1);
     } catch (error) { setStatus(error instanceof TypeError ? 'Joining didn’t work. Check your connection.' : error.message); }
     finally { setJoining(false); }
+  };
+  const kick = async (person) => {
+    try {
+      const response = await fetch('/api/room', { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code, memberId: store.rooms()[code].memberId, id: person.id }) });
+      if (!response.ok) throw new Error();
+      setState((s) => ({ ...s, members: s.members.filter((m) => m.id !== person.id) }));
+      setStatus(`${person.name} is out of the room.`);
+      setTick((t) => t + 1);
+    } catch { setStatus(`${person.name} couldn’t be removed. Check your connection and try again.`); }
   };
   const share = async () => {
     try {
@@ -93,13 +100,13 @@ export default function Room({ code }) {
           <p>{compare ? 'Pick a friend and play your blend. Then see who won what.' : mine ? 'Send the link to your friends. This page fills up as they join.' : 'Add your screen time to see how you compare.'}</p>
           {compare && <a className="btn" href="#slides">Play a blend<Icon name="play" /></a>}
         </div>
-        <Window title={isDemo ? 'demo_room.exe' : 'room.exe'} className="room-window">
+        <Window title="room.exe" className="room-window">
           <p className="room-code"><span>Room code</span><b>{code}</b></p>
           {state.loading && <p>Loading the room…</p>}
           {state.error && <p role="alert">{state.error}</p>}
-          <ul className="room-roster" aria-label="In this room">{members.map((m, i) => <li key={m.id} style={{ '--i': i }}><Avatar name={avatarOf(m)} size={54} /><b>{m.name}{m.id === myId && m.name !== 'You' ? ' (you)' : ''}</b></li>)}</ul>
-          {isDemo ? <p className="room-links"><Link className="btn" to="/start">Make a real one<Icon name="next" /></Link></p>
-            : !state.error && <><p className="room-links"><button className="btn" onClick={share}>Invite friends<Icon name="invite" /></button><button className="link" onClick={() => setTick((t) => t + 1)}><Icon name="retry" />Refresh</button></p>
+          <ul className="room-roster" aria-label="In this room">{members.map((m, i) => <li key={m.id} style={{ '--i': i }}><Avatar name={avatarOf(m)} size={54} /><b>{m.name}{m.id === myId && m.name !== 'You' ? ' (you)' : ''}</b>
+            {m.host ? <small>Host</small> : mine?.host && <button type="button" className="room-kick" aria-label={`Remove ${m.name}`} title={`Remove ${m.name}`} onClick={() => setKicking(m)}><Icon name="close" /></button>}</li>)}</ul>
+          {!state.error && <><p className="room-links"><button className="btn" onClick={share}>Invite friends<Icon name="invite" /></button><button className="link" onClick={() => setTick((t) => t + 1)}><Icon name="retry" />Refresh</button></p>
               {state.at && <p className="room-fresh">Updated at {state.at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. New people show up by themselves.</p>}
               <details><summary>Show a QR code</summary><QR text={link} label="Scan to join" /></details></>}
           <p className="room-status" role="status">{status}</p>
@@ -107,18 +114,22 @@ export default function Room({ code }) {
       </div>
 
       {state.members && !mine && <Window title="join.exe" className="room-join">
-        {me ? <><Avatar name={avatarOf(me)} size={110} /><div><h2>Jump in, {me.name}.</h2>
+        {me ? <><Avatar name={avatarOf(me)} size={110} /><div><h2>{myId ? 'You’re not in this room any more.' : `Jump in, ${me.name}.`}</h2>
           <p>The room will see your daily average ({fmt(me.dailySecs)}), your categories, and the app names you chose to show. <Link to="/me">Change what’s shown</Link></p>
           <button className="btn" onClick={join} disabled={joining}>{joining ? 'Joining…' : 'Join the room'}<Icon name="join" /></button></div></>
           : <div><h2>First, your numbers.</h2><p>Connect your phone, watch your own wrap, and you’ll land right back here.</p><Link className="btn" to={`/start?room=${code}`}>Make my wrap<Icon name="next" /></Link></div>}
       </Window>}
 
       {compare && <Together members={members} myId={myId} />}
-      {isDemo ? <div className="room-end"><h2>Your friends are worse.</h2><p>Probably. Make your wrap, start a room, and find out.</p><Link className="btn" to="/start">Make my wrap<Icon name="next" /></Link></div>
-        : mine && me && <div className="room-end"><h2>New numbers?</h2><p>Your card here is a snapshot. Connect your phone again whenever you like, then update it.</p>
+      {mine && me && <div className="room-end"><h2>New numbers?</h2><p>Your card here is a snapshot. Connect your phone again whenever you like, then update it.</p>
           <p className="room-links"><button className="btn" onClick={join} disabled={joining}>{joining ? 'Updating…' : 'Update my card'}<Icon name="retry" /></button><CreateRoom p={me} label="Start another room" className="link" /></p></div>}
     </main>
     <FooterNav />
+    {kicking && <ReferenceDialog title={`Remove ${kicking.name}`} className="ref-site ask-dialog" onClose={() => setKicking(null)}>
+      {({ requestClose }) => <section className="win"><TitleBar onClose={requestClose}>room.exe</TitleBar><div className="win-body"><Avatar name={avatarOf(kicking)} size={76} />
+        <div><h2>Remove {kicking.name}?</h2><p>Their card leaves the room for everyone. They can come back if they still have the code.</p></div>
+        <div className="ask-buttons"><button type="button" className="btn" onClick={() => { kick(kicking); requestClose(); }}>Remove<Icon name="close" /></button><button type="button" className="btn quiet" onClick={requestClose}>Cancel<Icon name="back" /></button></div></div></section>}
+    </ReferenceDialog>}
   </div>;
 }
 
@@ -126,18 +137,24 @@ function Together({ members, myId }) {
   // Closest match first.
   const others = useMemo(() => group(members).pairs.filter(({ a, b }) => a.id === myId || b.id === myId).map(({ a, b }) => (a.id === myId ? b : a)), [members, myId]);
   const [pick, setPick] = useState(null);
+  const [playing, setPlaying] = useState(false);
   const me = members.find((m) => m.id === myId), friend = others.find((m) => m.id === pick) ?? others[0];
   const cards = useMemo(() => duoDeck(me, friend).map((card) => ({ ...card, Scene: roomScenes[card.id] })), [me, friend]);
   const people = useMemo(() => yearbook(members), [members]);
   const whole = useMemo(() => ({ ...groupCard(members), Scene: roomScenes.class }), [members]);
   const board = useMemo(() => leaderboard(members), [members]);
   const inView = useReveal();
+  const toAwards = () => { setPlaying(false); document.getElementById('awards').scrollIntoView(); };
   return <>
     <section id="slides" className="room-slides" aria-label="Your blend">
       <fieldset className="blend-pick"><legend>{others.length > 1 ? 'Blend me with' : `You and ${friend.name}`}</legend>
         {others.length > 1 && <div>{others.map((m) => <button key={m.id} type="button" aria-pressed={m === friend} onClick={() => setPick(m.id)}><Avatar name={avatarOf(m)} size={58} />{m.name}</button>)}</div>}</fieldset>
-      <DeckPlayer key={friend.id} cards={cards} name={`chronic-${me.name}-${friend.name}`} flow exit={<a className="btn" href="#awards">On to the yearbook<Icon name="trophy" /></a>} />
+      <button type="button" className="blend-cover" aria-label={`Play your blend with ${friend.name}`} onClick={() => setPlaying(true)}>
+        {[-2, -1, 0, 1, 2].map((step) => <span key={step} className="blend-card" style={{ '--step': step, '--far': Math.abs(step) }}><CardBack n={step + 2} /></span>)}
+        <span className="btn big">Play our blend<Icon name="play" /></span></button>
     </section>
+    {playing && <ReferenceStory key={friend.id} title={`Your blend with ${friend.name}`} cards={cards} name={`chronic-${me.name}-${friend.name}`} onClose={() => setPlaying(false)} onEnd={toAwards}
+      exit={<button type="button" className="btn" onClick={toAwards}>On to the yearbook<Icon name="trophy" /></button>} />}
 
     <section id="awards" className="room-awards" ref={inView}>
       <h2>And the awards<br />go to…<Hand id="awards" className="beside" /></h2>

@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef } from 'react';
-import { Avatar, Hand, Icon, Link, TitleBar, store } from './ui.jsx';
+import { APK, Avatar, Hand, Icon, Link, store } from './ui.jsx';
 import { avatarOf } from './lib/avatars.js';
 import { sound, useSound } from './sound.js';
 import { reference } from './reference-art.jsx';
@@ -23,15 +23,8 @@ export function ReferenceNav({ children }) {
 }
 
 export const FooterNav = () => <nav className="footer-nav" aria-label="Footer"><Link to="/start">Make my wrap</Link><Link to="/room">Rooms</Link><Link to="/privacy">Privacy</Link>
+  <a href={APK.app} download><Icon name="download" />Android app</a>
   <a href="https://github.com/psycocodes/chronic"><Icon name="github" />Repository</a></nav>;
-
-/** A Windows message box: something to say, a bar that never quite gets there, and the buttons. */
-const Ask = ({ title, label, done = 97, className = '', children, buttons }) => <section className={`win ask ${className}`} aria-label={label}>
-  <TitleBar>{title}</TitleBar>
-  <div className="win-body"><img src={reference('open-wrap-fish.png')} alt="" /><div><p>{children}</p>
-    <div className="xp-progress" aria-hidden="true"><i style={{ width: `${done}%` }} /></div></div>
-    <div className="ask-buttons">{buttons}</div></div>
-</section>;
 
 export function ReferenceHome() {
   const myWrap = store.me();
@@ -49,9 +42,8 @@ export function ReferenceHome() {
       <ReferenceNav />
       <main className="hero-body">
         <h1 aria-label="How chronically online are you?"><span aria-hidden="true">{['How', 'chronically'].map((word, i) => <i key={word} style={{ '--i': i }}>{word} </i>)}<br /><i style={{ '--i': 2 }}><em>online</em> </i><i style={{ '--i': 3 }}>are </i><i style={{ '--i': 4 }}>you?</i></span></h1>
-        <div className="hero-ask"><Ask title={myWrap ? 'your_wrap.exe' : 'chronic.exe'} label="Get started" done={myWrap ? 100 : 97}
-          buttons={<><Link to={myWrap ? '/wrap' : '/start'} className="btn big">{myWrap ? 'Play my wrap' : 'Make my wrap'}<Icon name={myWrap ? 'play' : 'next'} /></Link><Link to="/room" className="btn big alt">Join a room<Icon name="join" /></Link></>}>
-          {myWrap ? 'Your wrap is ready. Play it, then find out which friend is worse.' : 'Your phone kept count. See it as a wrap, then find out which friend is worse.'}</Ask><Hand id="home" className="beside" /></div>
+        <div className="hero-go"><Link to={myWrap ? '/wrap' : '/start'} className="btn big"><span>{myWrap ? 'Play my wrap' : 'Make my wrap'}</span><Icon name={myWrap ? 'play' : 'next'} /></Link>
+          <Link to="/room" className="btn big alt"><span>{Object.keys(store.rooms()).length ? 'My rooms' : 'Join a room'}</span><Icon name="join" /></Link><Hand id="home" className="beside" /></div>
       </main>
     </div>
 
@@ -59,11 +51,10 @@ export function ReferenceHome() {
       <i className="how-burrows" aria-hidden="true" /><i className="how-turf" aria-hidden="true" />
       <h2 id="how-heading">Your phone knows.<br /><em>Make it talk.</em></h2>
       <ol>
-        <li><Avatar name="hero" size={128} /><h3>Say who you are</h3><p>A name and a face. No account, no email.</p></li>
+        <li><Avatar name={myWrap ? avatarOf(myWrap) : 'lollipop-dog'} size={128} /><h3>Say who you are</h3><p>A name and a face. No account, no email.</p></li>
         <li><span className="how-phones"><img src={reference('android-phone.png')} alt="" /><img src={reference('iphone.webp')} alt="" /></span><h3>Connect your phone</h3><p>A tiny app on Android, a Shortcut on iPhone.</p></li>
         <li><img className="how-folder" src={reference('open-wrap-fish.png')} alt="" /><h3>Press play</h3><p>Your hours, apps and habits, one scene at a time.</p></li>
       </ol>
-      <Ask title="setup.exe" label="Ready?" done={12} className="how-ask" buttons={<><Link to="/start" className="btn big">Make my wrap<Icon name="next" /></Link><Link to="/demo" className="btn big alt">Look at a demo room<Icon name="look" /></Link></>}>Are you sure you want to know?</Ask>
     </section>
 
     <footer className="home-footer">

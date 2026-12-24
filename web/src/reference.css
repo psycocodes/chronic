@@ -215,21 +215,21 @@ img.ref-full { object-fit: cover; }
   display: flex;
   flex-direction: column;
   padding: 5.7cqw 4.2cqw 4cqw;
-  color: #302733;
+  color: #251b4b;
   background: url('/assets/wrapped/03-top-apps/paper.webp') 50% / 100% 100%;
   filter: drop-shadow(.6cqw 1.2cqw 1.1cqw #1c0d0870);
   font: 400 3.1cqw var(--ref-mono);
   text-align: center;
 }
-.ref-receipt-brand { margin: .3cqw 0 .8cqw; font: 400 10cqw/.96 var(--ref-display); color: #251b37; }
-.ref-receipt-brand span { color: #748539; font: 5cqw var(--ref-body); vertical-align: top; }
-.ref-receipt > p, .ref-receipt > small { font-size: 2.4cqw; letter-spacing: .09em; }
+.ref-receipt-brand { margin: .3cqw 0 .8cqw; font: 400 10cqw/.96 var(--ref-display); }
+.ref-receipt-brand span { color: #3041b6; font: 5cqw var(--ref-body); vertical-align: top; }
+.ref-receipt > p, .ref-receipt > small { color: #3041b6; font-size: 2.4cqw; letter-spacing: .09em; }
 .ref-receipt-rows { display: flex; flex: 1; flex-direction: column; gap: .65cqw; justify-content: space-evenly; margin: 3.2cqw 0 0; text-align: left; }
 .ref-receipt-rows > div { display: grid; grid-template-columns: 4cqw minmax(0, 1fr) minmax(0, max-content); gap: 2cqw; text-transform: uppercase; }
 .ref-receipt-rows > div > :last-child { max-width: 30cqw; text-align: right; }
 .ref-receipt-rows > div > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ref-receipt-rows > div:first-child, .ref-receipt-rows > div:last-child { border-block: 1px dashed #74625b60; padding: 1cqw 0; font-size: 2.4cqw; }
-.ref-barcode { align-self: center; width: 49%; height: 4.2cqw; margin-top: 1.5cqw; background: repeating-linear-gradient(90deg, #241f21 0 .6cqw, transparent .6cqw .91cqw, #241f21 .91cqw 1.23cqw, transparent 1.23cqw 1.88cqw, #241f21 1.88cqw 2.72cqw, transparent 2.72cqw 3cqw); }
+.ref-receipt-rows > div:first-child, .ref-receipt-rows > div:last-child { border-block: .3cqw dashed #251b4b66; padding: 1cqw 0; font-size: 2.4cqw; }
+.ref-barcode { align-self: center; width: 49%; height: 4.2cqw; margin-top: 1.5cqw; background: repeating-linear-gradient(90deg, #251b4b 0 .6cqw, transparent .6cqw .91cqw, #251b4b .91cqw 1.23cqw, transparent 1.23cqw 1.88cqw, #251b4b 1.88cqw 2.72cqw, transparent 2.72cqw 3cqw); }
 .ref-art-5 .ref-copy h2 { text-shadow: .5cqw .9cqw 1.4cqw #1a0b00cc, 0 0 5cqw #1a0b0080; }
 .ref-lock-stat, .ref-lock-daily, .ref-art-5 .ref-copy span { text-shadow: 0 .4cqw 1.2cqw #1a0b00a6; }
 .ref-lock-stat { position: absolute; top: 27.4%; left: 24.7%; width: 53%; text-align: center; font: 400 10.4cqw/.9 var(--ref-display); }

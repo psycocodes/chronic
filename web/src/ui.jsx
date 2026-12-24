@@ -29,6 +29,7 @@ export const store = {
   setDraft: (d) => localStorage.setItem('chronic.draft', JSON.stringify(d)),
   rooms: () => JSON.parse(localStorage.getItem('chronic.rooms') || '{}'),
   setRoom: (code, memberId, publicId) => localStorage.setItem('chronic.rooms', JSON.stringify({ ...store.rooms(), [code]: { memberId, publicId } })),
+  forgetRoom: (code) => { const { [code]: _, ...rest } = store.rooms(); localStorage.setItem('chronic.rooms', JSON.stringify(rest)); },
   pending: () => sessionStorage.getItem('chronic.pending') || localStorage.getItem('chronic.pending'),
   // The computer whose QR code this phone scanned. Old scans are ignored: that page is long closed.
   computer: () => { const c = JSON.parse(localStorage.getItem('chronic.computer') || 'null'); return c && Date.now() - c.at < 3 * 3600e3 ? c.code : null; },

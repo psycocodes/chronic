@@ -51,14 +51,14 @@ export const DEMO_IOS_TEXT = [
 ].join('\n');
 
 const members = [
-  { id: 'demo000001', name: 'You', avatar: 'hero', raw: { ...DEMO_ANDROID } },
-  { id: 'demo000002', name: 'Mika', avatar: 'royal', raw: { src: 'ios', days: 7, apps: [
+  { id: 'demo000001', name: 'You', avatar: 'smug-yellow', raw: { ...DEMO_ANDROID } },
+  { id: 'demo000002', name: 'Mika', avatar: 'rainbow-unicorn', raw: { src: 'ios', days: 7, apps: [
     ['TikTok', 2.7], ['Instagram', 1.6], ['Messages', .9], ['Snapchat', .7], ['Spotify', .8], ['Netflix', .6], ['Pinterest', .4], ['Safari', .3],
   ].map(([n, h]) => ({ n, s: Math.round(7 * h * H) })) } },
-  { id: 'demo000003', name: 'Zoya', avatar: 'night-owl', raw: { src: 'android', days: 7, unlocks: 7 * 61, notifs: 7 * 318,
+  { id: 'demo000003', name: 'Zoya', avatar: 'white-rabbit', raw: { src: 'android', days: 7, unlocks: 7 * 61, notifs: 7 * 318,
     apps: [['YouTube', 2.4], ['Instagram', 1.3], ['Wattpad', 1.1], ['WhatsApp', .8], ['Chrome', .5], ['Spotify', .4]].map(([n, h]) => ({ n, s: Math.round(7 * h * H) })),
     hourly: [58, 57, 49, 31, 12, 2, 1, 3, 6, 9, 11, 12, 14, 12, 10, 9, 13, 17, 21, 24, 27, 33, 41, 52].map((m) => m * M * 7) } },
-  { id: 'demo000004', name: 'Kabir', avatar: 'scroller', raw: { src: 'ios', days: 7, apps: [
+  { id: 'demo000004', name: 'Kabir', avatar: 'megamind', raw: { src: 'ios', days: 7, apps: [
     ['Clash Royale', 1.5], ['Discord', 1.1], ['YouTube', .9], ['Chess', .5], ['Reddit', .4], ['WhatsApp', .3],
   ].map(([n, h]) => ({ n, s: Math.round(7 * h * H) })) } },
 ];

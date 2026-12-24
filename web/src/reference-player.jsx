@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { domToPng } from 'modern-screenshot';
-import { CardBack, Icon, saveFile } from './ui.jsx';
+import { Icon, saveFile } from './ui.jsx';
 import { ReferenceArt, balloonEntrance } from './reference-art.jsx';
 import { placeOf, sound, useSound } from './sound.js';
 import { soundsOf } from './deck/cues.js';
@@ -141,23 +141,18 @@ export async function liveCard(card) {
 
 // Seconds on screen: the motion, then time to read. Slides not listed get 7.
 const seconds = { 2: 9, 3: 8.5, 8: 11, 9: 8.5, 15: 8.5 };
-const phone = matchMedia('(max-width: 620px)');
-const usePhone = () => useSyncExternalStore((notify) => { phone.addEventListener('change', notify); return () => phone.removeEventListener('change', notify); }, () => phone.matches);
 
-export function DeckPlayer({ cards, name, closing = false, onClose, exit, onEnd, flow = false, debug = false }) {
+export function DeckPlayer({ cards, name, closing = false, onClose, exit, onEnd, debug = false }) {
   const [visit, setVisit] = useState({ index: 0, run: true, key: 0, wipe: null });
   const [paused, setPaused] = useState(false);
   const [held, setHeld] = useState(false);
-  const [seen, setSeen] = useState(!flow);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const visited = useRef(new Set([cards[0].id]));
   const visitRef = useRef(visit);
-  const frame = useRef(null);
   const press = useRef({ timer: 0, held: false });
   const reduce = useReduced();
-  const small = usePhone();
-  const story = !debug && (small || !flow); // The room keeps its row of cards on a computer.
+  const story = !debug;
   const soundOn = useSound();
   const card = cards[visit.index];
   const last = visit.index === cards.length - 1;
@@ -171,7 +166,7 @@ export function DeckPlayer({ cards, name, closing = false, onClose, exit, onEnd,
     const from = visitRef.current;
     if (index < 0 || index >= cards.length || index === from.index || closing) return;
     const next = cards[index];
-    // A story replays every time. The room's row of cards has a Replay button instead.
+    // A story replays every time. The debug page has a Replay button instead.
     const run = story || !visited.current.has(next.id);
     visited.current.add(next.id);
     const before = cards[from.index];
@@ -199,20 +194,14 @@ export function DeckPlayer({ cards, name, closing = false, onClose, exit, onEnd,
     return () => { document.removeEventListener('visibilitychange', settle); sound.stop(); sound.ambience(placeOf(location.pathname)); };
   }, []);
   useEffect(() => {
-    if (!flow) return;
-    const watcher = new IntersectionObserver(([entry]) => setSeen(entry.isIntersecting), { threshold: .6 });
-    watcher.observe(frame.current);
-    return () => watcher.disconnect();
-  }, [flow]);
-  useEffect(() => {
     if (reduce) {
       sound.stop();
       setVisit((v) => v.run ? { ...v, run: false } : v);
     }
   }, [reduce]);
   useEffect(() => { if (closing) sound.stop(); }, [closing]);
-  useEffect(() => { if (ready && animate && seen) sound.cue(soundsOf(card).cues); }, [visit.key, ready, animate, seen]);
-  useEffect(() => { if (seen && !closing) sound.ambience(soundsOf(card).place); }, [card.id, seen, closing]);
+  useEffect(() => { if (ready && animate) sound.cue(soundsOf(card).cues); }, [visit.key, ready, animate]);
+  useEffect(() => { if (!closing) sound.ambience(soundsOf(card).place); }, [card.id, closing]);
   useEffect(() => () => clearTimeout(press.current.timer), []);
 
   const gestureMove = (index) => { sound.wake(); move(index); };
@@ -256,7 +245,7 @@ export function DeckPlayer({ cards, name, closing = false, onClose, exit, onEnd,
     catch { setError('The card couldn’t be saved. Try again.'); }
     finally { setSaving(false); }
   };
-  const running = ready && seen && !paused && !held && !saving && !closing;
+  const running = ready && !paused && !held && !saving && !closing;
 
   return <section className={`ref-player${story ? ' is-story' : ''}${held ? ' is-held' : ''}${last && exit ? ' has-exit' : ''}`} style={{ '--card': card.color }} aria-label="Wrap player" onKeyDown={keys} tabIndex={0}>
     {debug && <label className="ref-slide-picker">Slide
@@ -274,10 +263,8 @@ export function DeckPlayer({ cards, name, closing = false, onClose, exit, onEnd,
       </div>
       {onClose && <button type="button" className="ref-x" onClick={onClose} aria-label="Close wrap"><Icon name="close" /></button>}
     </div>
-    <div className={debug && card.note ? 'ref-stage-with-note' : flow ? 'ref-flow' : undefined}>
-      {flow && [-2, -1, 1, 2].map((step) => cards[visit.index + step] && <div key={cards[visit.index + step].id} className="ref-flow-side" style={{ '--step': step, '--far': Math.abs(step) }}
-        aria-hidden="true" onClick={() => gestureMove(visit.index + step)}>{visited.current.has(cards[visit.index + step].id) ? <ReferenceArt card={cards[visit.index + step]} /> : <CardBack n={visit.index + step} />}</div>)}
-      <div ref={frame} className="ref-frame" onPointerDown={hold} onPointerUp={release} onPointerCancel={release} onPointerLeave={release} onContextMenu={(event) => { if (story) event.preventDefault(); }} onClick={tap}>
+    <div className={debug && card.note ? 'ref-stage-with-note' : undefined}>
+      <div className="ref-frame" onPointerDown={hold} onPointerUp={release} onPointerCancel={release} onPointerLeave={release} onContextMenu={(event) => { if (story) event.preventDefault(); }} onClick={tap}>
         {ready ? <ReferenceArt key={card.id + '-' + visit.key + '-' + animate} card={card} animate={animate} />
           : <div className="ref-loading" role="status">Loading<i /><i /><i /></div>}
         {visit.wipe && !reduce && !paused && !closing && <i aria-hidden="true" key={visit.key} className="ref-wipe" style={{ backgroundColor: visit.wipe.color, '--wipe-direction': `${visit.wipe.direction * 102}%` }} />}
@@ -303,8 +290,8 @@ export function DeckPlayer({ cards, name, closing = false, onClose, exit, onEnd,
   </section>;
 }
 
-export function ReferenceStory({ onClose, ...props }) {
-  return <ReferenceDialog title="Your Chronic wrap" className="ref-story-dialog" onClose={onClose}>
+export function ReferenceStory({ title = 'Your Chronic wrap', onClose, ...props }) {
+  return <ReferenceDialog title={title} className="ref-story-dialog" onClose={onClose}>
     {({ closing, requestClose }) => <DeckPlayer {...props} closing={closing} onClose={requestClose} />}
   </ReferenceDialog>;
 }

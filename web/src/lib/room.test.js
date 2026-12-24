@@ -50,6 +50,7 @@ test('every card gets a handwritten line that exists', () => {
 test('unknown avatars are dropped and replaced by a stable one', () => {
   const member = sanitizeMember({ ...room[0], avatar: '../../x.svg' });
   assert.equal(member.avatar, undefined);
+  assert.equal(sanitizeMember({ ...room[0], avatar: 'royal' }).avatar, avatarOf({ avatar: 'royal' }));
   assert.ok(AVATARS.includes(avatarOf({ id: 'abc' })));
   assert.equal(avatarOf({ id: 'abc' }), avatarOf({ id: 'abc' }));
 });
