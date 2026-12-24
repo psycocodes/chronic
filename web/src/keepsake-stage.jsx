@@ -35,7 +35,7 @@ export function Stage({ scene, layers: placed, label, chosen, choose, edit, remo
   const layers = useMemo(() => (live ? placed.map((layer) => (layer.id === live.id ? { ...layer, ...live.to } : layer)) : placed), [placed, live]);
   const loose = layers.filter((layer) => !layer.fixed), piece = loose.find((layer) => layer.id === chosen);
   usePainting(screen, scene, layers, live?.id);
-  const h = scene?.h ?? 1920;
+  const h = scene?.h ?? 1920, photo = chosen === 'photo' && pan; // The photo behind everything can be picked too.
 
   const point = (event) => { const box = screen.current.getBoundingClientRect(); return [(event.clientX - box.left) / box.width * W, (event.clientY - box.top) / box.height * h]; };
   const gap = () => { const [a, b] = [...touches.current.values()]; return { long: Math.hypot(a[0] - b[0], a[1] - b[1]), turn: Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI }; };
@@ -45,8 +45,8 @@ export function Stage({ scene, layers: placed, label, chosen, choose, edit, remo
     if (touches.current.size === 2) { hold.current = piece ? { id: piece.id, from: piece, pinch: gap() } : pan && { photo: pan, pinch: gap() }; return; }
     const found = pieceAt(layers, x, y), target = found?.fixed ? null : found;
     if (target && target.id !== chosen) sound.play('clip');
-    choose(target?.id ?? null); setSwapping(false);
-    hold.current = target ? { id: target.id, from: target, x, y } : pan ? { photo: pan, x, y } : { fixed: found, x, y };
+    choose(target?.id ?? (pan && 'photo')); setSwapping(false);
+    hold.current = target ? { id: target.id, from: target, x, y } : pan ? { photo: pan, again: photo, x, y } : { fixed: found, x, y };
   };
   const move = (event) => {
     if (!touches.current.has(event.pointerId)) return;
@@ -66,7 +66,8 @@ export function Stage({ scene, layers: placed, label, chosen, choose, edit, remo
   const up = (event) => {
     if (!touches.current.delete(event.pointerId)) return;
     const held = hold.current;
-    if (held && !held.id && !held.far && !held.pinch) onFixed(held.fixed);
+    // A second tap on the photo lets it go.
+    if (held && !held.id && !held.far && !held.pinch) { if (held.again) choose(null); else onFixed(held.fixed); }
     // Lifting one finger of a pinch leaves the piece where it is until it's picked up again.
     settle();
   };
@@ -74,11 +75,14 @@ export function Stage({ scene, layers: placed, label, chosen, choose, edit, remo
   const handle = (kind) => ({
     onPointerDown: (event) => {
       event.preventDefault(); event.stopPropagation(); event.currentTarget.setPointerCapture(event.pointerId);
-      const [x, y] = point(event); hold.current = { kind, id: piece.id, from: piece, far: Math.hypot(x - piece.x, y - piece.y), turn: Math.atan2(y - piece.y, x - piece.x) };
+      const [x, y] = point(event);
+      if (kind === 'zoom') { hold.current = { kind, photo: pan, far: Math.hypot(x - W / 2, y - h / 2) }; return; }
+      hold.current = { kind, id: piece.id, from: piece, far: Math.hypot(x - piece.x, y - piece.y), turn: Math.atan2(y - piece.y, x - piece.x) };
     },
     onPointerMove: (event) => {
       const held = hold.current; if (held?.kind !== kind) return;
       const [x, y] = point(event), { from } = held;
+      if (kind === 'zoom') { held.photo.set({ zoom: within(held.photo.zoom * Math.hypot(x - W / 2, y - h / 2) / held.far, 1, 4) }); return; }
       setLive({ id: held.id, to: kind === 'turn' ? { r: straighten(from.r + (Math.atan2(y - from.y, x - from.x) - held.turn) * 180 / Math.PI) } : { s: within(from.s * Math.hypot(x - from.x, y - from.y) / Math.max(20, held.far), SMALLEST, BIGGEST) } });
     },
     onPointerUp: settle, onPointerCancel: settle,
@@ -93,39 +97,41 @@ export function Stage({ scene, layers: placed, label, chosen, choose, edit, remo
   useEffect(() => { const node = screen.current, on = (event) => wheel.current(event); node.addEventListener('wheel', on, { passive: false }); return () => node.removeEventListener('wheel', on); }, []);
 
   const nudge = (to) => piece && edit(piece.id, to, `nudge-${piece.id}`);
-  const size = (by) => nudge({ s: within(piece.s * by, SMALLEST, BIGGEST) });
+  const size = (by) => (photo ? photo.set({ zoom: within(photo.zoom * by, 1, 4) }) : nudge({ s: within(piece.s * by, SMALLEST, BIGGEST) }));
+  const slide = (axis, by) => { const spare = photo.spare[axis === 'x' ? 0 : 1]; if (spare) photo.set({ [axis]: within(photo[axis] - by / spare, 0, 1) }); };
   const order = (z) => { if (z != null) { sound.play('page'); nudge({ z }); } };
   const drop = () => { if (piece) { sound.play('squish'); remove(piece); choose(null); } };
   const keys = (event) => {
-    if (!piece) return;
+    if (!piece && !photo) return;
     const far = event.shiftKey ? 40 : 10;
-    const act = { ArrowLeft: () => nudge({ x: piece.x - far }), ArrowRight: () => nudge({ x: piece.x + far }), ArrowUp: () => nudge({ y: piece.y - far }), ArrowDown: () => nudge({ y: piece.y + far }), '+': () => size(1.08), '=': () => size(1.08), '-': () => size(1 / 1.08), '[': () => nudge({ r: piece.r - 5 }), ']': () => nudge({ r: piece.r + 5 }), Delete: drop, Backspace: drop, Escape: () => choose(null) }[event.key];
+    const act = (photo ? { ArrowLeft: () => slide('x', -far), ArrowRight: () => slide('x', far), ArrowUp: () => slide('y', -far), ArrowDown: () => slide('y', far), '+': () => size(1.08), '=': () => size(1.08), '-': () => size(1 / 1.08), Escape: () => choose(null) } : { ArrowLeft: () => nudge({ x: piece.x - far }), ArrowRight: () => nudge({ x: piece.x + far }), ArrowUp: () => nudge({ y: piece.y - far }), ArrowDown: () => nudge({ y: piece.y + far }), '+': () => size(1.08), '=': () => size(1.08), '-': () => size(1 / 1.08), '[': () => nudge({ r: piece.r - 5 }), ']': () => nudge({ r: piece.r + 5 }), Delete: drop, Backspace: drop, Escape: () => choose(null) })[event.key];
     if (act) { event.preventDefault(); act(); }
   };
-  const tool = (icon, name, act, text) => <button type="button" disabled={!piece} title={name} aria-label={name} onClick={act}><Icon name={icon} />{text && <span>{text}</span>}</button>;
-  const zs = layers.map((layer) => layer.z), slots = piece?.slots ?? [];
+  const tool = (icon, name, act, text, on = piece) => <button type="button" disabled={!on} title={name} aria-label={name} onClick={act}><Icon name={icon} />{text && <span>{text}</span>}</button>;
+  const zs = layers.map((layer) => layer.z), slots = photo ? [0] : piece?.slots ?? [];
   return <div className="studio-stage">
     <div className="studio-screen" style={{ '--tall': h / W }}>
       <canvas ref={screen} width={W} height={h} tabIndex={0} role="application" aria-label={`${label}. Pick a piece, then move it with the arrow keys.`} aria-busy={!scene}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={keys} />
+      {photo && <div className="studio-box is-photo">{['nw', 'ne', 'sw', 'se'].map((corner) => <i key={corner} className={`is-${corner}`} {...handle('zoom')} />)}</div>}
       {piece && <div className={`studio-box${live ? ' is-held' : ''}`} style={{ left: `${piece.x / W * 100}%`, top: `${piece.y / h * 100}%`, width: `${piece.w * piece.s / W * 100}%`, height: `${piece.h * piece.s / h * 100}%`, rotate: `${piece.r}deg` }}>
         {['nw', 'ne', 'sw', 'se'].map((corner) => <i key={corner} className={`is-${corner}`} {...handle('size')} />)}
         <b {...handle('turn')}><Icon name="turn" /></b>
       </div>}
     </div>
     <div className="studio-bar" role="group" aria-label="The piece in your hand">
-      <select aria-label="Pick a piece" value={piece?.id ?? ''} onChange={(event) => { choose(event.target.value || null); setSwapping(false); }}><option value="">{pan ? 'Tap a piece, or drag the photo' : 'Tap a piece to change it'}</option>{loose.map((layer) => <option key={layer.id} value={layer.id}>{layer.label}</option>)}</select>
+      <select aria-label="Pick a piece" value={piece?.id ?? (photo ? 'photo' : '')} onChange={(event) => { choose(event.target.value || null); setSwapping(false); }}><option value="">{pan ? 'Tap a piece, or drag the photo' : 'Tap a piece to change it'}</option>{pan && <option value="photo">Your photo</option>}{loose.map((layer) => <option key={layer.id} value={layer.id}>{layer.label}</option>)}</select>
       {undo}
       <div>
         {tool('bottom', 'Send to the back', () => order(Math.min(...zs) - 1), 'Back')}{tool('down', 'One layer back', () => order(step(layers, piece, false)), '1 back')}{tool('up', 'One layer forward', () => order(step(layers, piece, true)), '1 up')}{tool('top', 'Bring to the front', () => order(Math.max(...zs) + 1), 'Front')}
       </div>
       <div>
-        {tool('minus', 'Smaller', () => size(1 / 1.12))}{tool('plus', 'Bigger', () => size(1.12))}{tool('unturn', 'Turn left', () => nudge({ r: piece.r - 8 }))}{tool('turn', 'Turn right', () => nudge({ r: piece.r + 8 }))}
+        {tool('minus', 'Smaller', () => size(1 / 1.12), '', piece || photo)}{tool('plus', 'Bigger', () => size(1.12), '', piece || photo)}{tool('unturn', 'Turn left', () => nudge({ r: piece.r - 8 }))}{tool('turn', 'Turn right', () => nudge({ r: piece.r + 8 }))}
         {slots.length > 0 && <button type="button" aria-expanded={swapping} onClick={() => (photos.length ? setSwapping(!swapping) : addPhoto())} title="Change the photo" aria-label="Change the photo"><Icon name="photo" /></button>}
         {tool('bin', 'Remove', drop)}
       </div>
     </div>
-    {piece && swapping && <div className="studio-swap">{slots.map((slot, n) => <fieldset key={slot}><legend>{slots.length > 1 ? `Picture ${n + 1}` : 'Which photo?'}</legend>
+    {(piece || photo) && swapping && <div className="studio-swap">{slots.map((slot, n) => <fieldset key={slot}><legend>{slots.length > 1 ? `Picture ${n + 1}` : 'Which photo?'}</legend>
       <div>{photos.map((photo, i) => <button key={photo.id} type="button" aria-label={`Photo ${i + 1}`} aria-pressed={(swaps[slot] ?? photos[slot % photos.length].id) === photo.id} onClick={() => swap(slot, photo.id)}><Thumb photo={photo.photo} /></button>)}</div></fieldset>)}</div>}
     {children}
   </div>;

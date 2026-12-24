@@ -59,7 +59,7 @@ export function board(kit, seed) {
     const part = P.words(kit, kit.words, kit.lettering, { most, size, color });
     return add('words', 'Your words', part, x, y, r, Math.min(1, wide / part.w), more);
   };
-  const cat = (x, y, r, make = () => P.keychain(kit.cat), s = 1, more) => kit.cat && add('cat', 'Your cat', make(), x, y, r, s, more);
+  const cat = (x, y, r, make = () => P.keychain(kit.cat), s = 1, more) => kit.cat && add('cat', 'Your cat', kit.was?.layers.find((layer) => layer.id === 'cat') ?? make(), x, y, r, s, more);
   return { layers, roll, add, fix, art, stats, words, cat };
 }
 export const mixOf = (seed, list) => { const roll = dice(seed + 5); return seed ? list.map((v) => [roll(), v]).sort((a, b) => a[0] - b[0]).map(([, v]) => v) : list; };

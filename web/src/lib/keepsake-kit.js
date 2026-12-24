@@ -40,26 +40,37 @@ function trim(img) {
 }
 
 /** Everything a board needs to know about this person, ready to draw. `missing` fills with pictures that still have to be fetched. */
-export function makeKit({ data, apps, name, sitter, photos, design, off, draft }) {
+export function makeKit({ data, apps, name, sitter, photos, design, off, draft, was }) {
   const { options, swaps = {} } = design, missing = new Set(), used = new Set(), items = data.items.filter((_, i) => !off.includes(i));
   const [count, unit, under] = data.headline, presets = { amount: `${data.amount} ${data.line}`, days: `${count} ${unit}`, name }, scale = draft ? .7 : 1.4;
   /** Which photo is in a place: the one put there by hand, or the next in the row. */
   const inPlace = (n) => { used.add(n); return photos.find((one) => one.id === swaps[n]) ?? (photos.length ? photos[n % photos.length] : { cat: sitter }); };
   const look = { look: options.look, tint: options.tint, flash: options.flash }, sign = (shot) => [shot.id ?? sitter.src, JSON.stringify(shot.crop ?? 0), Boolean(shot.mask), look.look, look.tint, look.flash].join();
+  /** While a photo is being moved, its filter is put on once and the finished picture slides about under the frame. */
+  const slid = (shot, w, h, k) => {
+    const { photo, crop } = shot, less = Math.min(1, 900 / Math.max(photo.width, photo.height)), plain = { ...shot, crop: { zoom: 1 }, scale: less, lift: true };
+    const all = printed(['whole', sign({ ...shot, crop: 0 })].join(), () => shoot(plain, 0, photo.width, photo.height, look)), s = Math.max(w / photo.width, h / photo.height) * crop.zoom, pw = photo.width * s, ph = photo.height * s;
+    const lay = (img) => { if (!img) return undefined; const out = canvas(w * k, h * k), ctx = out.getContext('2d'); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(img, (w - pw) * crop.x * k, (h - ph) * crop.y * k, pw * k, ph * k); return out; };
+    return { full: lay(all.full), cut: lay(all.cut) };
+  };
   return {
-    data, items, apps, name, type: data.type, period: data.period, amount: data.amount, line: data.line, under, missing, h: FORMATS[design.format][1], draft,
+    was, data, items, apps, name, type: data.type, period: data.period, amount: data.amount, line: data.line, under, missing, h: FORMATS[design.format][1], draft,
     stats: items.slice(0, START), words: design.words ?? presets[BOARDS[design.id].words], lettering: options.lettering,
     cat: options.cat === 'none' ? null : sitter,
     art(id) { const img = pull(id); if (!img) missing.add(id); return img ?? blank; },
     /** The places used since the last time this was asked. */
     took() { const all = [...used]; used.clear(); return all; },
-    photo(n, w, h) { const shot = inPlace(n); return printed(['photo', n % 4, Math.round(w), Math.round(h), scale, sign(shot)].join(), () => shoot({ ...shot, scale }, n, w, h, look)); },
+    photo(n, w, h) {
+      const shot = inPlace(n), key = (k) => ['photo', n % 4, Math.round(w), Math.round(h), k, sign(shot)].join();
+      if (was && shot.photo) return prints.get(key(1.4)) ?? slid(shot, w, h, 1).full;
+      return printed(key(scale), () => shoot({ ...shot, scale }, n, w, h, look));
+    },
     /** A photo that fills the page, and the person in it on their own when there clearly is one. */
-    scene(w, h) { const shot = inPlace(0), k = draft ? .5 : 1; return printed(['scene', w, h, k, sign(shot)].join(), () => shoot({ ...shot, scale: k, lift: true }, 0, w, h, look)); },
+    scene(w, h) { const shot = inPlace(0), k = draft ? .5 : 1; if (was && shot.photo) return slid(shot, w, h, .6); return printed(['scene', w, h, k, sign(shot)].join(), () => shoot({ ...shot, scale: k, lift: true }, 0, w, h, look)); },
     /** The person cut out and trimmed, or the whole picture when nobody was found. */
     person(w, h) {
       const shot = inPlace(0), whole = { ...shot, crop: { zoom: 1 } };
-      const img = !shot.photo ? sitter : printed(['person', scale, sign(whole)].join(), () => { const k = draft ? .5 : 1, made = shoot({ ...whole, scale: k, lift: true }, 0, shot.photo.width, shot.photo.height, look); return made.cut ? trim(made.cut) : made.full; });
+      const img = !shot.photo ? sitter : printed(['person', was ? 1.4 : scale, sign(whole)].join(), () => { const k = draft && !was ? .5 : 1, made = shoot({ ...whole, scale: k, lift: true }, 0, shot.photo.width, shot.photo.height, look); return made.cut ? trim(made.cut) : made.full; });
       const s = Math.min(w / img.width, h / img.height);
       return { ...cutout(img, img.width * s), whole: Boolean(shot.photo && !shot.mask) };
     },

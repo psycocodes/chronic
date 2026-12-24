@@ -163,10 +163,10 @@ function headAt({ cut }) {
   return 1;
 }
 const page = (img, h) => ({ img, w: W, h });
-/** The big number goes behind the person when there's one clear person with some air above them. Otherwise it goes on top, where it can be read. */
+/** The big number sits high on the page. It goes behind the person when their head only covers its lower half, and in front when more would be lost. */
 function behindYou(kit, o, tall) {
-  const scene = kit.scene(W, kit.h), top = scene.cut ? headAt(scene) * kit.h : 0, fits = scene.cut && top > tall * .6 + kit.h * .02 && top < kit.h * .72;
-  return { scene, behind: o.place === 'behind' || (o.place === 'auto' && fits) ? Boolean(scene.cut) : false, y: fits ? Math.min(top - tall * .1, kit.h * .5) : kit.h * .2 };
+  const scene = kit.scene(W, kit.h), y = Math.max(kit.h * .17, tall * .5 + kit.h * .02);
+  return { scene, y, behind: Boolean(scene.cut) && (o.place === 'behind' || (o.place === 'auto' && headAt(scene) * kit.h > y)) };
 }
 /** Words as wide as the page, drawn at the size they're shown. */
 const across = (kit, wide, stretch, color) => { const text = kit.words.trim(); if (!text) return null; const make = (size) => P.words(kit, text, kit.lettering, { most: 40, size, color }), s = 90 * wide / make(90).w, part = make(Math.min(420, s)); return { ...part, h: part.h * stretch }; };
@@ -186,7 +186,7 @@ const original = {
   backing(ctx, kit) { ctx.drawImage(kit.scene(W, kit.h).full, 0, 0, W, kit.h); },
   build(kit, o, seed) {
     const b = board(kit, seed), raw = { raw: true }, h = kit.h, big = across(kit, 1010, 1.08), { scene, behind, y } = behindYou(kit, o, big?.h ?? 300);
-    if (big) b.add('words', 'The number', big, W / 2, behind ? y : h * .17, 0, 1, raw);
+    if (big) b.add('words', 'The number', big, W / 2, y, 0, 1, raw);
     if (scene.cut) { const you = b.fix('person', { ...page(scene.cut, h), printed: true }, W / 2, h / 2, raw); if (!behind) b.layers.unshift(b.layers.splice(b.layers.indexOf(you), 1)[0]); }
     b.add('line', 'The line under it', { ...under(kit.under, { font: P.show, size: 92, color: '#fff', edge: '#251b4b' }), printed: true }, W / 2, h - 185, 0, 1, raw);
     const date = burned(o.look, new Date()); if (date) b.add('date', 'Date', { ...date, printed: true }, o.look === 'digicam' || o.look === 'film' ? W - 190 : 190, o.look === 'digicam' || o.look === 'film' ? h - 60 : 70, 0, 1, raw);
@@ -210,7 +210,7 @@ const poster = {
   },
   build(kit, o, seed) {
     const b = board(kit, seed), raw = { raw: true }, h = kit.h, color = poster.options.ink.colors[o.ink], big = across(kit, 1040, h > 1500 ? 1.75 : 1.3, color), { scene, behind, y } = behindYou(kit, o, big?.h ?? 400), said = { font: P.serif, size: 104, color };
-    if (big) b.add('words', 'The number', { ...big, printed: true }, W / 2, behind ? y : h * .2, 0, 1, raw);
+    if (big) b.add('words', 'The number', { ...big, printed: true }, W / 2, y, 0, 1, raw);
     if (scene.cut) { const you = b.fix('person', { ...page(scene.cut, h), printed: true }, W / 2, h / 2, raw); if (!behind) b.layers.unshift(b.layers.splice(b.layers.indexOf(you), 1)[0]); }
     b.add('line', 'The line under it', { ...under(kit.under, said), printed: true }, W / 2, h - 120, 0, 1, raw);
     b.cat(W - 160, h - 330, 7, () => P.dieCut(kit.cat, 200, 9), 1, raw);
@@ -223,7 +223,10 @@ export const defaults = (version) => ({ ...Object.fromEntries(Object.entries(BOA
 
 /** Gives each piece its shadow once, so dragging stays quick. What's printed straight on the page has none. Stickers keep theirs from one change to the next. */
 const shadowed = new WeakMap();
-function ready({ part, ...layer }) {
+function ready({ part, ...layer }, was) {
+  // Only photos change while one is being moved. The rest stays as it was, and a photo borrows its old shadow.
+  if (was && !layer.slots?.length) return { ...layer, w: was.w, h: was.h, m: was.m, img: was.img };
+  if (was && !part.printed) { const { img, w, h, m } = was, k = img.width / (w + m * 2), out = canvas(img.width, img.height), ctx = out.getContext('2d'); ctx.drawImage(img, 0, 0); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(part.img, m * k, m * k, w * k, h * k); return { ...layer, w, h, m, img: out }; }
   const { img, w, h } = part, m = part.printed ? 0 : 34, key = Math.round(w);
   if (part.printed) return { ...layer, w, h, m, img };
   if (!shadowed.has(img)) shadowed.set(img, new Map());
@@ -251,12 +254,15 @@ export const refit = (edits, from, to) => Object.fromEntries(Object.entries(edit
 
 /** Lays a board out: its background, and its pieces with their usual places. */
 export function layOut(version, kit, options, seed, extras) {
-  const made = BOARDS[version], h = kit.h, backing = canvas(W, h), ctx = backing.getContext('2d');
+  const made = BOARDS[version], h = kit.h, { was } = kit;
+  // A page that is all photo only needs that photo again.
+  if (made.panned && was) { const back = canvas(W, h); made.backing(back.getContext('2d'), kit, options); const { cut } = kit.scene(W, h); return { h, back, layers: was.layers.map((layer) => (layer.id === 'person' && cut ? { ...layer, img: cut } : layer)) }; }
+  const backing = canvas(W, h), ctx = backing.getContext('2d');
   if (made.backing) made.backing(ctx, kit, options); else spread(ctx, kit, options.back);
   if (!made.panned) { const g = ctx.createRadialGradient(W / 2, h * .45, W * .5, W / 2, h * .5, Math.hypot(W, h) * .6); g.addColorStop(0, '#0000'); g.addColorStop(1, '#0000002e'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, h); }
   kit.took();
   const added = extras.map((e) => ({ id: e.id, extra: true, label: e.text ? `“${e.text}”` : readable(e.art), part: e.text ? P.words(kit, e.text, e.style, { size: 88 }) : P.cutout(kit.art(e.art), stickerSize(e.art) * 1.25), x: W / 2, y: H / 2, r: 0, s: 1 }));
-  return { h, back: backing, layers: [...made.build(kit, options, seed), ...added].map((layer, z) => { const { on, ...rest } = settle(layer, h); void on; return { ...ready(rest), z }; }) };
+  return { h, back: backing, layers: [...made.build(kit, options, seed), ...added].map((layer, z) => { const { on, ...rest } = settle(layer, h); void on; return { ...ready(rest, kit.was?.layers.find((old) => old.id === rest.id)), z }; }) };
 }
 
 // ---------- arranging ----------
