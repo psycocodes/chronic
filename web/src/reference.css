@@ -327,7 +327,8 @@ img.ref-full { object-fit: cover; }
 .ref-playing .ref-led-on { filter: drop-shadow(0 0 5px currentColor); }
 
 /* Slides painted on a canvas: their words sit on top as text. */
-.keycap { position: absolute; font: 700 3.1cqw/1 var(--ref-body); letter-spacing: .06em; color: #f3e6cf; white-space: nowrap; }
+/* Printed like the legends on a real keyboard: small, thin and a little grey. */
+.keycap { position: absolute; font: 400 2.35cqw/1 'Helvetica Neue', Helvetica, Arial, sans-serif; letter-spacing: .02em; color: #d3d0c9; white-space: nowrap; }
 .scene-claw { position: absolute; left: 5.3%; top: 25.7%; width: 89.4%; border-radius: 3.4cqw; box-shadow: 0 .4cqw 1.6cqw #4b5a6a3d; }
 .scene-tape { position: absolute; left: .2%; top: 77.6%; width: 57.4%; aspect-ratio: 408 / 209; padding: 8.6cqw 0 0 6.2cqw; color: #14201f; isolation: isolate; }
 .scene-tape img { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; opacity: .72; filter: drop-shadow(.2cqw .4cqw .5cqw #2a4a5280); }
@@ -338,7 +339,6 @@ img.ref-full { object-fit: cover; }
 .ref-art-8 .ref-copy h2 { margin: 1.4cqw 0; }
 .ref-art-13 .ref-copy h2 { margin: 0 0 2cqw; font-size: 10.6cqw; }
 .ref-art-13 .ref-copy p { font-size: 3.3cqw; }
-.ref-copy h2[data-long] { font-size: 9.4cqw; }
 .ref-art-2 .ref-card-period { color: inherit; }
 .ref-playing .scene-peak { animation: ref-rise 520ms var(--wait) var(--ref-ease) both; }
 
