@@ -232,16 +232,6 @@ body:has(dialog[open]) .crt-bend { display: none; } /* A story covers the page, 
 /* Fish and bubbles belong to the scene at the top; everything below covers them. */
 .home :is(.how, .home-footer) { z-index: 2; }
 .home-footer { position: relative; text-align: center; background: #ffdfe9; padding-bottom: 34px; }
-/* Pixel art at a whole number of screen pixels per cell. The room is 640 cells wide with the sofa in the middle. */
-.footer-scene { position: relative; height: calc(206 * var(--c)); overflow: hidden; background: #ffdfe9 url(/assets/home/den.webp) 50% 0 / calc(640 * var(--c)) auto repeat-x; image-rendering: pixelated; }
-.footer-pals { position: absolute; left: 50%; top: calc(123 * var(--c)); display: flex; gap: calc(9 * var(--p)); translate: -50% -100%; }
-.den-tank { position: absolute; left: calc(50% - 162 * var(--c)); top: calc(74 * var(--c)); width: calc(70 * var(--c)); height: calc(31 * var(--c)); overflow: hidden; }
-.den-tank img { position: absolute; top: calc(4 * var(--c) + var(--i) * 7 * var(--c)); left: 0; width: calc(13 * var(--c) - var(--i) * 2 * var(--c)); animation: tank calc(15s + var(--i) * 6s) calc(var(--i) * -7s) linear infinite; }
-.den-tank img:nth-child(2) { animation-direction: reverse; rotate: y 180deg; }
-.den-fire { position: absolute; left: calc(50% + 219 * var(--c)); top: calc(70 * var(--c)); width: calc(95 * var(--c)); height: calc(70 * var(--c)); background: radial-gradient(closest-side, #ff9a3c66, #ff7a2a24 55%, transparent); animation: fire 1.7s steps(5) infinite alternate; }
-.footer-scene:not(.is-seen) * { animation-play-state: paused; }
-@keyframes tank { from { transform: translateX(calc(-14 * var(--c))); } to { transform: translateX(calc(72 * var(--c))); } }
-@keyframes fire { 0% { opacity: .5; } 30% { opacity: .95; } 55% { opacity: .65; } 80% { opacity: 1; } 100% { opacity: .75; } }
 @media (min-width: 1800px) { .home { --c: 5px; --p: 8px; } }
 @media (min-width: 2300px) { .home { --c: 6px; --p: 10px; } }
 @media (min-width: 900px) and (max-width: 1239px) { .home { --c: 3px; --p: 5px; } }
@@ -251,9 +241,6 @@ body:has(dialog[open]) .crt-bend { display: none; } /* A story covers the page, 
   .how-eyes { left: calc(50% + 26 * var(--c)); top: calc(395 * var(--c)); }
   .how h2 { top: calc(42 * var(--c)); font-size: calc(11.4 * var(--c)); }
   .how :is(li, li:first-child, li:nth-child(2), li:last-child) { top: calc(124 * var(--c)); margin-left: 0; } .how li:nth-child(2) { top: calc(232 * var(--c)); } .how li:last-child { top: calc(340 * var(--c)); }
-}
-@media (max-width: 620px) { /* the whole sofa fits */
-  .footer-scene { --c: 2.5px; --p: 4px; }
 }
 /* The pals: nine frames of 21 by 20 cells in a strip, moved by whole cells of --p so they stay crisp.
    0 still, 1 breath, 2 blink, 3 look left, 4 look right, 5 ear, 6 petted, 7 pressed, 8 squished. */

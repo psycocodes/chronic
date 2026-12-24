@@ -1,10 +1,10 @@
-import { Fragment, useEffect, useRef } from 'react';
+import { Fragment } from 'react';
 import { APK, Avatar, Hand, Icon, Link, store } from './ui.jsx';
 import { avatarOf } from './lib/avatars.js';
 import { sound, useSound } from './sound.js';
 import { reference } from './reference-art.jsx';
 import { Scenery } from './scenery.jsx';
-import { Pal } from './pal.jsx';
+import { Den } from './den.jsx';
 import { LensBubble } from './lens.jsx';
 
 const makers = [
@@ -28,13 +28,6 @@ export const FooterNav = () => <nav className="footer-nav" aria-label="Footer"><
 
 export function ReferenceHome() {
   const myWrap = store.me();
-  const scene = useRef(null);
-  useEffect(() => {
-    // The room only moves while someone can see them: browsers keep redrawing a moving picture that is off the screen.
-    const watcher = new IntersectionObserver(([entry]) => entry.target.classList.toggle('is-seen', entry.isIntersecting));
-    watcher.observe(scene.current);
-    return () => watcher.disconnect();
-  }, []);
   return <><div className="ref-site home">
     <div className="hero">
       <img className="hero-wall" src={reference('carton-wall.jpeg')} alt="" />
@@ -58,9 +51,7 @@ export function ReferenceHome() {
     </section>
 
     <footer className="home-footer">
-      <div className="footer-scene" ref={scene}>
-        <div className="den-tank" aria-hidden="true">{[14, 2, 12].map((n, i) => <img key={n} src={`/assets/fish/${n}.webp`} alt="" loading="lazy" style={{ '--i': i }} />)}</div><i className="den-fire" aria-hidden="true" />
-        <div className="footer-pals"><Pal id="hachiware" name="Hachiware" /><Pal id="usagi" name="Usagi" /></div></div>
+      <Den />
       <p>Made with love from</p>
       <div className="footer-makers">{makers.map(({ name, twitter }, i) => <Fragment key={name}>{i > 0 && <span>and</span>}<div>
         <b>@{name}</b>
