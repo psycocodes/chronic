@@ -25,6 +25,10 @@ class ComputerLinkTest {
         System.getenv("SEALED_OUT")?.let { File(it).writeBytes(sealed) }
     }
 
+    @Test fun `the site accepts this phone's id`() {
+        assertTrue(Regex("^[a-z0-9]{10}$").matches(WrapCollector.newWho()))
+    }
+
     @Test fun `only a real computer code is accepted from a link`() {
         assertFalse(ComputerLink.CODE_RE.matches("$code&room=ABC234"))
         assertFalse(ComputerLink.CODE_RE.matches("short.code"))

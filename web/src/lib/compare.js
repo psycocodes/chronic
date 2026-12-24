@@ -9,6 +9,14 @@ const appShare = (p) => {
   return new Map(p.apps.filter((a) => !a.masked).map((a) => [a.name.toLowerCase(), { name: a.name, s: a.daily / tot, daily: a.daily }]));
 };
 
+/** Two cards with nearly the same time in every category are probably one person's. With the same name on both, a looser match will do. */
+export function looksSame(a, b) {
+  const keys = new Set([...Object.keys(a.cats), ...Object.keys(b.cats)]);
+  let gap = 0, all = 0;
+  for (const k of keys) { const x = a.cats[k] || 0, y = b.cats[k] || 0; gap += Math.abs(x - y); all += Math.max(x, y); }
+  return a.src === b.src && all > 0 && gap / all <= (a.name.trim().toLowerCase() === b.name.trim().toLowerCase() ? .3 : .08);
+}
+
 // Share of usage between midnight and 5am that counts as a night owl (one threshold for every card/trait).
 export const NIGHT_OWL = 0.2;
 

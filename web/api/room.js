@@ -1,5 +1,5 @@
 import { put, list, get, del } from '@vercel/blob';
-import { sanitizeMember, ROOM_RE, MEMBER_RE } from '../src/lib/sanitize.js';
+import { sanitizeMember, newMemberId, publicIdOf, ROOM_RE, MEMBER_RE } from '../src/lib/sanitize.js';
 
 const MAX_MEMBERS = 30;
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -8,7 +8,6 @@ const rand = (n, chars) => Array.from(crypto.getRandomValues(new Uint8Array(n)),
 // The person who made the room has ".host" in their path, so it can't be claimed through the member they send.
 const idOf = (path) => path.split('/').pop().split('.')[0];
 const isHost = (path) => path.endsWith('.host.json');
-const publicIdOf = async (id) => Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id))).toString('hex').slice(0, 12);
 const json = (body, status = 200, headers) => Response.json(body, { status, headers: { 'cache-control': 'no-store', ...headers } });
 
 async function readRoom(code) {
@@ -44,7 +43,7 @@ export async function POST(request) {
 
   let code = body.code ? String(body.code).toUpperCase() : null;
   if (code && !ROOM_RE.test(code)) return json({ error: 'bad room code' }, 400);
-  const memberId = body.memberId && MEMBER_RE.test(body.memberId) ? body.memberId : rand(10, 'abcdefghijklmnopqrstuvwxyz0123456789');
+  const memberId = body.memberId && MEMBER_RE.test(body.memberId) ? body.memberId : newMemberId();
   const publicId = await publicIdOf(memberId);
   let path;
   if (code) {

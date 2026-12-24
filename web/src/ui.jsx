@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import QRCode from 'qrcode';
 import { AVATARS, isCutout } from './lib/avatars.js';
+import { newMemberId } from './lib/sanitize.js';
 import { PATHS } from './lib/hand-paths.js';
 import { ICONS } from './icons.js';
 
@@ -27,6 +28,9 @@ export const store = {
   // Name and avatar chosen before the phone's numbers arrive.
   draft: () => JSON.parse(localStorage.getItem('chronic.draft') || 'null'),
   setDraft: (d) => localStorage.setItem('chronic.draft', JSON.stringify(d)),
+  // Who the wrap here belongs to, in any room. It travels with the wrap, so a phone and a computer are one person. Kept secret from the room.
+  who: () => { if (!localStorage.getItem('chronic.who')) store.setWho(newMemberId()); return localStorage.getItem('chronic.who'); },
+  setWho: (id) => localStorage.setItem('chronic.who', id),
   rooms: () => JSON.parse(localStorage.getItem('chronic.rooms') || '{}'),
   setRoom: (code, memberId, publicId) => localStorage.setItem('chronic.rooms', JSON.stringify({ ...store.rooms(), [code]: { memberId, publicId } })),
   // Blends this browser has played to the end: their cards stay face up.

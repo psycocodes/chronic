@@ -8,10 +8,10 @@ import { Portrait, roomScenes } from './room-art.jsx';
 import { ShareCard } from './gallery.jsx';
 import { Scenery } from './scenery.jsx';
 import { avatarOf } from './lib/avatars.js';
-import { group } from './lib/compare.js';
+import { group, looksSame } from './lib/compare.js';
 import { fmt, redact } from './lib/payload.js';
 import { duoDeck, groupCard, leaderboard, yearbook } from './lib/room-deck.js';
-import { sanitizeMember } from './lib/sanitize.js';
+import { publicIdOf, sanitizeMember } from './lib/sanitize.js';
 
 // People who haven't changed stay the same objects, so a slide that's playing isn't interrupted.
 const merge = (was = [], now) => {
@@ -25,7 +25,8 @@ export default function Room({ code }) {
   const [status, setStatus] = useState('');
   const [joining, setJoining] = useState(false);
   const [kicking, setKicking] = useState(null);
-  const myId = store.rooms()[code]?.publicId;
+  const [notMe, setNotMe] = useState(false);
+  const { publicId: myId, memberId: myKey } = store.rooms()[code] || {};
   const me = store.me();
   const link = `${location.origin}/r/${code}`;
 
@@ -38,6 +39,11 @@ export default function Room({ code }) {
       if (!document.hidden) try {
         const response = await fetch(`/api/room?code=${code}${fresh ? `&fresh=${Date.now()}` : ''}`, { signal: controller.signal });
         const result = await response.json();
+        // Joined on another device with the same wrap: this is them here too.
+        if (response.ok && !store.rooms()[code]) {
+          const who = store.who(), id = await publicIdOf(who);
+          if (result.members.some((m) => m.id === id)) store.setRoom(code, who, id);
+        }
         if (response.ok) setState((was) => ({ members: merge(was.members, result.members), at: new Date() }));
         else throw new Error(response.status === 404 ? 'There’s no room with this code. Check it with whoever sent it.' : 'The room couldn’t be loaded. Try refreshing.');
       } catch (error) {
@@ -56,6 +62,7 @@ export default function Room({ code }) {
   const members = useMemo(() => state.members || [], [state.members]);
   const mine = members.find((m) => m.id === myId);
   const compare = mine && members.length > 1;
+  const twin = me && !mine && !notMe && members.find((m) => looksSame(m, me));
 
   const join = async () => {
     setJoining(true);
@@ -63,7 +70,7 @@ export default function Room({ code }) {
     try {
       const member = sanitizeMember(redact(me));
       const response = await fetch('/api/room', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
-        code, memberId: store.rooms()[code]?.memberId, member,
+        code, memberId: myKey ?? store.who(), member,
       }) });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error === 'room is full' ? 'This room is full.' : 'Joining didn’t work. Try again.');
@@ -106,7 +113,7 @@ export default function Room({ code }) {
           {state.loading && <p>Loading the room…</p>}
           {state.error && <p role="alert">{state.error}</p>}
           <ul className="room-roster" aria-label="In this room">{members.map((m, i) => <li key={m.id} style={{ '--i': i }}><Avatar name={avatarOf(m)} size={54} /><b>{m.name}{m.id === myId && m.name !== 'You' ? ' (you)' : ''}</b>
-            {m.host ? <small>Host</small> : mine?.host && <button type="button" className="room-kick" aria-label={`Remove ${m.name}`} title={`Remove ${m.name}`} onClick={() => setKicking(m)}><Icon name="close" /></button>}</li>)}</ul>
+            {m.host ? <small>Host</small> : mine?.host && myKey && <button type="button" className="room-kick" aria-label={`Remove ${m.name}`} title={`Remove ${m.name}`} onClick={() => setKicking(m)}><Icon name="close" /></button>}</li>)}</ul>
           {!state.error && <><p className="room-links"><button className="btn" onClick={share}>Invite friends<Icon name="invite" /></button><button className="link" onClick={() => setTick((t) => t + 1)}><Icon name="retry" />Refresh</button></p>
               {state.at && <p className="room-fresh">Updated at {state.at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. New people show up by themselves.</p>}
               <details><summary>Show a QR code</summary><QR text={link} label="Scan to join" /></details></>}
@@ -115,15 +122,18 @@ export default function Room({ code }) {
       </div>
 
       {state.members && !mine && <Window title="join.exe" className="room-join">
-        {me ? <><Avatar name={avatarOf(me)} size={110} /><div><h2>{myId ? 'You’re not in this room any more.' : `Jump in, ${me.name}.`}</h2>
+        {twin ? <><Avatar name={avatarOf(twin)} size={110} /><div><h2>Is this you?</h2>
+          <p><b>{twin.name}</b> is already in this room with almost the same numbers as yours.</p>
+          <p className="room-links"><button className="btn" onClick={() => { store.setRoom(code, undefined, twin.id); store.setPending(null); setState((s) => ({ ...s })); }}>Yes, that’s me<Icon name="join" /></button><button className="btn quiet" onClick={() => setNotMe(true)}>No, that’s someone else<Icon name="next" /></button></p></div></>
+          : me ? <><Avatar name={avatarOf(me)} size={110} /><div><h2>{myId ? 'You’re not in this room any more.' : `Jump in, ${me.name}.`}</h2>
           <p>The room will see your daily average ({fmt(me.dailySecs)}), your categories, and the app names you chose to show. <Link to="/me">Change what’s shown</Link></p>
           <button className="btn" onClick={join} disabled={joining}>{joining ? 'Joining…' : 'Join the room'}<Icon name="join" /></button></div></>
           : <div><h2>First, your numbers.</h2><p>Connect your phone, watch your own wrap, and you’ll land right back here.</p><Link className="btn" to={`/start?room=${code}`}>Make my wrap<Icon name="next" /></Link></div>}
       </Window>}
 
       {compare && <Together code={code} members={members} myId={myId} />}
-      {mine && me && <div className="room-end"><h2>New numbers?</h2><p>Your card here is a snapshot. Connect your phone again whenever you like, then update it.</p>
-          <p className="room-links"><button className="btn" onClick={join} disabled={joining}>{joining ? 'Updating…' : 'Update my card'}<Icon name="retry" /></button><CreateRoom p={me} label="Start another room" className="link" /></p></div>}
+      {mine && me && <div className="room-end"><h2>New numbers?</h2><p>{myKey ? 'Your card here is a snapshot. Connect your phone again whenever you like, then update it.' : 'Your card here is a snapshot. You can update it on the device you joined with.'}</p>
+          <p className="room-links">{myKey && <button className="btn" onClick={join} disabled={joining}>{joining ? 'Updating…' : 'Update my card'}<Icon name="retry" /></button>}<CreateRoom p={me} label="Start another room" className="link" /></p></div>}
     </main>
     <FooterNav />
     {kicking && <ReferenceDialog title={`Remove ${kicking.name}`} className="ref-site ask-dialog" onClose={() => setKicking(null)}>

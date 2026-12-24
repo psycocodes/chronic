@@ -2,6 +2,7 @@ import { strict as assert } from 'node:assert';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import { demoRoom } from './demo.js';
+import { newMemberId, publicIdOf } from './sanitize.js';
 
 // The blob store, in memory.
 globalThis.blobs = new Map();
@@ -34,5 +35,15 @@ test('only the person who made a room can remove people from it', async () => {
 
   // The host can't empty the room by accident.
   await send(DELETE, { code, memberId: host.memberId, id: host.publicId });
+  assert.equal((await look(code)).length, 2);
+});
+
+test('two devices with the same id are one person in a room', async () => {
+  const [ana, bo] = demoRoom(), who = newMemberId();
+  const { code, publicId } = await (await send(POST, { memberId: who, member: ana })).json();
+  await send(POST, { code, member: bo });
+  await send(POST, { code, memberId: who, member: ana });
+  assert.equal(publicId, await publicIdOf(who));
+  assert.equal((await look(code)).filter((m) => m.id === publicId && m.host).length, 1);
   assert.equal((await look(code)).length, 2);
 });

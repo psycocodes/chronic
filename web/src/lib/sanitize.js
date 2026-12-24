@@ -36,3 +36,7 @@ export function sanitizeMember(m) {
 
 export const ROOM_RE = /^[A-Z2-9]{6}$/;
 export const MEMBER_RE = /^[a-z0-9]{10}$/;
+const LETTERS = 'abcdefghijklmnopqrstuvwxyz0123456789';
+export const newMemberId = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), (x) => LETTERS[x % LETTERS.length]).join('');
+// What a room shows of a memberId, which is the secret that lets someone change their own card.
+export const publicIdOf = async (id) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id))), (x) => x.toString(16).padStart(2, '0')).join('').slice(0, 12);

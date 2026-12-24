@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseHash, b64ToText, textToB64url, parseDuration, parseIosText, normalize, redact, rawFromHash } from './payload.js';
-import { blend, group } from './compare.js';
+import { blend, group, looksSame } from './compare.js';
 import { categorize } from './categories.js';
 import { DEMO_ANDROID, DEMO_IOS_TEXT } from './demo.js';
 
@@ -89,4 +89,12 @@ test('blend: identical profiles score 100, disjoint ones score low; group ranks 
   const g = group([lonely, a, b]);
   assert.equal(g.board[0].name, 'a');
   assert.equal(g.pairs.length, 3);
+});
+
+test('a second card from the same phone is spotted, a friend is not', () => {
+  const a = { src: 'android', name: 'Ana', cats: { social: 7200, video: 3600, tools: 600 } };
+  const later = { ...a, cats: { social: 7500, video: 3500, tools: 650 } }, weekOn = { ...a, cats: { social: 6000, video: 4200, tools: 500 } };
+  assert.ok(looksSame(a, { ...later, name: 'someone' }) && looksSame(a, { ...weekOn, name: ' ana' }));
+  assert.ok(!looksSame(a, { ...weekOn, name: 'Bo' }) && !looksSame(a, { ...later, src: 'ios' }) && !looksSame({ ...a, cats: {} }, { ...a, cats: {} }));
+  assert.ok(!looksSame(a, { ...a, cats: { messaging: 9000 } }));
 });

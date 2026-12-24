@@ -14,6 +14,7 @@ import dev.chronic.app.replay.RawUsageEventItem
 import dev.chronic.app.replay.SessionReplayEngine
 import org.json.JSONArray
 import org.json.JSONObject
+import java.security.SecureRandom
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Base64
@@ -70,7 +71,7 @@ class WrapCollector(private val context: Context) {
         val longest = replay.sessions.filter { !it.isExcludedFromDeviceTotal }.maxByOrNull { it.durationMs }
 
         val payload = JSONObject()
-            .put("v", 1).put("src", "android").put("days", days)
+            .put("v", 1).put("src", "android").put("days", days).put("who", who())
             .put("device", "${Build.MANUFACTURER} ${Build.MODEL}")
             .put("apps", apps)
             .put("daily", JSONArray(measuredDays.map { it.unionDeviceScreenTimeMs / 1000 }))
@@ -227,11 +228,22 @@ class WrapCollector(private val context: Context) {
         pkg.substringAfterLast('.').replaceFirstChar { it.uppercase() }
     }
 
+    /** A random id for this phone's wraps, so a friend room counts its browser and a computer as one person. */
+    private fun who(): String {
+        val prefs = context.getSharedPreferences(ChronicPalette.PREFS, Context.MODE_PRIVATE)
+        return prefs.getString("who", null) ?: newWho().also { prefs.edit().putString("who", it).apply() }
+    }
+
     private fun category(pkg: String): Int? = try {
         pm.getApplicationInfo(pkg, 0).category.takeIf { it >= 0 }
     } catch (_: PackageManager.NameNotFoundException) { null }
 
     companion object {
+        private const val LETTERS = "abcdefghijklmnopqrstuvwxyz0123456789"
+
+        /** Must match MEMBER_RE in web/src/lib/sanitize.js. */
+        internal fun newWho(): String = SecureRandom().let { random -> String(CharArray(10) { LETTERS[random.nextInt(LETTERS.length)] }) }
+
         private const val DAY_MS = 86_400_000L
         private const val CHOOSER_ACTION = 9 // UsageEvents.Event.CHOOSER_ACTION is hidden from the SDK.
 

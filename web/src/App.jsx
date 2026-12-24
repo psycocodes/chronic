@@ -4,7 +4,7 @@ import { rawFromHash, parseHash, normalize, redact, fmt, textToB64url, b64ToText
 import { newPairCode, newTypedCode, fromTyped, isPairCode, sendWrap, receiveWrap, forgetWrap } from './lib/pair.js';
 import { SENSITIVE, CATS } from './lib/categories.js';
 import { AVATARS, AVATAR_NAMES, avatarOf, randomAvatar, randomName } from './lib/avatars.js';
-import { ROOM_RE, sanitizeMember } from './lib/sanitize.js';
+import { MEMBER_RE, ROOM_RE, newMemberId, sanitizeMember } from './lib/sanitize.js';
 import { referenceDeck } from './lib/reference-deck.js';
 import { FooterNav, ReferenceHome, ReferenceNav } from './reference-home.jsx';
 import { ReferenceStory, useWarmDeck } from './reference-player.jsx';
@@ -131,7 +131,7 @@ function Privacy() {
     <h1>What leaves<br />your <em>phone</em>?</h1>
     <Window title="privacy.exe" className="privacy">
       <section><Icon name="lock" /><div><h2>On your own, nothing we can read.</h2><p>Your numbers go from your phone’s settings straight to its browser and stay there. There’s no account. Photos you add to a keepsake stay on your device too.</p>
-        <p>Want it on a computer? If you tap <b>Send to my computer</b>, your phone locks your wrap and passes it through our server. It takes the code you scanned or typed to unlock it, and that code never reaches us. The wrap is deleted when it arrives, or after 30 minutes.</p></div></section>
+        <p>Want it on a computer? If you tap <b>Send to my computer</b>, your phone locks your wrap and passes it through our server. It takes the code you scanned or typed to unlock it, and that code never reaches us. The wrap is deleted when it arrives, or after 30 minutes. A random ID goes with it, so your friends’ rooms count both devices as one person.</p></div></section>
       <section><Icon name="friends" /><div><h2>In a room, a summary.</h2><p>Starting or joining a room uploads your name and face, your screen time by app, category, hour and day, your unlocks and notifications, and your longest session. You <Link to="/me">choose which app names show</Link>, and hidden ones aren’t sent.</p>
         <p>Anyone with the room code can see it. Rooms don’t delete themselves yet.</p></div></section>
       <section><Icon name="look" /><div><h2>On this site, page counts.</h2><p>We count visits to see which pages people open. Your numbers and room codes are never part of that.</p></div></section>
@@ -216,11 +216,13 @@ function useHandoff() {
 }
 
 /** A wrap has reached this computer: keep it, clear it off the server and open it. */
-function arrive(sent, code) {
+function arrive({ who, ...sent }, code) {
   // The app sends bare numbers, and a phone that never asked for a name sends "you". Either way, the name typed here is the right one.
   const known = store.draft() || store.me();
   const p = typeof sent.name !== 'string' ? profileOf(sent) : sent.name === 'you' && known ? { ...sent, name: known.name, avatar: avatarOf(known) } : sent;
   store.setMe(p);
+  // An older app sends no id. A new one is safer than keeping the id of whoever's wrap was here before.
+  store.setWho(MEMBER_RE.test(who) ? who : newMemberId());
   store.setDraft({ name: p.name, avatar: avatarOf(p) });
   forgetWrap(code);
   go('/me', true);
@@ -276,7 +278,7 @@ function SendToComputer({ p }) {
     setState('busy');
     try {
       const fresh = code ? null : newTypedCode();
-      await sendWrap(code || await fromTyped(fresh), p);
+      await sendWrap(code || await fromTyped(fresh), { ...p, who: store.who() });
       setTyped(fresh);
       setState('sent');
     } catch { setState('failed'); }
@@ -415,6 +417,7 @@ function profileOf(raw) {
 
 function finishImport(raw, room, send) {
   store.setMe(profileOf(raw));
+  if (MEMBER_RE.test(raw.who)) store.setWho(raw.who);
   if (ROOM_RE.test(room)) store.setPending(room);
   sendOnArrival = send;
   go('/me', true);
@@ -497,7 +500,7 @@ export function CreateRoom({ p, label = 'Start a room', className = 'btn alt' })
   const create = async () => {
     setBusy(true); setErr(null);
     try {
-      const res = await fetch('/api/room', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ member: sanitizeMember(redact(p)) }) });
+      const res = await fetch('/api/room', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ memberId: store.who(), member: sanitizeMember(redact(p)) }) });
       const j = await res.json();
       if (!res.ok) throw new Error();
       store.setRoom(j.code, j.memberId, j.publicId);
