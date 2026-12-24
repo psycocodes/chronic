@@ -12,7 +12,7 @@ android/   Android companion app and Gradle build
 ## Current prototype
 
 - The web app supports personal wrap cards, room comparisons, and Android and iOS import flows.
-- The Android companion requests Usage Access and collects the last seven complete days of available activity events, plus available historical usage buckets. It does not request internet access.
+- The Android companion requests Usage Access and collects the last seven complete days of available activity events, plus available historical usage buckets. It uses the internet only for “Send to my computer”.
 - Android history varies by device. Historical buckets can cover partial or expanded periods, so they do not guarantee a complete calendar year.
 - On an iPhone (iOS 26 or later) a shared Shortcut reads last week’s Screen Time and opens the import page with it as text.
 - Room summaries are shared with the server when a user joins a room. The Android handoff is carried in the URL fragment.
