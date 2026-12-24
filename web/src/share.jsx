@@ -4,7 +4,7 @@ import { Icon, platform, saveFile } from './ui.jsx';
 import { APP_ICONS } from './lib/app-icons.js';
 
 // Only X takes words along with a picture. They land in the post box, where people can edit or delete them.
-const text = '#chronicallyonline https://chronicallyonline.vercel.app';
+const text = '#chronicallyonline https://chronicallyonline.site';
 const places = {
   story: ['Instagram story', 'instagram', 'https://www.instagram.com/'],
   post: ['Instagram post', 'instagram', 'https://www.instagram.com/'],

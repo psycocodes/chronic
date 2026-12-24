@@ -7,7 +7,6 @@ Chronic is a web-first screen-time recap prototype. It turns usage data into sha
 ```text
 web/       React and Vite app, room API, and public assets
 android/   Android companion app and Gradle build
-docs/      Product notes and architecture research
 ```
 
 ## Current prototype
@@ -44,7 +43,3 @@ cd android
 ```
 
 The debug APK is written to `android/app/build/outputs/apk/debug/`.
-
-## Further reading
-
-[Product notes](docs/chronic.md) and [screen-time architecture research](docs/Screen%20time%20wrapped%20architecture.md) include ideas beyond the current prototype.

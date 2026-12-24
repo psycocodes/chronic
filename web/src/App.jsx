@@ -9,6 +9,7 @@ import { AvatarPicker, ChangeFace } from './face.jsx';
 import { MAX_MEMBERS, MEMBER_RE, ROOM_RE, newMemberId } from './lib/sanitize.js';
 import { memberOf, referenceDeck } from './lib/reference-deck.js';
 import { FooterNav, ReferenceHome, ReferenceNav } from './reference-home.jsx';
+import { titleOf } from './lib/pages.js';
 import { ReferenceStory, useWarmDeck } from './reference-player.jsx';
 import Room from './Room.jsx';
 import { CodeScreen } from './crt.jsx';
@@ -23,7 +24,7 @@ const Debug = import.meta.env.DEV ? lazy(() => import('./debug.jsx')) : null;
 
 export default function App() {
   const path = usePath();
-  useEffect(() => { sound.ambience(placeOf(path)); }, [path]);
+  useEffect(() => { sound.ambience(placeOf(path)); document.title = titleOf(path); }, [path]);
   const room = path.match(/^\/r\/([A-Za-z2-9]{6})$/)?.[1]?.toUpperCase();
   if (room) return <Room key={room} code={room} />;
   if (path === '/debug' && Debug) return <Suspense><Debug /></Suspense>;

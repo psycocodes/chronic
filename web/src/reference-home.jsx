@@ -76,7 +76,7 @@ export function ReferenceHome() {
   const myWrap = store.me();
   return <><div className="ref-site home">
     <div className="hero">
-      <img className="hero-wall" src={reference('carton-wall.jpeg')} alt="" />
+      <img className="hero-wall" src={reference('carton-wall.jpeg')} alt="" onLoad={(event) => event.currentTarget.classList.add('is-in')} />
       <Scenery clouds />
       <ReferenceNav />
       <main className="hero-body">

@@ -60,6 +60,8 @@
 .win > header .xp-max::before { border: 1px solid #fff; border-top-width: 3px; }
 .win > header .xp-close { background: radial-gradient(circle at 90% 90%, #cc4600, #dc6527 55%, #cd7546 70%, #ffccb2 90%, #fff); box-shadow: inset 0 -1px 2px 1px #da4600; }
 .win > header .xp-close::before { background: linear-gradient(45deg, transparent 43%, #fff 43% 57%, transparent 57%), linear-gradient(-45deg, transparent 43%, #fff 43% 57%, transparent 57%); }
+/* The ones that do nothing are drawn switched off. */
+.win > header > i { filter: grayscale(1) contrast(.6) brightness(1.15); }
 .win > header .xp-max { position: relative; padding: 0; color: inherit; cursor: var(--hand); }
 .win > header button.xp-close { padding: 0; cursor: var(--hand); }
 .win > header .xp-max::after { content: ''; position: absolute; inset: -5px -4px; }
@@ -117,6 +119,7 @@ html:has(.xp-max[aria-pressed='true']) { overflow: hidden; }
 .hero { position: relative; isolation: isolate; display: flex; flex-direction: column; min-height: max(620px, 100svh); overflow: hidden; background: linear-gradient(#e9eaff, #cfdcff 60%); }
 .hero::after { content: ''; position: absolute; inset: 0; z-index: -2; background-image: var(--ref-grid); background-size: 23px 23px; mask-image: linear-gradient(#000 52%, transparent 90%); pointer-events: none; }
 .hero-wall { position: absolute; z-index: -3; inset: auto 0 0; width: 100%; height: 58%; object-fit: cover; object-position: center 86%; mask-image: linear-gradient(transparent, #000 38%); }
+.hero-wall { opacity: 0; transition: opacity 260ms; } .hero-wall.is-in { opacity: 1; } /* In one piece, not strip by strip. */
 .hero-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 28px 18px 11vh; text-align: center; pointer-events: none; }
 .hero-body > * { pointer-events: auto; }
 .hero h1 { font-size: clamp(54px, 10.4vw, 148px); line-height: .78; letter-spacing: -.055em; }
@@ -196,6 +199,7 @@ html:has(.xp-max[aria-pressed='true']) { overflow: hidden; }
 .my-rooms li small { font-size: 16px; } .my-rooms li .link { margin: 0 14px; }
 .door-actions { display: flex; flex-wrap: wrap; gap: 14px; }
 .tv { position: relative; width: 100%; max-width: 640px; aspect-ratio: 580 / 429; filter: drop-shadow(0 16px 18px #251b4b59); }
+.tv > * { opacity: 0; transition: opacity 180ms; } .tv.is-ready > * { opacity: 1; }
 .tv img { width: 100%; height: 100%; clip-path: polygon(.9% 14.5%, 2.2% 12.8%, 97.6% 9.4%, 98.8% 11%, 97.6% 91.5%, 96.6% 93.3%, 3.2% 97.4%, 1.6% 95.8%); }
 .tv :is(canvas, input) { position: absolute; left: 6.6%; top: 20.4%; width: 69.2%; height: 70%; border-radius: 5% / 7%; }
 .tv canvas { background: #000; }
@@ -290,8 +294,8 @@ body:has(dialog[open]) .crt-glass.is-flat { visibility: visible; }
 /* The credits lie on the last boards of the room, where the floor sinks into the dark. No boxes: the room is the footer. */
 .home-credits p, .footer-makers { font: 400 clamp(17px, 5.6vw, 28px)/1 var(--ref-display); }
 .home-credits :is(p, b, span, a) { text-shadow: 0 2px 0 #1d120e; }
-.footer-makers { display: flex; justify-content: center; align-items: start; gap: clamp(12px, 2.4vw, 34px); margin: 8px 0 6px; padding: 0 12px; }
-.footer-makers > div > span { display: flex; justify-content: center; }
+.footer-makers { display: flex; justify-content: center; align-items: start; gap: clamp(9px, 2.2vw, 28px); margin: 8px 0 6px; padding: 0 12px; }
+.footer-makers > div > span { display: flex; justify-content: center; margin: 0 -24px; } /* The icons may stand wider than a short name, so both names keep the same distance to the word between them. */
 .footer-makers b { font: 400 clamp(20px, 5.8vw, 42px)/1.1 var(--ref-display); color: #ffd34d; }
 .footer-makers > span { padding-top: clamp(2px, .8vw, 11px); }
 .footer-makers a { display: grid; place-items: center; width: 44px; height: 44px; color: #dca45f; }
@@ -541,7 +545,7 @@ body:has(dialog[open]) .crt-glass.is-flat { visibility: visible; }
 .prizes small { display: block; max-width: 26ch; margin: 6px auto 0; font-size: 14px; line-height: 1.35; }
 .prizes + .yb-note { max-width: 60ch; margin: 30px auto 0; font-size: 15px; text-align: center; }
 /* The yearbook: everybody's polaroid, pinned up. */
-.yearbook { position: relative; padding: 118px clamp(12px, 3vw, 40px) 40px; font-size: 16px; box-shadow: 0 1px 2px #3a1c0a80, 0 16px 34px #251b4b40, inset 0 2px 9px #3a1c0a99, inset 0 0 60px #3a1c0a40; }
+.yearbook { position: relative; padding: 146px clamp(12px, 3vw, 40px) 40px; font-size: 16px; box-shadow: 0 1px 2px #3a1c0a80, 0 16px 34px #251b4b40, inset 0 2px 9px #3a1c0a99, inset 0 0 60px #3a1c0a40; }
 .yearbook > ul { display: flex; flex-wrap: wrap; justify-content: center; align-items: start; gap: 40px 32px; margin: 0; padding: 0; list-style: none; }
 .pager { display: flex; justify-content: center; align-items: center; gap: 14px; font-size: 17px; }
 .pager .btn { min-width: 48px; padding: 0; justify-content: center; }
@@ -597,7 +601,6 @@ body:has(dialog[open]) .crt-glass.is-flat { visibility: visible; }
   .hero { min-height: max(560px, 100svh); }
   .hero h1 { font-size: clamp(50px, 17.4vw, 92px); }
   .ref-nav nav a[href^='#'] { display: none; }
-  .footer-makers > span { width: 100%; padding: 0; }
   .start-form, .ready { grid-template-columns: 1fr; justify-items: center; }
   .start-fields { width: 100%; }
   .name-field { grid-template-columns: 1fr; }

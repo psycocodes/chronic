@@ -40,7 +40,7 @@ export async function GET(request) {
   if (!code || !ROOM_RE.test(code)) return json({ error: 'bad room code' }, 400);
   const { members, ...room } = await readRoom(code);
   if (!members.length) return json({ error: 'room not found' }, 404);
-  // Open rooms look again every 30 seconds. Vercel answers people in the same room from one read of the store.
+  // Vercel answers people in the same room from one read of the store.
   return json({ code, members, ...room }, 200, { 'vercel-cdn-cache-control': 'max-age=20' });
 }
 

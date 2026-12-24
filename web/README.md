@@ -3,7 +3,7 @@
 Unified web app for Chronically Online Wrapped: wrap story cards, rooms (1v1 blend + group battle), iOS Shortcut receiver, APK downloads.
 
 - `npm run dev` / `npm run build`; tests: `node --test src/lib/*.test.js`
-- `/debug` (dev only) previews every slide with fixture phones. `/r/DEMO22` previews a demo room.
+- `/debug` (dev only) previews every slide with fixture phones.
 - Deploy: push to `main`; Vercel builds the `web` folder (project `chronically-online`, https://chronicallyonline.vercel.app). `scrub` in `src/lib/analytics.js` keeps stats and room codes out of Vercel Web Analytics.
 - Rooms live in a private Vercel Blob store (`BLOB_STORE_ID` env + Vercel OIDC), one immutable JSON per member at `rooms/{CODE}/{memberId}.json`. `api/room.js` validates every member with `src/lib/sanitize.js`.
 - `public/downloads/chronic.apk` is committed. To update it, run `./gradlew :app:assembleDebug` in `../android` and copy `app/build/outputs/apk/debug/app-debug.apk` over it.

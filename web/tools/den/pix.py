@@ -10,6 +10,7 @@ RAMPS = dict(  # dark to light; the shadows lean to blue or red, the lights to y
     G=['#4b3414', '#7b5a22', '#ac8434', '#d6b152', '#f3dd8c'],             # brass
     C=['#85705c', '#b59f82', '#dac9a6', '#f7edd2', '#fffdf6'],             # cream, white
     A=['#9a4514', '#d9741d', '#f7a233', '#ffce5c', '#fff0a8'],             # lamp light
+    H=['#84943a', '#b6c858', '#d4e57a', '#f0f7b8'],                        # the cat lamp: a soft lime
     R=['#541a1a', '#8a2a22', '#c04030', '#e86a3c'],
     L=['#18342a', '#27553a', '#418047', '#6ea850', '#a8cf66'],             # leaves
     E=['#323852', '#4e5876', '#74809e', '#9ea9bf', '#cbd3dc'],             # grey, silver
@@ -116,7 +117,7 @@ class Art:
 
     def outline(self, m=None):
         """One dark cell around the shape, tinted by the material beside it."""
-        tint = {'W': 'W0', 'B': 'B0', 'S': 'S0', 'G': 'G0', 'C': 'W1', 'A': 'W1', 'R': 'R0', 'L': 'L0', 'E': 'E0', 'Q': 'Q0', 'V': 'V0', 'N': 'N0', 'K': 'R0', 'I': 'I0', 'X': 'I0', 'U': 'U0', 'P': 'P0', 'D': 'D0', 'T': 'T0', 'Y': 'B1'}
+        tint = {'W': 'W0', 'B': 'B0', 'S': 'S0', 'G': 'G0', 'C': 'W1', 'A': 'W1', 'H': 'W1', 'R': 'R0', 'L': 'L0', 'E': 'E0', 'Q': 'Q0', 'V': 'V0', 'N': 'N0', 'K': 'R0', 'I': 'I0', 'X': 'I0', 'U': 'U0', 'P': 'P0', 'D': 'D0', 'T': 'T0', 'Y': 'B1'}
         src, out = self.a.copy(), self.a.copy()
         solid = (src != OFF) & (src != AT['X0'])
         if m is not None: solid &= m
@@ -150,8 +151,9 @@ def photo(img, w, h, ramps, contrast=1.0, light=0):
     a.a[:] = np.array([AT[n] for n in names])[near]; return a
 
 
-def lean(art, degrees, squash=1.0, room=8):
-    """Tips a finished picture over without soft edges: it is enlarged eight times by the Scale2x rule, turned, and read back cell by cell."""
+def lean(art, degrees, squash=1.0, room=8, middle=False):
+    """Tips a finished picture over without soft edges: it is enlarged eight times by the Scale2x rule, turned, and read back cell by cell.
+    It turns round its foot, or round its `middle`."""
     big = np.where(art.a == AT['X0'], OFF, art.a)
     for _ in range(3):
         p = np.pad(big, 1, mode='edge'); u, d, l, r = p[:-2, 1:-1], p[2:, 1:-1], p[1:-1, :-2], p[1:-1, 2:]
@@ -159,9 +161,9 @@ def lean(art, degrees, squash=1.0, room=8):
         out[0::2, 0::2] = np.where((l == u) & (l != d) & (u != r), u, big); out[0::2, 1::2] = np.where((u == r) & (u != l) & (r != d), r, big)
         out[1::2, 0::2] = np.where((d == l) & (d != r) & (l != u), l, big); out[1::2, 1::2] = np.where((r == d) & (r != u) & (d != l), d, big)
         big = out
-    b = Art(art.w + 2 * room, art.h + room); t = math.radians(degrees); foot = (b.w / 2, b.h - 2)
+    b = Art(art.w + 2 * room, art.h + room * (1 + middle)); t = math.radians(degrees); below = art.h / 2 if middle else 2; foot = (b.w / 2, b.h - below - room * middle)
     dx, dy = (b.x - foot[0]), b.y - foot[1]
-    x = (dx * math.cos(t) + dy * math.sin(t)) / squash + art.w / 2; y = dy * math.cos(t) - dx * math.sin(t) + art.h - 2
+    x = (dx * math.cos(t) + dy * math.sin(t)) / squash + art.w / 2; y = dy * math.cos(t) - dx * math.sin(t) + art.h - below
     i, j = np.floor(x * 8).astype(int), np.floor(y * 8).astype(int); ok = (i >= 0) & (j >= 0) & (i < art.w * 8) & (j < art.h * 8)
     b.a[ok] = big[j[ok], i[ok]]; return b
 

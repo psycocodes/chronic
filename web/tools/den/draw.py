@@ -58,7 +58,7 @@ def sofa(w, seats, h=51):
     return out
 
 
-picture('sofa')(lambda: sofa(146, 3, 60))
+picture('sofa')(lambda: sofa(172, 3, 68))
 picture('sofa-small')(lambda: sofa(86, 2))
 
 
@@ -385,14 +385,14 @@ def lamp(on):
     a = Art(34, 43)
     a.put(a.box(14, 27, 6, 3), 'W1')
     a.ball(17, 35.5, 8, 6, 'R0-3', dither=.3); a.put(a.box(13, 39, 8, 2), 'R1'); a.put(a.box(13, 40, 8, 1), 'R0'); a.put(a.box(13, 29, 8, 1), 'R2'); a.put(a.box(14, 29, 3, 1), 'R3')
-    a.put(a.box(12, 32, 3, 1), 'A2'); a.put(a.box(11, 33, 1, 2), 'A2')
+    a.put(a.box(12, 32, 3, 1) | a.box(11, 33, 1, 2), 'H2' if on else 'R3')
     m = a.poly((5, 1), (29, 1), (33, 27), (1, 27)); s = np.abs(a.x - 16.5) / 16
-    a.band(m, ['A1', 'A2', 'A3', 'A4'] if on else ['G1', 'G2', 'G3'], (1.08 - s * .62 - np.abs(a.y - 14) / 50) if on else .95 - s * .5 - (a.x - 16) / 60, .4)
-    cat = Art(34, 43); ink = 'W0' if on else 'N1'; eye = 'A4' if on else 'G4'
+    a.band(m, ['H0', 'H1', 'H2', 'H3'] if on else ['G1', 'G2', 'G3'], (1.14 - s * .62 - np.abs(a.y - 14) / 50) if on else .95 - s * .5 - (a.x - 16) / 60, .4)
+    cat = Art(34, 43); ink = 'W0' if on else 'N1'; eye = 'H3' if on else 'G4'
     cat.draw(CAT, 10, 6, **{'#': ink, 'o': eye}); cat.draw(CAT_SIDE, 26, 7, **{'#': ink, 'o': eye})
     left = Art(34, 43); left.draw(CAT_SIDE, 26, 7, **{'#': ink, 'o': eye}); left.flip(); cat.paste(left, 0, 0)
     cat.a[~m] = OFF; a.paste(cat, 0, 0)
-    a.put(m & (a.y < 2), 'W1'); a.put(m & (a.y > 25), 'W1'); a.put(m & (a.y > 24) & (a.y < 25), 'A1' if on else 'G1')
+    a.put(m & (a.y < 2), 'W1'); a.put(m & (a.y > 25), 'W1'); a.put(m & (a.y > 24) & (a.y < 25), 'H0' if on else 'G1')
     a.outline(); a.shade(17, 41.5, 10, 1.4); return a
 
 
@@ -420,7 +420,7 @@ def table():
 
 @picture('flowers')
 def flowers():
-    'Yellow lilies, blue hydrangeas and white roses in a white vase with a feathered glaze, after a photo of them.'
+    'Yellow lilies, blue hydrangeas and white roses in an off-white vase with a feathered glaze, after a photo of them.'
     img = Image.open(REF / 'bouquet.webp').convert('RGB'); w, h = 46, 53; big = np.asarray(img.filter(ImageFilter.MedianFilter(3)), float); H, W = big.shape[:2]; r, g, b = big[..., 0], big[..., 1], big[..., 2]
     yy, xx = np.mgrid[0:H, 0:W]; spot = lambda x, y, rx, ry: ((xx - x) / rx) ** 2 + ((yy - y) / ry) ** 2 <= 1
     vase = spot(271, 512, 104, 100) & (yy < 611) | (np.abs(xx - 268) < 44) & (yy > 380) & (yy < 440); up = (yy < 460) & ~(vase & (yy > 402))
@@ -428,10 +428,10 @@ def flowers():
     for s in ((337, 96, 30, 26), (472, 137, 38, 38), (337, 181, 44, 34), (362, 268, 52, 52), (434, 246, 28, 30), (287, 230, 50, 30), (42, 303, 33, 40), (120, 344, 28, 40)): white |= spot(*s)
     yellow = up & (r > 165) & (g > 120) & (b < g - 55) & (r > g - 5); green = up & (g > r + 3) & (g > b + 22); blue = up & (b > r + 26)
     cover = lambda m: np.asarray(Image.fromarray((m * 255).astype(np.uint8)).resize((w, h), Image.BOX), float) / 255
-    parts = [(vase, ['C2-4', 'E4-4'], 1.3, 40), (white & up, ['C2-4', 'E3-4'], 1.6, 14), (green, ['L1-4'], 1.4, 6), (blue, ['B2-5'], 1.35, 0), (yellow, ['A2-4', 'G4-4'], 1.5, 34)]
+    parts = [(vase, ['C2-4'], 1.2, 62), (white & up, ['C2-4', 'E3-4'], 1.6, 14), (green, ['L1-4'], 1.4, 6), (blue, ['B2-5'], 1.35, 0), (yellow, ['A2-4', 'G4-4'], 1.5, 34)]
     seen = np.array([cover(m) for m, *_ in parts]); best = seen.argmax(0); a = Art(w, h)
     for n, (_, ramp, c, light) in enumerate(parts): p = photo(img, w, h, ramp, c, light); k = (best == n) & (seen.max(0) > .36); a.a[k] = p.a[k]
-    pale = {'C4': 'E4', 'C3': 'E4', 'E4': 'E3', 'E3': 'C1', 'C2': 'C1'}; body = (best == 0) & (a.y > 34) & a.on(); old = a.a.copy()
+    pale = {'C4': 'C3', 'C3': 'C2', 'C2': 'C1'}; body = (best == 0) & (a.y > 34) & a.on(); old = a.a.copy()
     for c, d in pale.items(): a.a[body & (old == AT[c]) & (((a.y.astype(int)) % 3 == 0) & ((a.x + (a.y.astype(int) // 3 % 2) * 2).astype(int) % 4 > 0) | (a.y.astype(int) % 3 == 1) & ((a.x + (a.y.astype(int) // 3 % 2) * 2).astype(int) % 4 == 0))] = AT[d]  # feathers in the glaze
     a.put(a.box(19, 40, 2, 3), 'C4')
     a.outline(); wide = Art(52, 54); wide.paste(a, 3, 1); return sway(wide, 34, 4)
@@ -498,50 +498,46 @@ def clock_tail():
 
 
 HUGGED = '''
-.......nn.nn.....
-......npnnnpn....
-......npnnnpn....
-......nyn.nyn....
-....nnnyynyynnn..
-...nyyyyyyyyyyyn.
-..nyyyyyyyyyyyyyn
-..nyynnyyyynnyyyn
-..nyynwyyyynwyyyn
-..nyynnyyyynnyyyn
-..npppyynnyypppyn
-..npppyyyyyypppyn
-...nyyyynyyyyyyn.
-....nyyyyyyyyyn..
-....nyyyyyyyyyn..
-...nynyyyyyyynyn.
-....nnyyyyyyynn..
-.....nyyyyyyyn...
-.....nyyynyyyn...
-.....nnnn.nnnn...
+......nn.nn...
+.....npnnpn...
+.....npnnpn...
+....nnynnynn..
+...nyyyyyyyyn.
+..nyyyyyyyyyyn
+..nynnyyynnyyn
+..nynwyyynwyyn
+..nppyynyyppyn
+...nyyynyyyyn.
+....nyyyyyyn..
+...nnyyyyyynn.
+...nynyyyynyn.
+....nyyyyyyn..
+....nyynnyyn..
+....nnn..nnn..
 '''
 
 
 @picture('portrait')
 def portrait():
-    'Hachiware and Usagi in a chrome frame with round corners. Five frames, tipped to the left, straight, tipped to the right.'
-    img = Image.open(REF / 'hug.webp').convert('RGB'); w, h = 42, 46; big = np.asarray(img, float); r, g, b = big[..., 0], big[..., 1], big[..., 2]; lum = big.mean(2)
+    'Hachiware and Usagi in a chrome frame with round corners: straight, half tipped, tipped, always round its own middle.'
+    img = Image.open(REF / 'hug.webp').convert('RGB'); w, h = 34, 37; big = np.asarray(img, float); r, g, b = big[..., 0], big[..., 1], big[..., 2]; lum = big.mean(2)
     cover = lambda m: np.asarray(Image.fromarray((m * 255).astype(np.uint8)).resize((w, h), Image.BOX), float) / 255
     kinds = [('Y1', (b > 225) & (r < 222)), ('Y0', (b > 215) & (r < 192) & (r > 150)), ('B4', (b > 190) & (r < 150)), ('C3', (r > 244) & (b > 235)), ('G4', (r > 230) & (b < 222) & (g > 222)), ('P4', (r > 225) & (g < 214))]
-    k = np.array([cover(m & (lum > 110)) for _, m in kinds]).argmax(0); p = Art(w, h); p.a[:] = np.array([AT[n] for n, _ in kinds])[k]; p.a[p.a == AT['G4']] = AT['A4']; p.a[p.a == AT['C3']] = AT['C4']; p.put(cover(lum < 105) > .36, 'I0')
-    p.put(p.oval(22.5, 23.5, 16, 7.4) | p.oval(30, 30, 8, 7) & (p.a == AT['I0']), 'C4')
-    eye, cheek = '.nn.\nnwwn\nnwnn\nnnnn\n.nn.', '.pppp.\npnpnpp\nnpnpnp\n.pppp.'  # the faces are too small for the photo: drawn by hand, and never turned
-    faces = ((eye, 16, 20), (eye, 27, 18), (cheek, 9, 25), (cheek, 33, 21), ('nn', 17, 17), ('nn', 27, 15), ('n..n..n\n.nn.nn.', 20, 24), (HUGGED, 22, 25))
-    f = Art(52, 56); m = f.round(0, 0, 52, 56, 10); f.put(m, 'E0')
-    for d, lit, dim in ((1, 'E3', 'E1'), (2, 'C4', 'E3'), (3, 'E4', 'E2'), (4, 'E2', 'E4')):  # chrome: every step of the round edge mirrors something else
-        ring = f.round(d, d, 52 - 2 * d, 56 - 2 * d, 10 - d); f.put(ring, dim); f.put(ring & (f.x * 56 + f.y * 52 < 2912), lit)
-        if d in (2, 3): f.put(ring & (np.abs(f.x + f.y - 84) < 5), 'C4')  # a window mirrored in the lower corner
-    inner = f.round(5, 5, 42, 46, 5); pic = Art(52, 56); pic.paste(p, 5, 5); f.a[inner] = pic.a[inner]
+    k = np.array([cover(m & (lum > 110)) for _, m in kinds]).argmax(0); p = Art(w, h); p.a[:] = np.array([AT[n] for n, _ in kinds])[k]; p.a[p.a == AT['G4']] = AT['A4']; p.a[p.a == AT['C3']] = AT['C4']; p.put(cover(lum < 105) > np.where(p.y > 31, .24, .36), 'I0')
+    p.put(p.oval(18.2, 19, 13, 6) | p.oval(24.3, 24.3, 6.5, 5.7) & (p.a == AT['I0']), 'C4')
+    eye, cheek = 'nwn\nnnn\nnnn', '.pp.\npppp'  # the faces are too small for the photo: drawn by hand, and never turned
+    faces = ((eye, 13, 16), (eye, 22, 15), (cheek, 8, 20), (cheek, 27, 18), ('nn', 13, 14), ('nn', 22, 13), ('n.n.n\n.n.n.', 16, 19), (HUGGED, 18, 20))
+    f = Art(w + 8, h + 8); m = f.round(0, 0, f.w, f.h, 8); f.put(m, 'E0')
+    for d, lit, dim in ((1, 'C4', 'E2'), (2, 'E4', 'E1'), (3, 'E2', 'E4')):  # chrome: every step of the round edge mirrors something else
+        ring = f.round(d, d, f.w - 2 * d, f.h - 2 * d, 8 - d); f.put(ring, dim); f.put(ring & (f.x * f.h + f.y * f.w < f.w * f.h), lit)
+        if d < 3: f.put(ring & (np.abs(f.x + f.y - 68) < 4), 'C4')  # a window mirrored in the lower corner
+    inner = f.round(4, 4, w, h, 4); pic = Art(f.w, f.h); pic.paste(p, 4, 4); f.a[inner] = pic.a[inner]
     frames = []
-    for turn in (-6, -3, 0, 3, 6):
-        o = Art(68, 68); s, c = math.sin(math.radians(turn)), math.cos(math.radians(turn)); slide = round(-.45 * turn); o.paste(lean(f, turn, room=8) if turn else f, slide if turn else 8, 0 if turn else 8)
+    for turn in (0, 2.5, 5):
+        o = lean(f, turn, room=4, middle=True); s, c = math.sin(math.radians(turn)), math.cos(math.radians(turn))
         for rows, x, y in faces:
-            r = rows.strip('\n').split('\n'); w2, h2 = len(r[0]) / 2, len(r) / 2; u, v = x + 5 + w2 - 26, y + 5 + h2 - 54
-            o.draw(rows, round(34 + slide + u * c - v * s - w2), round(62 + u * s + v * c - h2), n='I0', w='C4', y='A4', p='P4')
+            r = rows.strip('\n').split('\n'); w2, h2 = len(r[0]) / 2, len(r) / 2; u, v = x + 4 + w2 - f.w / 2, y + 4 + h2 - f.h / 2
+            o.draw(rows, round(o.w / 2 + u * c - v * s - w2), round(o.h / 2 + u * s + v * c - h2), n='I0', w='C4', y='A4', p='P4')
         frames.append(o)
     return strip(frames)
 
@@ -559,23 +555,27 @@ def sconce():
     a.put(a.box(11, 31, 28, 2), 'W4'); a.put(a.box(11, 31, 28, 1), 'W5'); a.put(a.box(13, 33, 24, 2), 'W2'); a.outline(); return a
 
 
-def shell(on):
-    'An open clam, pink outside, after a photo of one. The pearl is a faded yellow, and lit it fills the shell with yellow light.'
-    img = Image.open(REF / 'shell.webp').convert('RGB'); w, h = 25, 23; px = lambda *pts: [((x - 55) / 460 * w, (y - 70) / 445 * h) for x, y in pts]
-    a = Art(w + 2, h + 2); b = Art(w, h)
-    lid = b.poly(*px((62, 292), (70, 240), (118, 196), (130, 160), (190, 130), (222, 100), (280, 92), (322, 76), (370, 84), (416, 98), (440, 130), (452, 176), (448, 206), (386, 236), (333, 262), (300, 262), (200, 290), (118, 314)))
-    bowl = b.poly(*px((114, 312), (200, 290), (300, 258), (340, 262), (400, 290), (490, 316), (508, 360), (490, 420), (440, 470), (380, 490), (320, 508), (262, 508), (200, 480), (140, 446), (96, 412), (90, 370)))
-    lining = b.poly(*px((74, 298), (150, 218), (240, 138), (330, 106), (420, 124), (440, 182), (380, 226), (330, 254), (210, 284), (120, 308))) | b.poly(*px((116, 330), (210, 300), (330, 272), (400, 300), (486, 330), (478, 384), (420, 426), (330, 450), (230, 458), (140, 424), (102, 380)))
+@picture('shell')
+def shell():
+    'A pink clam, after a photo of one. Lit it stands open and the pearl fills it with pink light; switched off it shuts. Three frames: open, half shut, shut.'
+    img = Image.open(REF / 'shell.webp').convert('RGB'); w, h = 25, 23; frames = []
     crop = img.crop((55, 70, 515, 515)); grey = np.asarray(crop.convert('L').resize((w, h), Image.BOX), float) / 255
-    rib = .1 * np.sin(np.arctan2(b.y - 14, b.x - 12.5) * 11)
-    b.band(lid | bowl, ['P1', 'P2', 'P3', 'P4'] if on else ['P1', 'D2', 'D3', 'P3', 'P4'], grey * 1.3 + rib, .3)
-    b.band(lining, ['A1', 'A2', 'A2', 'A3', 'A3'] if on else ['D3', 'P3', 'P4', 'P4'], (grey - .25) * 1.6 + rib * (2.6 if on else .8), .3)
-    b.put(b.edge(bowl) & (b.y < 15) & ~b.edge(lid | bowl), 'P2' if on else 'D2')
-    b.ball((288 - 55) / 460 * w, (351 - 70) / 445 * h, 4.4, 4.3, ['A4', 'P5', 'P5'] if on else ['A3', 'G4', 'A4', 'C4'], light=(-.3, -.6), bias=.2 if on else .05)
-    a.paste(b, 1, 1); a.outline(); return a
-
-
-picture('shell')(lambda: shell(True)); picture('shell-off')(lambda: shell(False))
+    LID = (62, 292), (70, 240), (118, 196), (130, 160), (190, 130), (222, 100), (280, 92), (322, 76), (370, 84), (416, 98), (440, 130), (452, 176), (448, 206), (386, 236), (333, 262), (300, 262), (200, 290), (118, 314)
+    BOWL = (114, 312), (200, 290), (300, 258), (340, 262), (400, 290), (490, 316), (508, 360), (490, 420), (440, 470), (380, 490), (320, 508), (262, 508), (200, 480), (140, 446), (96, 412), (90, 370)
+    UNDER, IN = ((74, 298), (150, 218), (240, 138), (330, 106), (420, 124), (440, 182), (380, 226), (330, 254), (210, 284), (120, 308)), ((116, 330), (210, 300), (330, 272), (400, 300), (486, 330), (478, 384), (420, 426), (330, 450), (230, 458), (140, 424), (102, 380))
+    for turn in (0, 15):
+        a = Art(w + 2, h + 2); b = Art(w, h); s, c = math.sin(math.radians(turn)), math.cos(math.radians(turn)); lit = turn == 0
+        px = lambda pts, t=False: b.poly(*[((x - 55) / 460 * w, (y - 70) / 445 * h) for x, y in ([(90 + (x - 90) * c - (y - 300) * s, 300 + (x - 90) * s + (y - 300) * c) for x, y in pts] if t else pts)])
+        lid, bowl, under, inside = px(LID, True), px(BOWL), px(UNDER, True), px(IN)
+        rib = np.sin(np.arctan2(b.y - 14, b.x - 12.5) * 11); outside, lining = ['P1', 'P2', 'P3', 'P4'], ['P2', 'P2', 'P3', 'P3', 'P4'] if lit else ['P1', 'P2', 'P2', 'P3']
+        def half(whole, part): b.band(whole, outside, grey * 1.3 + .1 * rib, .3); b.band(part, lining, (grey - .25) * 1.6 + .22 * rib, .3); b.put(b.edge(whole) & (b.y > 12), 'P2')
+        half(bowl, inside); b.ball((288 - 55) / 460 * w, (351 - 70) / 445 * h, 4.4, 4.3, ['P5', 'C4', 'C4'] if lit else ['P3', 'P4', 'P5'], light=(-.3, -.6), bias=.2 if lit else 0); half(lid, under)
+        a.paste(b, 1, 1); a.outline(); frames.append(a)
+    a = Art(w + 2, h + 2); lip = 15.5 + .9 * np.sin(a.x * 1.25); fan = np.sin(np.arctan2(a.x - 13.5, a.y - 1) * 13)  # shut: ribs run from the hinge at the back to a wavy lip
+    top = a.oval(13.5, 15.5, 11.6, 8.6) & (a.y < lip); low = a.oval(13.5, 14.5, 11.6, 9.2) & (a.y >= lip)
+    a.band(top, ['P1', 'P2', 'P3', 'P4'], .92 - np.hypot(a.x - 9, a.y - 9) / 26 + .16 * fan, .2); a.band(low, ['P1', 'P2', 'P3'], .8 - (a.y - 15) / 12 - np.abs(a.x - 11) / 30 + .16 * np.sin(np.arctan2(a.x - 13.5, 28 - a.y) * 13), .2)
+    a.put((top | low) & (np.abs(a.y - lip) < .7), 'P0'); a.put(a.path([(8, 10), (10, 9)]) | a.path([(7, 12), (7, 12)]), 'P5'); a.outline(); frames.append(a)
+    return strip(frames)
 
 
 @picture('beads')
@@ -621,17 +621,17 @@ def monstera():
 
 @picture('strelitzia')
 def strelitzia():
-    W, H = 44, 72; a = Art(W, H); foot = (22, 59)
+    W, H = 50, 88; a = Art(W, H); foot = (25, 75)
     def blade(x, y, rx, ry, t, bias=0):
         l = Art(W, H); u, v = l._turn(x, y, t); m = (np.abs(u) < rx * np.clip(1 - np.abs(v / ry) ** 2.2, 0, 1))
         l.band(m, 'L1-4', .68 + bias - .3 * (u > 0) - .1 * v / ry, .3); l.put(m & (np.abs(u) < .55), 'L4')
         l.put(m & (np.abs(u) > .55) & ((v + np.abs(u) * .8).astype(int) % 4 == 0) & (u < 0), 'L2')
         l.outline(); a.paste(l, 0, 0)
-    for p in ((21, 22), (31, 27), (11, 34), (32, 42), (13, 47)): a.put(a.curve(foot, (22, 45), p), 'L2'); a.put(a.curve((23, 59), (23, 45), (p[0] + 1, p[1])), 'L1')
+    for p in ((24, 28), (35, 33), (13, 42), (36, 54), (14, 59)): a.put(a.curve(foot, (25, 58), p), 'L2'); a.put(a.curve((26, 75), (26, 58), (p[0] + 1, p[1])), 'L1')
     a.outline()
-    for q in ((32, 41, 3.6, 9, 38, -.14), (12, 45, 3.6, 9, -38, -.12), (32, 22, 4, 12, 28, -.06), (11, 29, 4.2, 12, -24, -.04), (21, 14, 5.6, 14, 4, .06)): blade(*q)
-    p = Art(W, H); pot(p, 22, 57, 15, 12, ['R0', 'R1', 'R2', 'R3']); p.put(p.box(15, 57, 14, 1), 'W0'); p.outline(); a.paste(p, 0, 0)
-    a.shade(22, 69.5, 10, 1.8); return sway(a, 58, 4)
+    for q in ((37, 51, 4.2, 11, 38, -.14), (13, 56, 4.2, 11, -38, -.12), (37, 27, 4.8, 15, 26, -.06), (12, 34, 5, 15, -22, -.04), (24, 17, 6.6, 17, 4, .06)): blade(*q)
+    p = Art(W, H); pot(p, 25, 73, 15, 12, ['R0', 'R1', 'R2', 'R3']); p.put(p.box(18, 73, 14, 1), 'W0'); p.outline(); a.paste(p, 0, 0)
+    a.shade(25, 85.5, 10, 1.8); return sway(a, 74, 4)
 
 
 # ---------- the rug: a compact disc, seen from the sofa ----------
@@ -648,7 +648,7 @@ def rug(w, h):
     return a
 
 
-picture('rug')(lambda: rug(176, 42)); picture('rug-small')(lambda: rug(94, 30))
+picture('rug')(lambda: rug(202, 44)); picture('rug-small')(lambda: rug(94, 30))
 
 
 # ---------- the way up ----------
@@ -835,7 +835,17 @@ def cone():
     return light((.52 * room + .3 * halo + .28 * beam + .32 * pool) * np.clip((228 - y) / 62, 0, 1), 24)
 
 
-picture('glow-room')(cone); picture('glow-lamp')(lambda: glow(150, 150)); picture('glow-small')(lambda: glow(64, 64, 1.8))
+def ripple():
+    'What the water throws on the wall and the floor round the aquarium: flat spots of light, in four steps that run into each other.'
+    y, x = np.mgrid[0:130, 0:190] + .5; fall = np.clip(1 - np.hypot((x - 95) / 95, (y - 62) / 65), 0, 1) ** .6; out = Image.new('RGB', (760, 130))
+    fall[(np.abs(x - 92) < 31) & (y > 28) & (y < 78)] = 0  # not on the aquarium itself
+    for k in range(4):
+        t = k * math.pi / 2; spots = np.sin(x / 4.6 + 1.2 * np.sin(y / 9 + t)) * np.sin(y / 2.1 + 1.6 * np.sin(x / 13 - t))
+        out.paste(light(fall * np.clip(spots * 1.8 - .75, 0, 1), 4), (190 * k, 0))
+    return out
+
+
+picture('glow-water')(ripple); picture('glow-room')(cone); picture('glow-lamp')(lambda: glow(150, 150)); picture('glow-small')(lambda: glow(64, 64, 1.8))
 
 
 if __name__ == '__main__':
