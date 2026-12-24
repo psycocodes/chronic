@@ -2,10 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon, TitleBar, go, saveFile, store } from './ui.jsx';
 import { redact } from './lib/payload.js';
-import { keepsakeData, referenceDeck } from './lib/reference-deck.js';
+import { KEEPSAKE_NAME, keepsakeData, referenceDeck } from './lib/reference-deck.js';
 import { FORMATS, LOOKS, TINTS, W, asFile, canvas, findPerson, loadImage } from './lib/keepsake.js';
 import { FONTS, LETTERS, shoot } from './lib/keepsake-parts.js';
 import { catKey } from './lib/cats.js';
+import { short } from './lib/fit-name.js';
 import { fetchArt, kitArt, makeKit } from './lib/keepsake-kit.js';
 import { CUT, SHEET } from './lib/keepsake-stickers.js';
 import { STICKERS, readable, stickerSize } from './lib/keepsake-common.js';
@@ -171,7 +172,7 @@ export default function Studio({ exit }) {
   const data = useMemo(() => {
     if (!me) return null;
     const deck = referenceDeck(redact(me));
-    return { ...keepsakeData(me, deck), name: me.name || 'Me', apps: (deck.find((card) => card.id === 3)?.data.rows ?? []).filter((app) => !app.masked).map(({ name, time }) => ({ name, time })) };
+    return { ...keepsakeData(me, deck), name: me.name || 'Me', apps: (deck.find((card) => card.id === 3)?.data.rows ?? []).filter((app) => !app.masked).map(({ name, time }) => ({ app: name, name: short(name, KEEPSAKE_NAME), time })) };
   }, [me]);
   const [version, setVersion] = useState(FIRST), [designs, setDesigns] = useState({}), [off, setOff] = useState([]), [photos, setPhotos] = useState([]);
   const [sitter, setSitter] = useState(null), [opened, setOpened] = useState(false), [scene, setScene] = useState(null);

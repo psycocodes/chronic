@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import QRCode from 'qrcode';
 import { AVATARS, isCutout } from './lib/avatars.js';
+import { isPhoto } from './lib/photo.js';
 import { newMemberId } from './lib/sanitize.js';
 import { PATHS } from './lib/hand-paths.js';
 import { ICONS } from './icons.js';
@@ -85,9 +86,11 @@ export function QR({ text, label, dark = '#251b4b' }) {
 
 // ---------- avatars ----------
 const discs = ['#f8ed9e', '#c7d3ff', '#efc0ec', '#ffcf9f', '#bfe6d0', '#ffb3b8', '#bfe9f5', '#dfe99a'];
+/** A person's name in a headline. One long word shrinks to fit instead of breaking in the middle. */
+export const Who = ({ name }) => <span className="who" style={{ '--n': Math.max(...name.split(' ').map((word) => word.length)) }}>{name}</span>;
 export function Avatar({ name, size }) {
   return <span className={isCutout(name) ? 'avatar' : 'avatar is-round'} style={{ '--avatar': discs[AVATARS.indexOf(name) % discs.length], ...(size ? { '--size': `${size}px` } : {}) }}>
-    <img src={`/assets/room/avatar-${name}.webp`} alt="" draggable="false" />
+    <img src={isPhoto(name) ? name : `/assets/room/avatar-${name}.webp`} alt="" draggable="false" />
   </span>;
 }
 

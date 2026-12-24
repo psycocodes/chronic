@@ -1,6 +1,7 @@
 import { CATS } from './categories.js';
 import { TYPES, typeByApps, typeOf } from './cats.js';
 import { nightShare, peakHour } from './compare.js';
+import { short } from './fit-name.js';
 import { fmt, isoDate } from './payload.js';
 
 const DAY = 86400;
@@ -187,10 +188,12 @@ export function referenceDeck(p) {
 }
 
 /** What the keepsake is made of: the figures from the slides, and the total in days. */
+/** The longest app name a keepsake prints. More than this gets too small to read. */
+export const KEEPSAKE_NAME = 18;
 export function keepsakeData(p, cards = referenceDeck(p)) {
   const stat = (id) => cards.find((card) => card.id === id)?.data;
   const apps = stat(3)?.rows.filter((row) => !row.masked) ?? [];
-  const pillow = ({ name, time }) => ({ app: name, value: time, label: name });
+  const pillow = ({ name, time }) => ({ app: name, value: time, label: short(name, KEEPSAKE_NAME) });
   const items = [
     apps[0] && pillow(apps[0]),
     stat(4) && { art: 'balloon', value: stat(4).categories[0].percent + '%', label: stat(4).categories[0].label },
@@ -199,7 +202,7 @@ export function keepsakeData(p, cards = referenceDeck(p)) {
     stat(6) && { art: 'nokia', value: stat(6).usage, label: 'mobile data' },
     stat(13) && { art: 'puzzle', value: number(stat(13).daily), label: 'pings a day' },
     stat(14) && { art: 'typewriter', value: number(stat(14).shares), label: 'things shared' },
-    stat(10) && { art: 'envelope', value: 'Since ' + stat(10).year, label: stat(10).app },
+    stat(10) && { art: 'envelope', value: 'Since ' + stat(10).year, label: short(stat(10).app, KEEPSAKE_NAME) },
     stat(12) && { art: 'sign', value: number(stat(12).count), label: 'quick checks a day' },
   ].filter(Boolean);
   // A phone that shares fewer stats still gets a full set.

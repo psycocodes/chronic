@@ -1,5 +1,6 @@
 import { currentAvatar } from './avatars.js';
 import { CATS } from './categories.js';
+import { PHOTO_SIDE, isPhoto, photoSide } from './photo.js';
 
 // Server-side trust boundary: rebuild a room member from whitelisted, bounded fields only.
 const num = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : undefined);
@@ -18,9 +19,10 @@ export function sanitizeMember(m) {
   }));
   const cats = {};
   for (const k of Object.keys(CATS)) { const v = num(m.cats?.[k], 0, DAY); if (v) cats[k] = v; }
+  const face = currentAvatar(m.avatar);
   const out = {
     name,
-    ...(currentAvatar(m.avatar) ? { avatar: currentAvatar(m.avatar) } : {}),
+    ...(face && (!isPhoto(face) || photoSide(face) <= PHOTO_SIDE) ? { avatar: face } : {}),
     src: ['android', 'ios', 'manual', 'demo'].includes(m.src) ? m.src : 'manual',
     days: num(m.days, 1, 400) ?? 1,
     dailySecs: num(m.dailySecs, 0, DAY) ?? 0,

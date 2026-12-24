@@ -1,9 +1,11 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, QR, go, usePath, store, Avatar, Hand, Icon, TitleBar, APK, androidConnect, iosRun, platform, SHORTCUT_ICLOUD, SHORTCUT_NAME } from './ui.jsx';
+import { Link, QR, go, usePath, store, Avatar, Hand, Icon, TitleBar, APK, androidConnect, iosRun, platform, SHORTCUT_ICLOUD, SHORTCUT_NAME, Who } from './ui.jsx';
 import { rawFromHash, parseHash, normalize, redact, fmt, textToB64url, b64ToText } from './lib/payload.js';
 import { newPairCode, newTypedCode, fromTyped, isPairCode, sendWrap, receiveWrap, forgetWrap } from './lib/pair.js';
 import { SENSITIVE, CATS } from './lib/categories.js';
-import { AVATARS, AVATAR_NAMES, avatarOf, randomAvatar, randomName } from './lib/avatars.js';
+import { avatarOf, randomAvatar, randomName } from './lib/avatars.js';
+import { isPhoto } from './lib/photo.js';
+import { AvatarPicker, ChangeFace } from './face.jsx';
 import { MEMBER_RE, ROOM_RE, newMemberId, sanitizeMember } from './lib/sanitize.js';
 import { referenceDeck } from './lib/reference-deck.js';
 import { FooterNav, ReferenceHome, ReferenceNav } from './reference-home.jsx';
@@ -51,7 +53,8 @@ function RoomDoor() {
         <h2>No code yet?</h2>
         <p>Start a room and send the link. You’ll get a blend with each friend, a yearbook full of awards, and a leaderboard. Android and iPhone play on the same terms.</p>
         <p className="door-friends">{['smug-yellow', 'rainbow-unicorn', 'white-rabbit', 'megamind'].map((name, i) => <span key={name} style={{ '--i': i }}><Avatar name={name} size={62} /></span>)}</p>
-        <div className="door-actions">{me ? <CreateRoom p={me} /> : <Link to="/start" className="btn alt">Make my wrap first<Icon name="next" /></Link>}</div>
+        {me && <ChangeFace />}
+        <div className="door-actions">{me ? <CreateRoom /> : <Link to="/start" className="btn alt">Make my wrap first<Icon name="next" /></Link>}</div>
       </div>
     </div>
     <MyRooms />
@@ -132,7 +135,7 @@ function Privacy() {
     <Window title="privacy.exe" className="privacy">
       <section><Icon name="lock" /><div><h2>On your own, nothing we can read.</h2><p>Your numbers go from your phone’s settings straight to its browser and stay there. There’s no account. Photos you add to a keepsake stay on your device too.</p>
         <p>Want it on a computer? If you tap <b>Send to my computer</b>, your phone locks your wrap and passes it through our server. It takes the code you scanned or typed to unlock it, and that code never reaches us. The wrap is deleted when it arrives, or after 30 minutes. A random ID goes with it, so your friends’ rooms count both devices as one person.</p></div></section>
-      <section><Icon name="friends" /><div><h2>In a room, a summary.</h2><p>Starting or joining a room uploads your name and face, your screen time by app, category, hour and day, your unlocks and notifications, and your longest session. You <Link to="/me">choose which app names show</Link>, and hidden ones aren’t sent.</p>
+      <section><Icon name="friends" /><div><h2>In a room, a summary.</h2><p>Starting or joining a room uploads your name and face (your photo, if you picked one), your screen time by app, category, hour and day, your unlocks and notifications, and your longest session. You <Link to="/me">choose which app names show</Link>, and hidden ones aren’t sent.</p>
         <p>Anyone with the room code can see it. Rooms don’t delete themselves yet.</p></div></section>
       <section><Icon name="look" /><div><h2>On this site, page counts.</h2><p>We count visits to see which pages people open. Your numbers and room codes are never part of that.</p></div></section>
     </Window>
@@ -156,12 +159,6 @@ function Shell({ step, children }) {
 
 export function Window({ title, className = '', children }) {
   return <section className={`win ${className}`}><TitleBar>{title}</TitleBar><div className="win-body">{children}</div></section>;
-}
-
-export function AvatarPicker({ value, onChange }) {
-  return <fieldset className="avatar-picker"><legend>Pick your face</legend>
-    <div>{AVATARS.map((name) => <button key={name} type="button" aria-pressed={value === name} aria-label={AVATAR_NAMES[name]} title={AVATAR_NAMES[name]} onClick={() => onChange(name)}><Avatar name={name} /></button>)}</div>
-  </fieldset>;
 }
 
 const NameIdea = ({ onClick, children = 'Give me one' }) => <button type="button" className="btn quiet" onClick={onClick}><Icon name="shuffle" />{children}</button>;
@@ -200,15 +197,16 @@ function Start() {
 
 // The name typed on a computer, and the code that brings the wrap back to it, ride along in the QR code's #fragment,
 // which is never sent to a server.
-const handoff = (draft, pair) => `#${draft ? `me=${textToB64url(JSON.stringify([draft.name, draft.avatar]))}&` : ''}pc=${pair}`;
+// A photo stays out of links, so for that the phone gets no face, and `arrive` puts the photo back.
+const handoff = (draft, pair) => `#${draft ? `me=${textToB64url(JSON.stringify([draft.name, isPhoto(draft.avatar) ? null : draft.avatar]))}&` : ''}pc=${pair}`;
 function useHandoff() {
   useState(() => {
     const { me, pc } = parseHash(location.hash);
     if (isPairCode(pc)) store.setComputer(pc);
     if (me) {
       try {
-        const [name, avatar] = JSON.parse(b64ToText(me));
-        store.setDraft({ name: String(name).slice(0, 24), avatar: avatarOf({ avatar, name }) });
+        const [name, avatar] = JSON.parse(b64ToText(me)), own = (store.draft() || store.me())?.avatar;
+        store.setDraft({ name: String(name).slice(0, 24), avatar: avatarOf({ avatar: avatar ?? (isPhoto(own) ? own : null), name: String(name).slice(0, 24) }) });
       } catch { /* a mangled code just means typing the name again */ }
     }
     if (me || pc) history.replaceState(null, '', location.pathname + location.search);
@@ -220,6 +218,8 @@ function arrive({ who, ...sent }, code) {
   // The app sends bare numbers, and a phone that never asked for a name sends "you". Either way, the name typed here is the right one.
   const known = store.draft() || store.me();
   const p = typeof sent.name !== 'string' ? profileOf(sent) : sent.name === 'you' && known ? { ...sent, name: known.name, avatar: avatarOf(known) } : sent;
+  // The phone filled in for a photo it was never given.
+  if (isPhoto(known?.avatar) && p.avatar === avatarOf({ name: known.name })) p.avatar = known.avatar;
   store.setMe(p);
   // An older app sends no id. A new one is safer than keeping the id of whoever's wrap was here before.
   store.setWho(MEMBER_RE.test(who) ? who : newMemberId());
@@ -315,7 +315,7 @@ function usePending() {
 function ConnectHead({ phone, other, room }) {
   const [name] = useState(() => { const known = (store.draft() || store.me())?.name?.trim(); return known === 'you' ? '' : known; });
   return <div className="connect-head">
-    <h1>{name ? <>{name}, hand<br />over the <em>{phone}</em>.</> : <>Hand over<br />the <em>{phone}</em>.</>}</h1>
+    <h1>{name ? <><Who name={name} />, hand<br />over the <em>{phone}</em>.</> : <>Hand over<br />the <em>{phone}</em>.</>}</h1>
     <p>{room && <>You’ll land in room <b>{room}</b> when you’re done. </>}Not on {phone}? <Link to={other}>Switch to {phone === 'iPhone' ? 'Android' : 'iPhone'}</Link></p>
   </div>;
 }
@@ -468,7 +468,7 @@ function Me() {
   const onPhone = platform() !== 'desktop';
   const named = p.name.trim() && p.name !== 'you';
   return <Shell step={2}>
-    <h1>{named ? <>{p.name}, it’s<br /><em>wrapped</em>.</> : <>It’s all<br /><em>wrapped</em>.</>}<Hand id="ready" className="beside" /></h1>
+    <h1>{named ? <><Who name={p.name} />, it’s<br /><em>wrapped</em>.</> : <>It’s all<br /><em>wrapped</em>.</>}<Hand id="ready" className="beside" /></h1>
     <Window title="your_wrap.exe" className="ready-window">
       <div className="ready">
         <Link to="/wrap" className="ready-play" aria-label="Play my wrap"><img className="ready-closed" src="/assets/reference/folder-closed.png" alt="" /><img className="ready-open" src="/assets/reference/open-wrap-fish.png" alt="" /><span>{ready < cards.length ? `loading ${ready}/${cards.length}` : `${cards.length} slides`}</span></Link>
@@ -489,18 +489,19 @@ function Me() {
       </details>
     </Window>
     <div className="after-wrap"><h2>Then compare with friends.</h2>
-      <Friends p={p} label="Start a room" /></div>
+      <Friends label="Start a room" /></div>
     <p className="have-code">Seen it already? <Link to="/done">Save your slides or make the video</Link>.</p>
   </Shell>;
 }
 
-export function CreateRoom({ p, label = 'Start a room', className = 'btn alt' }) {
+/** Uses the wrap as it is when the button is pressed, so a face changed a moment ago counts. */
+export function CreateRoom({ label = 'Start a room', className = 'btn alt' }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
   const create = async () => {
     setBusy(true); setErr(null);
     try {
-      const res = await fetch('/api/room', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ memberId: store.who(), member: sanitizeMember(redact(p)) }) });
+      const res = await fetch('/api/room', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ memberId: store.who(), member: sanitizeMember(redact(store.me())) }) });
       const j = await res.json();
       if (!res.ok) throw new Error();
       store.setRoom(j.code, j.memberId, j.publicId);
@@ -523,19 +524,19 @@ function Done() {
   const cards = useMemo(() => (p ? referenceDeck(redact(p)) : []), [p]);
   useEffect(() => { if (p) sound.play('boot'); else go('/start', true); }, [p]);
   if (!p) return null;
-  return <Shell step={2}><h1>That was<br /><em>your {p.year ? 'year' : `${p.days} days`}</em>.</h1><p className="rewatch"><Link to="/wrap" className="btn quiet">Rewatch my wrap<Icon name="retry" /></Link></p><Gallery cards={cards} name={`chronic-${p.name}`} friends={<Friends p={p} label="Start a room" />} /></Shell>;
+  return <Shell step={2}><h1>That was<br /><em>your {p.year ? 'year' : `${p.days} days`}</em>.</h1><p className="rewatch"><Link to="/wrap" className="btn quiet">Rewatch my wrap<Icon name="retry" /></Link></p><Gallery cards={cards} name={`chronic-${p.name}`} friends={<Friends label="Start a room" />} /></Shell>;
 }
 
-function Friends({ p, label = 'Compare with friends' }) {
+function Friends({ label = 'Compare with friends' }) {
   const pending = store.pending();
-  return pending ? <Link to={`/r/${pending}`} className="btn alt">Join room {pending}<Icon name="join" /></Link> : <CreateRoom p={p} label={label} />;
+  return pending ? <Link to={`/r/${pending}`} className="btn alt">Join room {pending}<Icon name="join" /></Link> : <CreateRoom label={label} />;
 }
 
 function Keepsake() {
   const [p] = useState(store.me);
   return <Shell step={2}>
     <h1>Make it<br /><em>yours</em>.</h1>
-    <Window title="keepsake.exe" className="studio-window"><Suspense fallback={<p>Opening the studio…</p>}><Studio exit={p && <Friends p={p} />} /></Suspense></Window>
+    <Window title="keepsake.exe" className="studio-window"><Suspense fallback={<p>Opening the studio…</p>}><Studio exit={p && <Friends />} /></Suspense></Window>
   </Shell>;
 }
 

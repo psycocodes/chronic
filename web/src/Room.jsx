@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Avatar, CardBack, Hand, Icon, Link, QR, TitleBar, store } from './ui.jsx';
+import { Avatar, CardBack, Hand, Icon, Link, QR, TitleBar, store, Who } from './ui.jsx';
 import { CreateRoom, Window } from './App.jsx';
 import { FooterNav, ReferenceNav } from './reference-home.jsx';
 import { ReferenceArt } from './reference-art.jsx';
@@ -8,6 +8,7 @@ import { Portrait, roomScenes } from './room-art.jsx';
 import { ShareCard } from './gallery.jsx';
 import { Scenery } from './scenery.jsx';
 import { avatarOf } from './lib/avatars.js';
+import { ChangeFace } from './face.jsx';
 import { group, looksSame } from './lib/compare.js';
 import { fmt, redact } from './lib/payload.js';
 import { duoDeck, groupCard, leaderboard, yearbook } from './lib/room-deck.js';
@@ -125,20 +126,22 @@ export default function Room({ code }) {
         {twin ? <><Avatar name={avatarOf(twin)} size={110} /><div><h2>Is this you?</h2>
           <p><b>{twin.name}</b> is already in this room with almost the same numbers as yours.</p>
           <p className="room-links"><button className="btn" onClick={() => { store.setRoom(code, undefined, twin.id); store.setPending(null); setState((s) => ({ ...s })); }}>Yes, that’s me<Icon name="join" /></button><button className="btn quiet" onClick={() => setNotMe(true)}>No, that’s someone else<Icon name="next" /></button></p></div></>
-          : me ? <><Avatar name={avatarOf(me)} size={110} /><div><h2>{myId ? 'You’re not in this room any more.' : `Jump in, ${me.name}.`}</h2>
+          : me ? <><Avatar name={avatarOf(me)} size={110} /><div><h2>{myId ? 'You’re not in this room any more.' : <>Jump in, <Who name={me.name} />.</>}</h2>
           <p>The room will see your daily average ({fmt(me.dailySecs)}), your categories, and the app names you chose to show. <Link to="/me">Change what’s shown</Link></p>
+          <ChangeFace onChange={() => setState((s) => ({ ...s }))} />
           <button className="btn" onClick={join} disabled={joining}>{joining ? 'Joining…' : 'Join the room'}<Icon name="join" /></button></div></>
           : <div><h2>First, your numbers.</h2><p>Connect your phone, watch your own wrap, and you’ll land right back here.</p><Link className="btn" to={`/start?room=${code}`}>Make my wrap<Icon name="next" /></Link></div>}
       </Window>}
 
       {compare && <Together code={code} members={members} myId={myId} />}
-      {mine && me && <div className="room-end"><h2>New numbers?</h2><p>{myKey ? 'Your card here is a snapshot. Connect your phone again whenever you like, then update it.' : 'Your card here is a snapshot. You can update it on the device you joined with.'}</p>
-          <p className="room-links">{myKey && <button className="btn" onClick={join} disabled={joining}>{joining ? 'Updating…' : 'Update my card'}<Icon name="retry" /></button>}<CreateRoom p={me} label="Start another room" className="link" /></p></div>}
+      {mine && me && <div className="room-end"><h2>New numbers?</h2><p>{myKey ? 'Your card here is a snapshot. Connect your phone again or change your face whenever you like, then update it.' : 'Your card here is a snapshot. You can update it on the device you joined with.'}</p>
+          {myKey && <ChangeFace />}
+          <p className="room-links">{myKey && <button className="btn" onClick={join} disabled={joining}>{joining ? 'Updating…' : 'Update my card'}<Icon name="retry" /></button>}<CreateRoom label="Start another room" className="link" /></p></div>}
     </main>
     <FooterNav />
     {kicking && <ReferenceDialog title={`Remove ${kicking.name}`} className="ref-site ask-dialog" onClose={() => setKicking(null)}>
       {({ requestClose }) => <section className="win"><TitleBar onClose={requestClose}>room.exe</TitleBar><div className="win-body"><Avatar name={avatarOf(kicking)} size={76} />
-        <div><h2>Remove {kicking.name}?</h2><p>Their card leaves the room for everyone. They can come back if they still have the code.</p></div>
+        <div><h2>Remove <Who name={kicking.name} />?</h2><p>Their card leaves the room for everyone. They can come back if they still have the code.</p></div>
         <div className="ask-buttons"><button type="button" className="btn" onClick={() => { kick(kicking); requestClose(); }}>Remove<Icon name="close" /></button><button type="button" className="btn quiet" onClick={requestClose}>Cancel<Icon name="back" /></button></div></div></section>}
     </ReferenceDialog>}
   </div>;
@@ -163,7 +166,7 @@ function Together({ code, members, myId }) {
   return <>
     <section id="slides" className="room-slides" aria-label="Your blend">
       <fieldset className="blend-pick"><legend>{others.length > 1 ? 'Blend me with' : `You and ${friend.name}`}</legend>
-        {others.length > 1 && <div>{others.map((m) => <button key={m.id} type="button" aria-pressed={m === friend} onClick={() => { setPick(m.id); setFront(null); }}><Avatar name={avatarOf(m)} size={58} />{m.name}</button>)}</div>}</fieldset>
+        {others.length > 1 && <div>{others.map((m) => <button key={m.id} type="button" aria-pressed={m === friend} onClick={() => { setPick(m.id); setFront(null); }}><Avatar name={avatarOf(m)} size={58} /><span>{m.name}</span></button>)}</div>}</fieldset>
       <div className="blend-deck">{cards.map((card, i) => { const step = i - at, far = Math.abs(step); return <button key={card.id} type="button" className="blend-card" style={{ '--step': step, '--far': far }}
         tabIndex={played && far < 3 ? undefined : -1} aria-hidden={!played || far > 2} aria-label={card.label} onClick={() => (played && step ? setFront(i) : setPlaying(true))}>{played ? <ReferenceArt card={card} /> : <CardBack n={i} />}</button>; })}</div>
       <button type="button" className="btn big" onClick={() => setPlaying(true)}>{played ? 'Play it again' : 'Play our blend'}<Icon name={played ? 'retry' : 'play'} /></button>

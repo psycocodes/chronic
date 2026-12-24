@@ -1,4 +1,5 @@
 import { typeOf } from './cats.js';
+import { isPhoto } from './photo.js';
 
 // The round portraits, then two halftone fish cut out of the wrap.
 const CUTOUTS = ['goldfish', 'red-fish'];
@@ -15,7 +16,8 @@ export const isCutout = (name) => CUTOUTS.includes(name);
 
 // Six cats that used to be on the list. People who picked one, here or in a room, get the closest face that still is.
 const RETIRED = new Map([['clockwatcher', 'white-rabbit'], ['scroller', 'megamind'], ['royal', 'rainbow-unicorn'], ['hero', 'smug-yellow'], ['night-owl', 'hooded-sponge'], ['high-five', 'lollipop-dog']]);
-export const currentAvatar = (name) => (AVATARS.includes(name) ? name : RETIRED.get(name));
+/** A face from the list or someone's own photo. Anything else is nothing. */
+export const currentAvatar = (name) => (AVATARS.includes(name) || isPhoto(name) ? name : RETIRED.get(name));
 
 // Members saved before avatars existed get a stable one from their id.
 export function avatarOf(member) {
