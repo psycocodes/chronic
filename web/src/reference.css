@@ -259,7 +259,6 @@ img.ref-full { object-fit: cover; }
 .ref-led { position: absolute; left: 15%; top: 34%; width: 85%; height: 61%; overflow: visible; }
 .ref-art-15 { color: #ff9878; }
 .ref-cat { bottom: 8.1%; right: 3%; width: 56%; height: 36%; object-fit: contain; object-position: right bottom; }
-.ref-cat.pacer, .ref-cat.night-owl { width: 48%; height: 43%; }
 .ref-type { position: absolute; left: 5.7%; top: 24%; width: 51%; }
 .ref-type span { font: 700 3.5cqw/1.05 var(--ref-mono); letter-spacing: .11em; }
 .ref-type h2 { color: #ff754f; font-size: 15.3cqw; }
@@ -389,6 +388,7 @@ img.ref-full { object-fit: cover; }
 .finale-pane small { display: block; color: #6e7894; font-size: 3.4cqw; line-height: 1.2; }
 .finale-pane p { margin: 1.8cqw 0 0; padding-left: 2.6cqw; color: #251b4b; font-size: 5cqw; line-height: 1.18; }
 .finale-face { box-sizing: border-box; display: grid; place-items: end center; align-self: end; height: 40cqw; padding: 1.4cqw; background: #fff linear-gradient(#fff, #dbe7fb) content-box; box-shadow: .3cqw .6cqw 1.4cqw #24408a40; }
+.finale-face { overflow: hidden; } .finale-face .live-cat { width: 47cqw; height: 47cqw; margin: -10cqw -8cqw -4.4cqw; }
 .finale-face img { width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; object-position: 50% 100%; }
 .finale-type { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; height: 10.5cqw; padding: 0 1.4cqw 0 3cqw; }
 .finale-type i { width: .4cqw; height: 5.4cqw; background: #251b4b; animation: finale-caret 1s steps(1) infinite; }

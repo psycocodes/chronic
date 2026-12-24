@@ -6,8 +6,8 @@ import { SENSITIVE, CATS } from './lib/categories.js';
 import { avatarOf, randomAvatar, randomName } from './lib/avatars.js';
 import { isPhoto } from './lib/photo.js';
 import { AvatarPicker, ChangeFace } from './face.jsx';
-import { MEMBER_RE, ROOM_RE, newMemberId, sanitizeMember } from './lib/sanitize.js';
-import { referenceDeck } from './lib/reference-deck.js';
+import { MEMBER_RE, ROOM_RE, newMemberId } from './lib/sanitize.js';
+import { memberOf, referenceDeck } from './lib/reference-deck.js';
 import { FooterNav, ReferenceHome, ReferenceNav } from './reference-home.jsx';
 import { ReferenceStory, useWarmDeck } from './reference-player.jsx';
 import Room from './Room.jsx';
@@ -16,7 +16,7 @@ import { Gallery } from './gallery.jsx';
 import { finaleCard } from './lib/finale.js';
 import { placeOf, sound } from './sound.js';
 import { Scenery } from './scenery.jsx';
-import { Stepper, Phones, CopyText, AndroidScreens, IosScreens, Action } from './onboard.jsx';
+import { Stepper, Phones, CopyText, AndroidScreens, IosScreens } from './onboard.jsx';
 
 const Studio = lazy(() => import('./keepsake.jsx'));
 const Debug = import.meta.env.DEV ? lazy(() => import('./debug.jsx')) : null;
@@ -320,9 +320,9 @@ function ConnectHead({ phone, other, room }) {
   </div>;
 }
 
-function OnPhone({ path, room, phone, pair }) {
+function OnPhone({ path, room, phone, pair, children }) {
   return <div className="on-phone"><QR text={`${location.origin}${path}${room ? `?room=${room}` : ''}${handoff(store.draft(), pair)}`} label={`Scan with your ${phone}`} />
-    <p>Your numbers live on your phone, so the next part happens there. Scan this and carry on. When you’re done, tap <b>Send to my computer</b> and your wrap opens right here.</p></div>;
+    <div><p>Scan this with your {phone}. It opens this page there, with your name{room && ' and room'} already filled in.</p>{children}</div></div>;
 }
 
 const Help = ({ id, children }) => <p><a href={`https://support.google.com/android/answer/${id}`} target="_blank" rel="noreferrer">{children}</a></p>;
@@ -338,7 +338,7 @@ function ConnectAndroid() {
   const openApp = here && <a className="btn" href={androidConnect(room, store.computer())}>Open Chronic<Icon name="open" /></a>;
   const steps = [
     { title: 'Get the Chronic app', short: 'Install', next: 'It’s installed',
-      body: <>{!here && <OnPhone path="/connect/android" room={room} phone="Android phone" pair={pair} />}
+      body: <>{!here && <OnPhone path="/connect/android" room={room} phone="Android phone" pair={pair}><p>Carry on from there. When you’re done, tap <b>Send to my computer</b> and your wrap opens right here.</p></OnPhone>}
         <p>Chronic isn’t on Google Play, so Android checks with you before it installs. You only do this once.</p></>,
       action: here && <a className="btn" href={APK.app} download>Download the app<Icon name="download" /></a>,
       phones: <><AndroidScreens.Download /><AndroidScreens.AllowSource /><AndroidScreens.Install /></>,
@@ -366,41 +366,27 @@ function ConnectAndroid() {
 function ConnectIos() {
   useHandoff();
   const room = usePending();
-  const site = location.origin;
   const here = platform() === 'ios';
   const pair = usePair(!here);
   const [me] = useState(store.me);
-  const recipe = <ol className="sc-list">
-    <Action icon="＋" title={<>New shortcut, named <code>{SHORTCUT_NAME}</code></>}>Tap ⓘ. Under Receive choose <b>Text</b>, and set “If there’s no input” to <b>Continue</b>.</Action>
-    <Action icon="⏳" title="Get App & Website Activity">It starts on <b>Today</b>. Tap that and pick <b>Last week</b>. Then tap <b>›</b> and set the type to <b>Apps</b>.</Action>
-    <Action icon="↻" title="Repeat with Each">Item in <b>Activity</b>.</Action>
-    <Action icon="T" title="Text, inside the repeat"><code>[Repeat Item › App]::[Repeat Item › Duration]</code></Action>
-    <Action icon="≡" title="Combine Text">Repeat Results, separated by <b>New Lines</b>.</Action>
-    <Action icon="%" title="URL Encode">The combined text.</Action>
-    <Action icon="T" title="Text"><code>{site}/import#days=7&room=[Shortcut Input]&ios=[URL Encoded Text]</code></Action>
-    <Action icon="↗" title="Open URLs">The text above.</Action>
-  </ol>;
-  const describe = `Make a shortcut named "${SHORTCUT_NAME}". It receives text as input, and continues if there is no input.
-1. Get App & Website Activity for Last week (not Today), for apps.
-2. Repeat with each item in that data: make a text with the app's name, then ::, then its duration in seconds.
-3. Combine the repeat results with new lines.
-4. URL encode the combined text.
-5. Make this text: ${site}/import#days=7&room=[shortcut input]&ios=[URL encoded text]
-6. Open that text as a URL.`;
   const steps = [
-    { title: 'Add the shortcut', short: 'Shortcut', next: 'It’s added',
-      body: <>{!here && <OnPhone path="/connect/ios" room={room} phone="iPhone" pair={pair} />}
-        <p>Apple only lets Shortcuts read Screen Time, so that’s how your numbers get here. You need iOS 26 or later, and you only do this once.</p></>,
+    { title: 'Add the shortcut', short: 'Add', next: 'It’s added',
+      body: <>{!here && <OnPhone path="/connect/ios" room={room} phone="iPhone" pair={pair}>
+          <p>Then press the buttons there, in this order:</p><ol className="phone-order"><li><b>Add the shortcut</b></li><li><b>Run the shortcut</b>, and allow it</li><li><b>Send to my computer</b></li></ol></OnPhone>}
+        <p>Apple only lets its own Shortcuts app read Screen Time, so a small shortcut called <b>{SHORTCUT_NAME}</b> does the reading. You add it once.{here && ' Come back to this page afterwards.'}</p></>,
       action: here && <a className="btn" href={SHORTCUT_ICLOUD}>Add the shortcut<Icon name="plus" /></a>,
-      phones: <><IosScreens.Get name={SHORTCUT_NAME} /><IosScreens.Library name={SHORTCUT_NAME} /></>,
-      stuck: <><details><summary>Let your iPhone build it</summary><p>On iOS 27, iPhones with Apple Intelligence can make a shortcut from a description. Copy this, open Shortcuts, tap <b>+</b>, and paste it. Check that it’s named <b>{SHORTCUT_NAME}</b> and matches the list below.</p><CopyText text={describe} label="Description of the shortcut" />
-        <p><a href="https://support.apple.com/guide/shortcuts/create-a-custom-shortcut-apd84c576f8c/ios" target="_blank" rel="noreferrer">Apple’s page on making a shortcut</a></p></details>
-        <details><summary>Build it yourself instead</summary><Phones><IosScreens.Add /><IosScreens.Build name={SHORTCUT_NAME} /><IosScreens.LastWeek /></Phones>{recipe}</details></> },
-    { title: 'Run it and tap Allow', short: 'Run',
-      body: <p>The shortcut reads your last week and opens your wrap in Safari.{!here && <> Then tap <b>Send to my computer</b>.</>}</p>,
+      phones: <IosScreens.Get name={SHORTCUT_NAME} />,
+      stuck: <details><summary>It won’t add</summary><p>The shortcut needs iOS 26 or later. Look in <b>Settings › General › Software Update</b>, then try again.</p></details> },
+    { title: 'Run it and tap Allow', short: 'Run', ...(!here && { next: 'My wrap is open' }),
+      body: <p>The shortcut reads your last week of Screen Time, and your wrap opens in your browser.</p>,
       action: here && <a className="btn" href={iosRun(room)}>Run the shortcut<Icon name="play" /></a>,
-      phones: <><IosScreens.Library name={SHORTCUT_NAME} /><IosScreens.Allow name={SHORTCUT_NAME} /><IosScreens.Ready /></>,
-      stuck: <details><summary>My numbers look far too small</summary><p>The shortcut is probably reading only today. Open it and change <b>Today</b> to <b>Last week</b>, then run it again.</p><Phones><IosScreens.Edit name={SHORTCUT_NAME} /><IosScreens.LastWeek /></Phones></details> },
+      phones: <><IosScreens.Allow name={SHORTCUT_NAME} /><IosScreens.Ready /></>,
+      stuck: <><details><summary>It says the shortcut can’t be found</summary><p>It has to be called exactly <b>{SHORTCUT_NAME}</b>. If yours has another name, or a number behind it, hold it in the Shortcuts app and rename it.</p></details>
+        <details><summary>I tapped Don’t Allow</summary><p>Delete <b>{SHORTCUT_NAME}</b> in the Shortcuts app, then go back a step and add it again. Your iPhone will ask once more.</p></details>
+        <details><summary>My numbers look far too small</summary><p>The shortcut is probably reading only today. Open it and change <b>Today</b> to <b>Last week</b>, then run it again.</p><Phones><IosScreens.Edit name={SHORTCUT_NAME} /><IosScreens.LastWeek /></Phones></details></> },
+    ...(here ? [] : [{ title: 'Send it to this computer', short: 'Send',
+      body: <p>On your iPhone, tap <b>Send to my computer</b>. Your wrap opens right here by itself, as long as this page stays open. If your iPhone shows a code instead, type it at the top of this page.</p>,
+      phones: <IosScreens.Ready send /> }]),
   ];
   return <Shell step={1}>
     <ConnectHead phone="iPhone" other="/connect/android" room={room} />
@@ -501,7 +487,7 @@ export function CreateRoom({ label = 'Start a room', className = 'btn alt' }) {
   const create = async () => {
     setBusy(true); setErr(null);
     try {
-      const res = await fetch('/api/room', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ memberId: store.who(), member: sanitizeMember(redact(store.me())) }) });
+      const res = await fetch('/api/room', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ memberId: store.who(), member: memberOf(store.me()) }) });
       const j = await res.json();
       if (!res.ok) throw new Error();
       store.setRoom(j.code, j.memberId, j.publicId);

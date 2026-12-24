@@ -10,9 +10,10 @@ import { Scenery } from './scenery.jsx';
 import { avatarOf } from './lib/avatars.js';
 import { ChangeFace } from './face.jsx';
 import { group, looksSame } from './lib/compare.js';
-import { fmt, redact } from './lib/payload.js';
+import { fmt } from './lib/payload.js';
+import { memberOf } from './lib/reference-deck.js';
 import { duoDeck, groupCards, leaderboard, pagesOf, roomAwards, yearbook } from './lib/room-deck.js';
-import { publicIdOf, sanitizeMember } from './lib/sanitize.js';
+import { publicIdOf } from './lib/sanitize.js';
 
 // People who haven't changed stay the same objects, so a slide that's playing isn't interrupted.
 const merge = (was = [], now) => {
@@ -71,7 +72,7 @@ export default function Room({ code }) {
     setJoining(true);
     setStatus('');
     try {
-      const member = sanitizeMember(redact(me));
+      const member = memberOf(me);
       const response = await fetch('/api/room', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
         code, memberId: myKey ?? store.who(), member,
       }) });

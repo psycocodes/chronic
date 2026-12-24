@@ -2,10 +2,11 @@ import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { demoRoom, sampleProfile } from './demo.js';
 import { duoDeck, groupCards, leaderboard, pagesOf, roomAwards, yearbook } from './room-deck.js';
-import { keepsakeData, referenceDeck } from './reference-deck.js';
+import { keepsakeData, memberOf, referenceDeck, typeFor } from './reference-deck.js';
 import { redact } from './payload.js';
 import { sanitizeMember } from './sanitize.js';
 import { NOTES, noteFor } from './hand.js';
+import { TYPES } from './cats.js';
 import { PATHS } from './hand-paths.js';
 import { AVATARS, avatarOf, randomAvatar, randomName } from './avatars.js';
 import { pillowSpec } from './pillow.js';
@@ -46,6 +47,14 @@ test('awards only rank phones that report the number, and need two of them', () 
   const oneAndroid = roomAwards(room.filter((member) => member.name !== 'Zoya')).map((award) => award.id);
   for (const id of ['unlocks', 'notifs', 'night']) assert.ok(!oneAndroid.includes(id), `${id} had one entrant`);
   assert.equal(leaderboard(room)[0].width, 1);
+});
+
+test('a room shows people the cat their own wrap did', () => {
+  const heavy = { ...sampleProfile, checks: 80 }, own = referenceDeck(redact(heavy)).find((card) => card.id === 15).data.type;
+  const member = { ...memberOf(heavy), id: 'a' };
+  assert.equal(typeFor(member), own);
+  for (const award of roomAwards([member, ...room])) assert.ok(TYPES[award.type], award.id);
+  assert.equal(sanitizeMember({ ...member, type: '../../x' }).type, undefined);
 });
 
 test('every card gets a handwritten line that exists', () => {

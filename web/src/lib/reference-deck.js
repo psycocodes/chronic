@@ -2,7 +2,8 @@ import { CATS } from './categories.js';
 import { TYPES, typeByApps, typeOf } from './cats.js';
 import { nightShare, peakHour } from './compare.js';
 import { short } from './fit-name.js';
-import { fmt, isoDate } from './payload.js';
+import { fmt, isoDate, redact } from './payload.js';
+import { sanitizeMember } from './sanitize.js';
 
 const DAY = 86400;
 const numbers = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
@@ -42,6 +43,19 @@ export function categorySplit(cats) {
     .sort((a, b) => b[1] - a[1])
     .map(([key, value]) => ({ key, label: labels[key] || CATS[key].label, percent: Math.round(100 * value / total) }));
 }
+
+const hasYearCats = (p) => Boolean(p.year?.cats && Object.keys(p.year.cats).length);
+const onlyApps = (p) => !p.hourly && p.checks == null && p.unlocks == null;
+/** The cat somebody turns out to be. People in a room bring theirs along; cards from before that get it from what the room knows. */
+export function typeFor(p) {
+  if (p.type) return p.type;
+  const top = categorySplit(hasYearCats(p) ? p.year.cats : p.cats)[0]?.key;
+  if (onlyApps(p)) return typeByApps({ daily: p.dailySecs, top, lead: p.apps[0]?.daily / p.dailySecs });
+  const late = p.hourly ? [2, 3, 4].reduce((sum, h) => sum + p.hourly[h], 0) / (p.hourly.reduce((x, y) => x + y, 0) || 1) : 0;
+  return typeOf({ night: nightShare(p), late, top, checks: p.checks, unlocks: p.unlocks });
+}
+/** What a room gets to see of somebody. */
+export const memberOf = (me) => { const p = redact(me); return sanitizeMember({ ...p, type: typeFor(p) }); };
 
 // Prefer multi-month buckets when present (no fake peak-day star). Otherwise show the exact Peak date.
 function peakSlide(p, recorded, recent) {
@@ -120,7 +134,7 @@ export function referenceDeck(p) {
     );
   }
 
-  const useYearCats = Boolean(year?.cats && Object.keys(year.cats).length);
+  const useYearCats = hasYearCats(p);
   const categories = categorySplit(useYearCats ? year.cats : p.cats);
   if (categories.length) {
     const catPeriod = useYearCats ? recorded : recent;
@@ -178,12 +192,9 @@ export function referenceDeck(p) {
     shares: p.sharesTotal, caption: 'Links, photos and posts you just had to pass along.', footer: recent,
   }, `CHOOSER_ACTION events from ${recent} only. Android doesn't retain share-sheet history for the year.`);
 
-  const late = p.hourly ? [2, 3, 4].reduce((sum, h) => sum + p.hourly[h], 0) / (p.hourly.reduce((x, y) => x + y, 0) || 1) : 0;
-  const top = categories[0]?.key, onlyApps = !p.hourly && p.checks == null && p.unlocks == null;
-  const type = onlyApps ? typeByApps({ daily: p.dailySecs, top, lead: p.apps[0]?.daily / p.dailySecs })
-    : typeOf({ night: nightShare(p), late, top, checks: p.checks, unlocks: p.unlocks }), { line } = TYPES[type];
+  const type = typeFor(p), { line } = TYPES[type];
   add(15, 'Your type', `The ${type}. ${line}`, { type, line },
-    onlyApps ? `Derived from ${recent} daily average, top category and top app share. This phone sends no hours or unlocks.` : `Derived from ${recent} hourly night share, top category and unlock frequency.`);
+    onlyApps(p) ? `Derived from ${recent} daily average, top category and top app share. This phone sends no hours or unlocks.` : `Derived from ${recent} hourly night share, top category and unlock frequency.`);
   return cards;
 }
 

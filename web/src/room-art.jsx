@@ -1,4 +1,5 @@
 import { Avatar } from './ui.jsx';
+import { LiveCat } from './live-cat.jsx';
 import { Painted } from './deck/scenes.jsx';
 import { short } from './lib/fit-name.js';
 import { blendFiles, blendScene } from './lib/room-blend.js';
@@ -150,21 +151,30 @@ const pleats = (count, inner, outer, [lit, plain, dark]) => Array.from({ length:
     <path d={`M${spoke(at(.5), inner)}L${spoke(at(.5), outer)}L${spoke(at(1.04), outer - 3)}L${spoke(at(1), inner)}Z`} fill={dark} opacity={(.75 - .55 * bright).toFixed(2)} /></g>;
 });
 
-/** What the room hands out: a prize ribbon for every award, with the winner in the middle. */
-export function Prize({ id, title, line, value, who, i }) {
+/** What the room hands out: the winner's cat on a gold podium, with a ribbon for the winner. */
+export function Prize({ id, title, line, value, who, type, i }) {
   const [lit, plain, dark] = satin[id];
-  return <li style={{ '--i': i, '--satin': dark }}>
-    <div className="prize-ribbon">
-      <svg viewBox="0 0 200 270" aria-hidden="true">
-        <defs><linearGradient id={`tail-${id}`} x1="0" x2="1"><stop offset="0" stopColor={dark} /><stop offset=".22" stopColor={plain} /><stop offset=".5" stopColor={lit} /><stop offset=".72" stopColor={plain} /><stop offset="1" stopColor={dark} /></linearGradient>
-          <linearGradient id={`gold-${id}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff3c4" /><stop offset=".4" stopColor="#d9a834" /><stop offset=".62" stopColor="#8f6212" /><stop offset="1" stopColor="#f3d27a" /></linearGradient></defs>
-        <path d="M66 130L38 254L62 240L84 262L104 140Z" fill={`url(#tail-${id})`} /><path d="M134 130L162 254L138 240L116 262L96 140Z" fill={`url(#tail-${id})`} />
-        <g className="prize-pleats">{pleats(30, 60, 97, [lit, plain, dark])}<circle cx="100" cy="100" r="76" fill="none" stroke={dark} strokeOpacity=".35" strokeWidth="5" />{pleats(24, 50, 77, ['#fffdf4', '#f3ead2', '#8a7a58'])}</g>
-        <circle cx="101" cy="103" r="57" fill={dark} opacity=".4" /><circle cx="100" cy="100" r="56" fill={`url(#gold-${id})`} />
+  return <li style={{ '--i': i, '--lit': lit, '--plain': plain, '--satin': dark }}>
+    <div className="prize-stage">
+      <div className="prize-niche"><i /></div>
+      <svg className="prize-podium" viewBox="0 0 300 92" aria-hidden="true">
+        <defs><linearGradient id={`gold-${id}`}><stop offset="0" stopColor="#8f6212" /><stop offset=".2" stopColor="#f6d885" /><stop offset=".36" stopColor="#fff6d2" /><stop offset=".6" stopColor="#d9a834" /><stop offset="1" stopColor="#7a4f0c" /></linearGradient></defs>
+        <path d="M14 58v14c0 10 61 18 136 18s136-8 136-18V58Z" fill={`url(#gold-${id})`} /><ellipse cx="150" cy="58" rx="136" ry="18" fill="#f3d27a" />
+        <path d="M40 22v36c0 8 49 14 110 14s110-6 110-14V22Z" fill={`url(#gold-${id})`} /><path d="M40 27c0 8 49 14 110 14s110-6 110-14" fill="none" stroke="#7a4f0c" strokeOpacity=".45" strokeWidth="1.5" />
+        <ellipse cx="150" cy="22" rx="110" ry="15" fill="#fbe6a4" /><ellipse cx="150" cy="22" rx="98" ry="12" fill={plain} /><ellipse cx="150" cy="23" rx="52" ry="7" fill={dark} opacity=".6" />
       </svg>
-      <Avatar name={who.avatar} />
+      <LiveCat type={type} at={i * 1.7} className="prize-cat" />
+      <div className="prize-ribbon">
+        <svg viewBox="0 0 200 270" aria-hidden="true">
+          <defs><linearGradient id={`tail-${id}`} x1="0" x2="1"><stop offset="0" stopColor={dark} /><stop offset=".22" stopColor={plain} /><stop offset=".5" stopColor={lit} /><stop offset=".72" stopColor={plain} /><stop offset="1" stopColor={dark} /></linearGradient></defs>
+          <path d="M66 130L38 254L62 240L84 262L104 140Z" fill={`url(#tail-${id})`} /><path d="M134 130L162 254L138 240L116 262L96 140Z" fill={`url(#tail-${id})`} />
+          <g className="prize-pleats">{pleats(30, 60, 97, [lit, plain, dark])}<circle cx="100" cy="100" r="76" fill="none" stroke={dark} strokeOpacity=".35" strokeWidth="5" />{pleats(24, 50, 77, ['#fffdf4', '#f3ead2', '#8a7a58'])}</g>
+          <circle cx="101" cy="103" r="57" fill={dark} opacity=".4" /><circle cx="100" cy="100" r="56" fill={`url(#gold-${id})`} />
+        </svg>
+        <Avatar name={who.avatar} />
+      </div>
     </div>
-    <h3>{title}</h3><p className="prize-winner"><b>{short(who.name, 24)}</b><span>{value}</span></p><small>{line}</small>
+    <h3>{title}</h3><p className="prize-winner"><b>{short(who.name, 24)}</b><em>the {type}</em><span>{value}</span></p><small>{line}</small>
   </li>;
 }
 

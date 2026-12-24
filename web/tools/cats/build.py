@@ -1,4 +1,4 @@
-"""Sews low-poly 3D cats out of photos.
+"""Sews low-poly 3D cats out of pictures.
 
 A cat is a set of parts. `puff` blows up an outline cut from the photo, `loft` runs a tube through rings, and props are plain coloured shapes.
 Every point keeps the spot in the photo it came from, so the photo is the skin; the back of the head gets fur instead of a second face.
@@ -6,7 +6,7 @@ Units: a photo is 100 high, x and y in models.py are percent of its width and he
 
   uv run --with numpy --with scipy --with opencv-python-headless --with pillow python -I tools/cats/build.py <photos> [cat ...]
 
-<photos> holds <n>.png|webp and its cut-out m/<n>.png. Writes public/assets/room/cats/<key>.json and <key>.webp.
+<photos> holds <key>.png and its cut-out m/<key>.png, one of each per cat (cut.py makes them from the sheet). Writes public/assets/room/cats/<key>.json and <key>.webp.
 """
 import json, math, runpy, sys
 from pathlib import Path
@@ -17,7 +17,7 @@ from scipy.spatial import Delaunay
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent.parent / 'public/assets/room/cats'
-SKIN = 512
+SKIN = 640
 
 
 def rot(rx=0, ry=0, rz=0):
@@ -35,6 +35,7 @@ class Cat:
         self.h, self.w = self.img.shape[:2]
         self.k = self.w / self.h
         self.mask = np.array(Image.open(photos / f'm/{n}.png').convert('L')) > 127
+        self.photo = self.img
         self.parts, self.faces, self.used = {}, [], np.zeros((self.h, self.w), np.uint8)
         self.rng = np.random.default_rng(7)
 
@@ -56,6 +57,17 @@ class Cat:
         """The spot in the photo under a model point."""
         return ['back' if back else 'front', p[0] / self.k, 100 - p[1]]
 
+    def wipe(self, *things):
+        """Paints over whatever is held in front of the cat (and everything around the cat) with the fur next to it."""
+        gone = np.where(self.mask, 0, 255).astype(np.uint8); gone = cv2.dilate(gone, np.ones((9, 9), np.uint8))
+        for thing in things:
+            if isinstance(thing, np.ndarray): gone[thing > 0] = 255
+            else: cv2.fillPoly(gone, [self.px(thing)], 255)
+        small = tuple(v // 4 for v in (self.w, self.h))
+        guess = cv2.inpaint(cv2.resize(self.img, small, interpolation=cv2.INTER_AREA), (cv2.resize(gone, small, interpolation=cv2.INTER_AREA) > 0).astype(np.uint8), 4, cv2.INPAINT_TELEA)
+        soft = cv2.GaussianBlur(cv2.dilate(gone, np.ones((5, 5), np.uint8)), (0, 0), 2)[..., None] / 255
+        self.photo, self.img = self.img, (self.img * (1 - soft) + cv2.resize(guess, (self.w, self.h), interpolation=cv2.INTER_CUBIC) * soft).astype(np.uint8)
+
     def patch(self, box):
         """Fur from one clean rectangle of the photo, laid out so that it repeats without a seam."""
         x0, y0, x1, y1 = box
@@ -66,7 +78,7 @@ class Cat:
         """region: polygon in percent. free: ignore the cut-out and take the polygon as it is. 
         fur: a look, or 'photo' for the photo on both sides, or 'cover' for the photo with the face painted over. rear: a look for the back only. stand: cut off flat at the bottom instead of closing round."""
         own = fur in (None, 'photo', 'cover')
-        if fur == 'photo': fur = lambda p, back=False: self.skin(p)
+        if fur == 'photo': fur = lambda p, back=False: ['photo', *self.skin(p)[1:]]
         if fur == 'cover': fur = lambda p, back=False: self.skin(p, True)
         m = np.zeros((self.h, self.w), np.uint8)
         cv2.fillPoly(m, [self.px(region)], 255)
@@ -89,7 +101,7 @@ class Cat:
         x0, y0 = edge.min(0); x1, y1 = edge.max(0); s = cell * unit
         for j, y in enumerate(np.arange(y0, y1, s * .87)):
             for x in np.arange(x0 + (j % 2) * s / 2, x1, s):
-                q = np.array([x, y]) + self.rng.uniform(-.16, .16, 2) * s
+                q = np.array([x, y]) + self.rng.uniform(-.08, .08, 2) * s
                 i = np.clip(np.round(q).astype(int), 0, [self.w - 1, self.h - 1])
                 if far[i[1], i[0]] > cell * .42 and all(np.hypot(*(q - o)) > s * .62 for o in inner[:len(marks)]): inner.append(q)
         flat = np.array(list(edge) + inner)
@@ -220,14 +232,19 @@ class Cat:
         soft = cv2.GaussianBlur(cover, (0, 0), self.h * .012)[..., None] / 255
         behind = (front * (1 - soft) + fill * soft).astype(np.uint8)
         xs, ys = np.where(solid.any(0))[0], np.where(solid.any(1))[0]; bx, by, bw, bh = xs[0], ys[0], xs[-1] - xs[0] + 1, ys[-1] - ys[0] + 1
-        both = Image.new('RGB', (SKIN * 2, SKIN))
-        for i, side in enumerate((front, behind)): both.paste(Image.fromarray(side[by:by + bh, bx:bx + bw]).resize((SKIN, SKIN), Image.LANCZOS), (i * SKIN, 0))
-        OUT.mkdir(parents=True, exist_ok=True); both.save(OUT / f'{key}.webp', quality=84, method=6)
+        # A third panel holds the picture as it was, for things that wear it unpainted (a wing, a pillow, a star).
+        panels = [front, behind]
+        if any(l[0] == 'photo' for part in self.parts.values() for l in part['look']):
+            whole = cv2.erode(self.mask.astype(np.uint8) * 255, np.ones((13, 13), np.uint8)); _, near = cv2.distanceTransformWithLabels(255 - whole, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
+            colours = np.zeros((near.max() + 1, 3), np.uint8); colours[near[whole > 0]] = self.photo[whole > 0]; panels.append(np.where(whole[..., None] > 0, self.photo, colours[near]))
+        skin = Image.new('RGB', (SKIN * len(panels), SKIN))
+        for i, side in enumerate(panels): skin.paste(Image.fromarray(side[by:by + bh, bx:bx + bw]).resize((SKIN, SKIN), Image.LANCZOS), (i * SKIN, 0))
+        OUT.mkdir(parents=True, exist_ok=True); skin.save(OUT / f'{key}.webp', quality=84, method=6)
 
         def look(l):
             if not isinstance(l[0], str): return l
             u = np.clip((l[1] / 100 * self.w - bx) / bw, .004, .996); v = np.clip((l[2] / 100 * self.h - by) / bh, .004, .996)
-            return [round((u + (l[0] == 'back')) / 2, 4), round(v, 4), 0, 0]
+            return [round((u + ('front', 'back', 'photo').index(l[0])) / len(panels), 4), round(v, 4), 0, 0]
         R = rot(*turn); every = np.array([R @ p for part in self.parts.values() for p in part['at']])
         low = floor if floor is not None else every[:, 1].min(); high = tall or every[:, 1].max() - low
         mid = np.array([(every[:, 0].min() + every[:, 0].max()) / 2 if middle is None else (R @ self.at(*middle))[0], low, 0 if middle is None else (R @ self.at(*middle))[2]])
@@ -246,6 +263,6 @@ def paint(color):
 
 
 if __name__ == '__main__':
-    photos = Path(sys.argv[1]); models = runpy.run_path(str(HERE / 'models.py'), init_globals=dict(rot=rot, paint=paint, np=np, math=math))['MODELS']
+    photos = Path(sys.argv[1]); models = runpy.run_path(str(HERE / 'models.py'), init_globals=dict(rot=rot, paint=paint, np=np, math=math, cv2=cv2))['MODELS']
     for key in sys.argv[2:] or models:
-        n, make = models[key]; make(Cat(photos, n), key)
+        models[key](Cat(photos, key), key)

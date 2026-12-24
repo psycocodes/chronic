@@ -3,6 +3,7 @@ import { avatarOf } from './avatars.js';
 import { blend, group, nightShare } from './compare.js';
 import { short } from './fit-name.js';
 import { fmt } from './payload.js';
+import { typeFor } from './reference-deck.js';
 
 const sum = (values) => values.reduce((total, value) => total + value, 0);
 const person = (m) => ({ id: m.id, name: m.name, avatar: avatarOf(m) });
@@ -62,7 +63,7 @@ export function roomAwards(members) {
     if (able.length < 2) return;
     const winner = able.reduce((best, m) => (score(m) > score(best) ? m : best));
     if (!(score(winner) > 0)) return;
-    awards.push({ id, title, line, who: person(winner), value: value(winner), of: able.length === members.length ? null : able.length });
+    awards.push({ id, title, line, who: person(winner), type: typeFor(winner), value: value(winner), of: able.length === members.length ? null : able.length });
   };
   const lowest = [...members].sort((a, b) => a.dailySecs - b.dailySecs)[0];
   rank('grass', 'Touches grass', 'Least screen time in the room.', (m) => (m === lowest ? 1 : 0), (m) => `${fmt(m.dailySecs)} a day`);

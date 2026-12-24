@@ -1,12 +1,12 @@
 // Draws a low-poly cat (made by tools/cats) and, for the slide, the UFO that brings it.
 import { poseOf } from './lib/cat-moves.js';
 
-const LANDED = 3.05, PARTS = 16;
+const LANDED = 3.05, PARTS = 18;
 const CARD = 16 / 9;
-// How tall each one stands on the slide, as a share of its width.
-const SIZE = { 'deep-scroller': .64, 'main-character': .66, 'pacer': .53, 'doomscroller': .58, 'night-owl': .6, 'group-chat-mvp': .62, 'checker': .64, 'night-texter': .48, '3-am-regular': .5, 'light-sleeper': .58, 'binge-watcher': .57 };
-// These need room to turn and to open their wings.
-const SPOT = { 'deep-scroller': .64, 'night-owl': .63 };
+// How tall each one stands on the slide, as a share of its width. The ones with something beside them are a little smaller.
+const SIZE = { 'binge-watcher': .52, '3-am-regular': .53, 'light-sleeper': .54, 'pacer': .56, 'group-chat-mvp': .54, 'main-character': .58, 'night-owl': .57 };
+// Room to open its wings.
+const SPOT = { 'night-owl': .62 };
 const mix = (a, b, t) => a + (b - a) * t;
 const clamp = (t) => Math.max(0, Math.min(1, t));
 const smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
@@ -85,7 +85,9 @@ void main() {
   float above = max(0., dot(n, normalize(vec3(.05, 1., .32))));
   float below = max(0., dot(n, normalize(vec3(0., -1., .25))));
   float rim = pow(1. - clamp(n.z, 0., 1.), 2.2);
-  vec3 lit = c * (mix(.44, .52, plain) + key * .6);
+  // The photos were lit once already, so they get less of our light than the plain parts.
+  float own = skin.w < .5 ? .36 : 1.;
+  vec3 lit = c * mix(.9, mix(.44, .52, plain) + key * .6, own);
   lit += (c * .75 + .06) * beam * glow * .6 * (above * .95 + below * .5 + rim * .8);
   color = vec4(lit, 1.);
 }`;
@@ -129,6 +131,7 @@ export function seen([x, y, z], angle) {
 
 /**
  * stage: true draws the whole 9:16 UFO scene; false draws only the cat on a transparent square, seen from `angle`.
+ * `at` is the moment a still shows, or where in its moves a moving cat starts.
  * Resolves once the first frame is on the canvas. Rejects when WebGL 2 is missing, so callers can keep their flat image.
  */
 export async function mountCat(canvas, { name, stage = false, animate = false, ufoSrc, angle = -.2, at = 0 }) {
@@ -177,7 +180,7 @@ export async function mountCat(canvas, { name, stage = false, animate = false, u
   const mesh = sew(model), index = new Map(model.parts.map((part, i) => [part.name, i]));
   const cat = build(catVertex, catFragment);
   const catBuffers = buffers(cat.program, [['at', mesh.at, 3], ['look', mesh.look, 4], ['part', mesh.part, 1]], mesh.index);
-  const reach = Math.max(...model.parts.filter((part) => !/^(note|dash)/.test(part.name)).flatMap((part) => part.at.filter((_, i) => i % 3 === 0)));
+  const reach = Math.max(...model.parts.filter((part) => !/^note/.test(part.name)).flatMap((part) => part.at.filter((_, i) => i % 3 === 0)));
   const poses = gl.getUniformLocation(cat.program, 'pose');
   const pose = (t) => {
     const moves = poseOf(name, t), body = bend([0, 0, 0], moves.all), all = [];
@@ -216,7 +219,7 @@ export async function mountCat(canvas, { name, stage = false, animate = false, u
     const foot = [.665, 1.592, .3];
     let [place, pitch] = PORTRAIT, yaw = angle + pointer.eased * .7, squash = [1, 1];
     if (stage) {
-      const scale = SIZE[name];
+      const scale = SIZE[name] ?? .6;
       yaw = mix(-6.6, -.2, down) + pointer.eased * .5 * settled;
       pitch = mix(.6, .1, down);
       const small = scale * mix(.12, 1, down);
@@ -239,7 +242,7 @@ export async function mountCat(canvas, { name, stage = false, animate = false, u
       gl.bindTexture(gl.TEXTURE_2D, catArt);
       cat.set('place', ...place); cat.set('squash', ...squash); cat.set('yaw', yaw); cat.set('pitch', pitch); cat.set('tall', tall);
       cat.set('glow', stage ? on * (1 + (1 - down) * .9) : 0); cat.set('beam', ...beam); cat.set('plain', stage ? 0 : 1);
-      gl.uniformMatrix4fv(poses, false, pose(animate ? t - (stage ? LANDED : 0) : at));
+      gl.uniformMatrix4fv(poses, false, pose(animate ? t - (stage ? LANDED : 0) + at : at));
       gl.drawElements(gl.TRIANGLES, mesh.index.length, gl.UNSIGNED_SHORT, 0);
     }
     if (stage) {
