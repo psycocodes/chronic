@@ -21,6 +21,16 @@ const merge = (was = [], now) => {
   return next.length === was.length && next.every((m, i) => m === was[i]) ? was : next;
 };
 
+/** How long ago the room was looked at. Only the words move on; nothing is loaded. */
+function Freshness({ at, locked }) {
+  const [now, setNow] = useState(at);
+  useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 15e3); return () => clearInterval(timer); }, []);
+  const minutes = Math.floor((now - at) / 60e3);
+  if (minutes < 1) return <>Refreshed just now.{locked && ' The host has locked it, so nobody new can join.'}</>;
+  const ago = minutes < 60 ? `${minutes} minute${minutes > 1 ? 's' : ''} ago` : 'over an hour ago';
+  return <>Refreshed {ago}. {locked ? 'The host has locked it, so nobody new can join.' : 'Refresh to see who’s new.'}</>;
+}
+
 export default function Room({ code }) {
   const [state, setState] = useState({ loading: true });
   const [tick, setTick] = useState(0);
@@ -33,13 +43,14 @@ export default function Room({ code }) {
   const me = store.me();
   const link = `${location.origin}/r/${code}`;
 
-  // Looks again by itself: every 30 seconds at first, then every 2 minutes, and only while someone's watching.
+  // Every look reads everyone's card, and the store allows a limited number of reads a month. So the room is only loaded
+  // when it's opened, refreshed or changed from here, and when someone comes back to it after a minute or more.
   useEffect(() => {
-    const controller = new AbortController(), since = Date.now();
-    let timer;
+    const controller = new AbortController();
+    let last = 0;
     const look = async (fresh) => {
-      clearTimeout(timer);
-      if (!document.hidden) try {
+      last = Date.now();
+      try {
         const response = await fetch(`/api/room?code=${code}${fresh ? `&fresh=${Date.now()}` : ''}`, { signal: controller.signal });
         const result = await response.json();
         // Joined on another device with the same wrap: this is them here too.
@@ -47,20 +58,21 @@ export default function Room({ code }) {
           const who = store.who(), id = await publicIdOf(who);
           if (result.members.some((m) => m.id === id)) store.setRoom(code, who, id);
         }
-        if (response.ok) setState((was) => ({ members: merge(was.members, result.members), locked: result.locked, name: result.name, at: new Date() }));
+        if (response.ok) setState((was) => ({ members: merge(was.members, result.members), locked: result.locked, name: result.name, at: Date.now() }));
         else if (response.status === 404) setState((was) => ({ error: was.members ? 'The host closed this room.' : was.error ?? 'There’s no room with this code. Check it with whoever sent it.' }));
         else throw new Error('The room couldn’t be loaded. Try refreshing.');
       } catch (error) {
         if (controller.signal.aborted) return;
-        // A look that fails later on changes nothing on the page; the next one may work.
+        // What's already on the page stays. Coming back to it tries again at once.
+        last = 0;
+        if (fresh) setStatus('The room couldn’t be refreshed. Check your connection and try again.');
         setState((was) => (was.members ? was : { error: error instanceof TypeError ? 'The room couldn’t be loaded. Check your connection and refresh.' : error.message }));
       }
-      timer = setTimeout(look, Date.now() - since < 10 * 60e3 ? 30e3 : 120e3);
     };
-    const back = () => { if (!document.hidden) look(); };
+    const back = () => { if (!document.hidden && Date.now() - last > 60e3) look(); };
     look(tick > 0);
     document.addEventListener('visibilitychange', back);
-    return () => { controller.abort(); clearTimeout(timer); document.removeEventListener('visibilitychange', back); };
+    return () => { controller.abort(); document.removeEventListener('visibilitychange', back); };
   }, [code, tick]);
 
   const members = useMemo(() => state.members || [], [state.members]);
@@ -137,7 +149,7 @@ export default function Room({ code }) {
       <div className="room-hero">
         <div>
           <h1>{compare || !state.members ? <>You’re <em>online</em><br />together.</> : mine ? <>So far, it’s<br />just <em>you</em>.</> : <>You’ve been<br /><em>invited</em>.<Hand id="invite" className="beside" /></>}</h1>
-          <p>{compare ? 'Pick a friend and play your blend. Then see who won what.' : mine ? 'Send the link to your friends. This page fills up as they join.' : 'Add your screen time to see how you compare.'}</p>
+          <p>{compare ? 'Pick a friend and play your blend. Then see who won what.' : mine ? 'Send the link to your friends, then refresh to see who’s joined.' : 'Add your screen time to see how you compare.'}</p>
           {compare && <p className="room-links"><a className="btn" href="#slides">Play a blend<Icon name="play" /></a><GroupPicture kind="group" label="Get the group collage" title="The whole group" room={whole} quiet /></p>}
         </div>
         <Window title="room.exe" className="room-window">
@@ -147,8 +159,8 @@ export default function Room({ code }) {
           {state.error && <p role="alert">{state.error}</p>}
           <ul className="room-roster" aria-label="In this room">{members.map((m, i) => <li key={m.id} style={{ '--i': i }}><Avatar name={avatarOf(m)} size={54} /><b>{m.name}</b>
             {(m.host || m.id === myId) && <small>{m.id !== myId ? 'Host' : m.host ? 'You, host' : 'You'}</small>}{!m.host && host && <button type="button" className="room-kick" aria-label={`Remove ${m.name}`} title={`Remove ${m.name}`} onClick={() => setAsking(m)}><Icon name="close" /></button>}</li>)}</ul>
-          {!state.error && <><p className="room-links"><button className="btn" onClick={share}>Invite friends<Icon name="invite" /></button><button className="link" onClick={() => setTick((t) => t + 1)}><Icon name="retry" />Refresh</button></p>
-              {state.at && <p className="room-fresh">Updated at {state.at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. {state.locked ? 'The host has locked it, so nobody new can join.' : 'New people show up by themselves.'} {members.length} of {MAX_MEMBERS} places taken.</p>}
+          {!state.error && <><p className="room-links"><button className="btn" onClick={share}>Invite friends<Icon name="invite" /></button><button className="link" onClick={() => { setStatus(''); setTick((t) => t + 1); }}><Icon name="retry" />Refresh</button></p>
+              {state.at && <p className="room-fresh"><Freshness key={state.at} at={state.at} locked={state.locked} /> {members.length} of {MAX_MEMBERS} places taken.</p>}
               <details><summary>Show a QR code</summary><QR text={link} label="Scan to join" /></details></>}
           {host && <fieldset className="room-host"><legend>Host controls</legend>
             <form key={state.name} onSubmit={rename}><label htmlFor="room-name">Room name</label><input id="room-name" name="name" type="text" defaultValue={state.name} maxLength={30} autoComplete="off" /><button type="submit" className="btn quiet">Save</button></form>

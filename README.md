@@ -48,6 +48,8 @@ The visual language mixes retro web interfaces, pixel art, halftone printing, no
 
 Our recap scenes are designed around the statistics themselves. Rather than applying the same graph to every metric, we explored distinct props, typography, handcrafted visual details, motion, and material treatments. We’ll leave the rest for you to discover.
 
+[@oyasumisneha](https://github.com/oyasumisneha) contributed to the visual direction, recap concepts, and the design and iteration of characters and keepsakes. See the [Figma archive](https://www.figma.com/design/sB4B1KNT6s6Mtyo5GzyaBP) (team access may be required).
+
 <p align="center"><a href="https://chronically-online-ochre.vercel.app/start"><img src="docs/readme/button-start.png" alt="Discover the rest of your wrap" width="225"></a></p>
 
 ### The internet's least productive yearbook
@@ -87,8 +89,8 @@ We also explored eleven very low-poly cats, each with a distinct personality and
 <details>
 <summary><b>Device setup and data coverage</b></summary>
 
-- **Android:** The companion requests Usage Access and collects usage information that the device retains. The [APK](https://chronically-online-ochre.vercel.app/downloads/chronic.apk) is distributed directly; only install it if you trust the project.
-- **iPhone:** The website documents a Shortcut-based setup for iOS 26 or later. The iOS importer accepts formatted app usage text. The Shortcut integration still needs on-device testing.
+- **Android:** The companion requests Usage Access and collects the available activity events from the last seven complete days, along with available historical usage buckets. It uses the internet only for **Send to my computer**. The [APK](https://chronically-online-ochre.vercel.app/downloads/chronic.apk) is distributed directly; only install it if you trust the project.
+- **iPhone:** On iOS 26 or later, the shared Shortcut reads last week's Screen Time and opens the web import page with formatted app usage text. The Shortcut integration still needs on-device testing.
 - **Computer:** Open the wrap on your phone, choose **Send to my computer**, and enter the six-character code.
 - **Coverage:** Recent Android event-based metrics use up to seven complete days of available activity. Historical totals depend on the device's retention. A partial observation window is not a complete year of usage.
 
@@ -135,7 +137,7 @@ chronic/
 │   ├── api/       Room endpoints
 │   ├── public/    Artwork, static assets and companion APK
 │   └── src/       UI, normalization, validation and analytics
-└── docs/          Product and architecture notes
+└── docs/          README artwork
 ```
 
 ### Run locally
@@ -149,7 +151,7 @@ npm ci
 npm run dev
 ```
 
-Use the development-only `/debug` route to explore the recap with fixture data.
+Use the development-only `/debug` route to explore the 15-scene reference wrap with fixture data. The artwork and motion modules are in `web/public/assets/wrapped/`.
 
 **Build and test the web app:**
 
@@ -160,7 +162,7 @@ node --test src/lib/*.test.js
 
 **Build and test the Android companion:**
 
-From the repository root, with the Android SDK and required platform/build tools installed:
+Install the Android SDK with the required platform and build tools. Set `sdk.dir` in `android/local.properties` to your SDK path or configure the SDK through your environment. Then run the following from the repository root.
 
 ```bash
 cd android
@@ -169,7 +171,7 @@ cd android
 
 On Windows, use `gradlew.bat` instead. The debug APK is placed in `android/app/build/outputs/apk/debug/`.
 
-For deployment, the room API, Vercel Blob configuration, APK distribution and the iOS Shortcut URL, see [web/README.md](web/README.md). For the product vision and implementation tradeoffs, see [product notes](docs/chronic.md) and [architecture research](docs/Screen%20time%20wrapped%20architecture.md).
+For deployment, the room API, Vercel Blob configuration, APK distribution and the iOS Shortcut URL, see [web/README.md](web/README.md).
 
 ### Current boundaries
 

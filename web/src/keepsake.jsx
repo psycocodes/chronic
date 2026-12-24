@@ -15,6 +15,7 @@ import { keep as keepHere, recall } from './lib/keep.js';
 import { Stage, Thumb } from './keepsake-stage.jsx';
 import { ReferenceDialog } from './reference-player.jsx';
 import { Share } from './share.jsx';
+import { Swatches, clothLook } from './swatches.jsx';
 import { sound } from './sound.js';
 
 const MOST_PHOTOS = 6, FIRST = Object.keys(BOARDS)[0];
@@ -59,15 +60,7 @@ function Choice({ label, options, value, onChange }) {
   return <fieldset className="studio-set"><legend>{label}</legend>
     <div>{Object.entries(options).map(([id, text]) => <button key={id} type="button" aria-pressed={value === id} onClick={() => onChange(id)}>{text}</button>)}</div></fieldset>;
 }
-function Swatches({ label, names, value, onChange, look }) {
-  return <fieldset className="studio-set"><legend>{label}: {names[value]}</legend>
-    <div>{Object.entries(names).map(([id, name]) => <button key={id} type="button" className="studio-swatch" aria-pressed={value === id} aria-label={name} title={name} style={look(id)} onClick={() => onChange(id)} />)}</div></fieldset>;
-}
 const Slide = ({ label, value, min, max, step = 1, show, onChange }) => <label className="field studio-slide"><span>{label}<output>{show ?? value}</output></span><input type="range" min={min} max={max} step={step} value={value} onChange={(event) => onChange(Number(event.target.value))} /></label>;
-const clothLook = (id) => ({
-  gingham: { background: 'linear-gradient(90deg, #f0418f80 50%, #0000 0) 0 0 / 14px 14px, linear-gradient(#f0418f80 50%, #fff5f8 0) 0 0 / 14px 14px' }, checker: { background: 'repeating-conic-gradient(#2a2730 0 25%, #fffdf4 0 50%) 0 0 / 22px 22px' },
-  cream: { background: '#f6efe0' }, pink: { background: '#ffc4dc' }, sky: { background: '#a9d6f5' }, lilac: { background: '#cdb7f2' }, mint: { background: '#bdeed9' }, yellow: { background: '#ffd640' }, black: { background: '#2a2730' },
-}[id] ?? { backgroundImage: `url(${kitArt(`fabric-${id}`)})`, backgroundSize: '90px' });
 const named = (keys) => Object.fromEntries(keys.map((key) => [key, key === 'hot' ? 'Hot pink' : key[0].toUpperCase() + key.slice(1)]));
 
 function Option({ id, option, value, onChange }) {

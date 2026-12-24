@@ -10,7 +10,6 @@ const Thing = ({ name, children }) => <span className={`den-thing den-${name}`} 
 // What a touch does. Nothing turns or fades: a strip shows its next frame, or a thing jumps by whole cells.
 const show = (count, ...frames) => frames.map((i) => ({ objectPosition: `${i / (count - 1) * 100}% 0`, easing: 'steps(1)' }));
 const jump = (...cells) => cells.map(([x, y]) => ({ translate: `calc(${x} * var(--c)) calc(${y} * var(--c))`, easing: 'steps(1)' }));
-const SWING = show(5, 3, 4, 4, 3, 1, 0, 1, 2, 3, 3, 2, 1, 2); // The picture ends where its class puts it.
 const SWAY = show(5, 3, 4, 4, 3, 1, 0, 1, 3, 3, 1, 2, 2);
 const NUDGE = jump([0, -1], [0, 0], [0, 0]); // Hardly anything: a mug lifts by one cell and stands where it stood.
 const BUMP = jump([0, 0], [0, 0], [0, 0], [1, 0], [1, 0], [0, 0], [0, 0]); // The rabbit, when the books reach it.
@@ -76,9 +75,9 @@ export function Den() {
       <span className={drawn ? 'den-thing den-curtain is-drawn' : 'den-thing den-curtain'}><Pic name="curtain" />
         <button type="button" className="den-tieback" aria-label={drawn ? 'Tie the curtain back' : 'Let go of the curtain'} aria-pressed={drawn} onClick={() => setDrawn(!drawn)}><Pic name="tieback" /></button></span>
       <Thing name="rod" />
-      <Tip name="portrait" label="Tip the picture" ms={1300} moves={{ '.den-portrait img': SWING }} />
+      <Tip name="portrait" label="Tip the picture" />
       <button type="button" className="den-thing den-shell" aria-label="Shell lamp" aria-pressed={lights.shell} onClick={(event) => { flip('shell'); play(event, { '.den-beads': SWAY }, 1500); }}>
-        <Pic name="sconce" /><Pic name="beads" className="den-beads" /><Pic name="shell-off" className="den-clam" /><Pic name="shell" className="den-clam is-on" /></button>
+        <Pic name="sconce" /><Pic name="beads" className="den-beads" /><Pic name="shell" className="den-clam" /></button>
       <Clock />
       {light('ceiling', 'Ceiling lamp')}
       <Thing name="rug"><Pic name="rug" className="is-wide" /><Pic name="rug-small" className="is-small" /></Thing>
@@ -86,9 +85,9 @@ export function Den() {
       <Thing name="miffy" /><Tip name="books" label="Tip the books" ms={420} moves={{ '.den-miffy img': BUMP }} /><Thing name="speaker" />
       <Thing name="tank"><Pic name="tank" />
         <span className="den-water">{[1, 3, 2, 4, 2].map((n, i) => <i key={i} className="den-fish" style={{ '--i': i }}><Pic name={`fish-${n}`} /></i>)}{[0, 1, 2].map((i) => <i key={i} className="den-bubble" style={{ '--i': i }} />)}</span></Thing>
+      <Touch name="monstera" label="Touch the monstera" moves={{ '.den-monstera img': SWAY }} />
       <Touch name="strelitzia" label="Touch the tall plant" moves={{ '.den-strelitzia img': SWAY }} />
       {light('tomato', 'Tomato lamp')}
-      <Touch name="monstera" label="Touch the monstera" moves={{ '.den-monstera img': SWAY }} />
       <Thing name="sofa"><Pic name="sofa" className="is-wide" /><Pic name="sofa-small" className="is-small" /></Thing>
       <Thing name="throw" />
       <Thing name="pillow-dice" /><Thing name="pillow-heart" /><Thing name="pillow-check" /><Thing name="pillow-eight" />
@@ -99,7 +98,7 @@ export function Den() {
       <Touch name="mug-moth" label="Nudge the moth mug" ms={240} moves={{ '.den-mug-moth img:last-child': NUDGE }}><Steam /><Pic name="mug-moth" /></Touch>
       <Touch name="mug-wave" label="Nudge the blue mug" ms={240} moves={{ '.den-mug-wave img:last-child': NUDGE }}><Steam /><Pic name="mug-wave" /></Touch>
       <div className="den-dark" aria-hidden="true">{['stairs', 'tank', 'ceiling', 'portrait', 'lamp', 'tomato', 'shell'].map((id) => <i key={id} className={`den-glow is-${id}`} />)}</div>
-      {['tank', 'ceiling', 'lamp', 'tomato', 'shell'].map((id) => <i key={id} className={`den-halo is-${id}`} aria-hidden="true" />)}
+      {['tank', 'water', 'ceiling', 'lamp', 'tomato', 'shell'].map((id) => <i key={id} className={`den-halo is-${id}`} aria-hidden="true" />)}
     </div>
     <i className="den-beam" aria-hidden="true" />
   </div>;

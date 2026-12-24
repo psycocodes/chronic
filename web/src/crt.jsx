@@ -93,7 +93,7 @@ function program(canvas, fragment) {
 // Whether people want the bend. Someone who turned it on keeps it, even where it runs slowly.
 // Firefox starts flat every time: it paints its copy of the page without the graphics card, which is slow, and leaves pictures out of it.
 const KEY = 'chronic.bend', subs = new Set();
-let chosen = localStorage.getItem(KEY), bent = canBend && chosen !== 'off';
+let chosen = localStorage.getItem(KEY), bent = canBend && chosen !== 'off' && (chosen === 'on' || !sessionStorage.getItem(KEY));
 const setBent = (next) => { bent = next; subs.forEach((notify) => notify()); };
 const choose = (next) => { chosen = next ? 'on' : 'off'; localStorage.setItem(KEY, chosen); setBent(next); };
 const useBent = () => useSyncExternalStore((notify) => { subs.add(notify); return () => subs.delete(notify); }, () => bent);
@@ -117,7 +117,7 @@ function Glass({ shape, className }) {
     // Drawn out of sight and copied over: a phone may wipe the WebGL one, but not the copy people see.
     const seen = canvas.current;
     const redraw = () => {
-      if (document.hidden) return;
+      if (document.hidden || !seen.clientWidth) return; // Of the curved and the flat glass, one is always put away.
       const hidden = document.createElement('canvas'), draw = shade(hidden, shape);
       if (!draw) return;
       draw(0, null, seen);
@@ -160,7 +160,7 @@ export function CrtBend() {
       }
       if (now - since > 1500) {
         strikes = since && chosen !== 'on' && !document.hidden && frames / (now - since) < .012 ? strikes + 1 : 0;
-        if (strikes === 4) { setBent(false); return; }
+        if (strikes === 4) { sessionStorage.setItem(KEY, 'slow'); setBent(false); return; }
         frames = 0; since = now;
       }
       frames++;
@@ -205,6 +205,7 @@ function paint(ctx, { code, error, focused, words }, time) {
 /** A television you type on. The input is real and sits, unseen, over the picture of what's in it. */
 const roomWords = { label: 'Room code', title: 'ROOM CODE', wrong: 'CHECK YOUR INVITE', ready: 'PRESS JOIN' };
 export function CodeScreen({ code, error, onChange, words = roomWords }) {
+  const [ready, setReady] = useState(false); // The set comes first, then what's on it: never a screen hanging in the air.
   const canvas = useRef(null);
   const input = useRef(null);
   const state = useRef({});
@@ -232,8 +233,8 @@ export function CodeScreen({ code, error, onChange, words = roomWords }) {
     return () => { watcher.disconnect(); cancelAnimationFrame(request); redraw.current = () => {}; };
   }, []);
   const focus = (focused) => { state.current = { ...state.current, focused }; redraw.current(); };
-  return <div className="tv">
-    <img src="/assets/reference/room-tv.webp" alt="" />
+  return <div className={ready ? 'tv is-ready' : 'tv'}>
+    <img src="/assets/reference/room-tv.webp" alt="" fetchPriority="high" onLoad={() => setReady(true)} onError={() => setReady(true)} />
     <canvas ref={canvas} aria-hidden="true" />
     <input ref={input} type="text" aria-label={words.label} autoComplete="off" autoCapitalize="characters" spellCheck="false" maxLength={6} required value={code}
       onFocus={() => focus(true)} onBlur={() => focus(false)} onChange={(event) => onChange(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} />
