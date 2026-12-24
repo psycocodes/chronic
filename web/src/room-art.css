@@ -30,10 +30,9 @@
 .room-floor::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#5a1f1f73, transparent 26%), linear-gradient(90deg, #5a1f1f30, transparent 30% 70%, #5a1f1f30); box-shadow: inset 0 .7cqw 0 #fff4dc, inset 0 1.1cqw 0 #8c3b36; }
 .ref-art-gumball .ref-card-period { left: 0; right: auto; bottom: 1.4%; padding: 1.2cqw 4.2cqw; color: #6b1a22; background: #fff3dc; }
 .room-machine-shadow { position: absolute; left: 20cqw; top: 146cqw; width: 68cqw; height: 11cqw; border-radius: 50%; background: radial-gradient(closest-side, #2f0d10b8, #2f0d1057 60%, transparent); }
-.room-machine { position: absolute; left: 22cqw; top: 46.5cqw; width: 55cqw; }
+.room-machine { position: absolute; left: 22cqw; top: 46.5cqw; width: 55cqw; transform-origin: 50% 100%; }
 .room-machine > img:first-child { display: block; width: 100%; }
 .room-heap { position: absolute; left: 0; top: 20.69%; width: 100%; height: 31.03%; clip-path: ellipse(49.5% 64% at 50% 37%); }
-.room-heap img { width: 100%; height: 100%; }
 .room-heap i { position: absolute; aspect-ratio: 1; border-radius: 50%; background: url(/assets/room/gumballs.webp) no-repeat; }
 .room-crank { position: absolute; width: 25.8%; left: 32.1%; top: 64.5%; }
 .room-ball-spot { position: absolute; width: 0; height: 0; }
@@ -111,18 +110,15 @@
 .polaroid li :is(b, span) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .polaroid li b, .polaroid-leads b { color: #a8182b; }
 .polaroid .polaroid-leads { margin-top: .6em; }
-/* The printer's own marks: a grey scale, the inks, and lines to line the plates up with. */
-.yb-greys, .yb-inks { position: absolute; top: 18px; width: 150px; height: 13px; border: 1px solid #555; }
-.yb-greys { left: 60px; background: linear-gradient(90deg, #111 0 12.5%, #333 0 25%, #555 0 37.5%, #777 0 50%, #999 0 62.5%, #bbb 0 75%, #ddd 0 87.5%, #fff 0); }
-.yb-inks { right: 60px; background: linear-gradient(90deg, #f8e71c 0 12.5%, #e6007e 0 25%, #009fe3 0 37.5%, #312783 0 50%, #009640 0 62.5%, #e30613 0 75%, #111 0 87.5%, #f49ac1 0); }
-:is(.yb-greys, .yb-inks)::after { content: ''; position: absolute; top: -8px; width: 28px; height: 28px; background: radial-gradient(circle, transparent 7px, #444 7.5px 8.3px, transparent 8.8px), linear-gradient(#444, #444) 50% / 1px 100% no-repeat, linear-gradient(#444, #444) 50% / 100% 1px no-repeat; }
-.yb-greys::after { left: -46px; } .yb-inks::after { right: -46px; }
-.yb-page { position: absolute; inset: 0; color: #17131a; background: #fdfcf8; }
-.yb-page > :is(.yb-greys, .yb-inks) { top: 3.4cqw; width: 26cqw; height: 2.1cqw; } .yb-page > .yb-greys { left: 10cqw; } .yb-page > .yb-inks { right: 10cqw; }
-.yb-title { position: absolute; top: 7.6cqw; left: 6cqw; right: 6cqw; text-align: center; }
+/* A push pin, one of five colours. */
+.polaroid-pin { position: absolute; z-index: 2; left: 50%; top: -.62em; width: 1.9em; height: 1.9em; margin-left: -.84em; background: url(/assets/room/pins.webp) calc(var(--pin) * 25%) 0 / 500% 100%; }
+/* A plain cork board in a pine frame. */
+.yearbook, .yb-page { color: #251509; background: linear-gradient(150deg, #fff3, #fff0 34%, #4a230f1f), url(/assets/room/cork.webp) 0 0 / 340px, #c6925c; border: 22px solid #dca262; border-image: url(/assets/room/cork-frame.webp) 48 stretch; }
+.yb-page { position: absolute; inset: 0; border-width: 3.6cqw; background-size: auto, 44cqw, auto; box-shadow: inset 0 0 5cqw #3a1c0a66; }
+.yb-title { position: absolute; top: 5cqw; left: 4cqw; right: 4cqw; text-align: center; text-shadow: 0 .2cqw 0 #ffe3bb8c; }
 .yb-title span { font: 700 3.2cqw/1 var(--ref-mono); letter-spacing: .08em; }
 .ref-art .yb-title h2 { margin-top: 1.4cqw; font: 400 14.5cqw/.86 var(--ref-display); letter-spacing: -.04em; }
-.yb-page > ul { position: absolute; top: 28cqw; left: 0; right: 0; bottom: 4cqw; display: flex; flex-wrap: wrap; align-content: space-evenly; justify-content: center; margin: 0; padding: 0 2cqw; list-style: none; }
+.yb-page > ul { position: absolute; top: 25cqw; left: -1.6cqw; right: -1.6cqw; bottom: 1.6cqw; display: flex; flex-wrap: wrap; align-content: space-evenly; justify-content: center; margin: 0; padding: 0 1.4cqw; list-style: none; }
 .yb-page > ul > li { width: 12.4em; }
 .yb-page > .is-pair { flex-flow: column; align-items: center; justify-content: space-evenly; }
 .yb-page > .is-pair > li { translate: -14cqw; }
@@ -131,9 +127,8 @@
 .ref-playing .room-invite { animation: room-invite 520ms var(--ref-ease) both; }
 .ref-playing .room-flag::before { animation: room-flag 420ms calc(1900ms + var(--i) * 220ms) cubic-bezier(.3, 1.5, .5, 1) both; }
 .ref-playing .room-flag > div { animation: room-flag-open 460ms calc(2150ms + var(--i) * 220ms) cubic-bezier(.3, 1.4, .5, 1) both; }
-.ref-playing .room-heap { animation: room-shake 120ms 350ms 11 alternate both; }
 .ref-playing .room-heap i { animation: room-rattle 170ms calc(520ms + var(--at)) 8 alternate ease-in-out both; }
-.ref-playing .room-machine { animation: room-machine 420ms var(--ref-ease) both; }
+.ref-playing .room-machine { animation: room-machine 420ms var(--ref-ease) both, room-shake 1400ms 350ms linear; }
 .ref-playing .room-crank { animation: room-crank 1100ms 350ms cubic-bezier(.5, 0, .3, 1) both; }
 .ref-playing .room-ball-spot { animation: room-roll 1500ms calc(1100ms + var(--i) * 260ms) both; }
 .ref-playing .room-ball { animation: room-spin 1500ms calc(1100ms + var(--i) * 260ms) cubic-bezier(.2, .6, .3, 1) both; }
@@ -151,7 +146,8 @@
 @keyframes room-invite { from { opacity: 0; transform: translateY(-14cqw) rotate(-9deg); } }
 @keyframes room-flag { from { opacity: 0; transform: translateY(-12cqw); } }
 @keyframes room-flag-open { from { opacity: 0; transform: scaleX(.1); } }
-@keyframes room-shake { 0% { transform: none; } 30% { transform: translate(-.5cqw, .2cqw) rotate(-1.3deg); } to { transform: translate(.5cqw, -.7cqw) rotate(1.4deg); } }
+/* The whole machine rocks on its foot, with the globe and everything in it, and comes to rest. */
+@keyframes room-shake { 0%, 100% { rotate: none; translate: none; } 8%, 26%, 44%, 62% { rotate: -1.1deg; translate: -.35cqw 0; } 17%, 35%, 53%, 71% { rotate: 1.1deg; translate: .35cqw -.25cqw; } 80% { rotate: -.6deg; translate: -.2cqw 0; } 90% { rotate: .3deg; translate: .1cqw 0; } }
 @keyframes room-rattle { to { transform: translate(var(--dx), var(--dy)); } }
 @keyframes room-machine { from { opacity: 0; transform: translateY(6cqw) scaleY(.94); } }
 @keyframes room-crank { from { transform: rotate(-360deg); } }

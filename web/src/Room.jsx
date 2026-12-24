@@ -237,7 +237,7 @@ function Together({ code, members, myId }) {
       <h2>And the awards<br />go to…<Hand id="awards" className="beside" /></h2>
       {awards.length > 0 && <ul className="prizes">{awards.map((award, i) => <Prize key={award.id} {...award} i={i} />)}</ul>}
       {awards.some((award) => award.of) && <p className="yb-note">iPhones don’t share unlocks, notifications or hours, so those awards are between the Android phones.</p>}
-      <div className="yearbook" ref={paper}><i className="yb-greys" /><i className="yb-inks" />{pager}
+      <div className="yearbook" ref={paper}>{pager}
         <ul key={page} className={turned == null ? undefined : 'is-turned'}>{book[page].map((m, i) => <li key={m.id} style={{ '--i': i }}><Polaroid {...m} i={i} /></li>)}</ul>{pager}</div>
     </section>
 

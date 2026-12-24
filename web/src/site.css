@@ -521,8 +521,8 @@ body:has(dialog[open]) .crt-bend { display: none; } /* A story covers the page, 
 .prize-winner b { color: var(--satin); font-size: 19px; }
 .prizes small { display: block; max-width: 26ch; margin: 6px auto 0; font-size: 14px; line-height: 1.35; }
 .prizes + .yb-note { max-width: 60ch; margin: 30px auto 0; font-size: 15px; text-align: center; }
-/* The yearbook, as it comes back from the printer. */
-.yearbook { position: relative; margin-top: 56px; padding: 74px clamp(18px, 4vw, 56px) 56px; font-size: 16px; background: #fdfcf8; box-shadow: 0 0 0 1px #251b4b26, 0 16px 34px #251b4b2e; }
+/* The yearbook: everybody's polaroid, pinned up. */
+.yearbook { position: relative; margin-top: 56px; padding: 46px clamp(12px, 3vw, 40px) 40px; font-size: 16px; box-shadow: 0 1px 2px #3a1c0a80, 0 16px 34px #251b4b40, inset 0 2px 9px #3a1c0a99, inset 0 0 60px #3a1c0a40; }
 .yearbook > ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(214px, 1fr)); align-items: start; gap: 40px 32px; margin: 0; padding: 0; list-style: none; }
 .pager { display: flex; justify-content: center; align-items: center; gap: 14px; font-size: 17px; }
 .pager .btn { min-width: 48px; padding: 0; justify-content: center; }
@@ -591,9 +591,8 @@ body:has(dialog[open]) .crt-bend { display: none; } /* A story covers the page, 
   .blend-pick button { flex: none; }
   .prizes { gap: 34px 16px; }
   .prizes li { width: calc(50% - 8px); }
-  .yearbook { padding: 56px 16px 40px; font-size: 14px; }
+  .yearbook { padding: 32px 10px 26px; font-size: 14px; border-width: 13px; }
   .yearbook > ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 16px; }
-  .yb-greys, .yb-inks { width: 84px; }
   .room-board li { grid-template-columns: 30px 60px minmax(0, 1fr) auto; gap: 9px; }
   .room-board .win-body { padding: 14px; }
   .room-board li > .avatar { --size: 52px !important; }

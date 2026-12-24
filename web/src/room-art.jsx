@@ -37,7 +37,7 @@ function Cake({ data, animate, onReady }) {
 
 // Where each ball comes to rest on the floor: centre x, bottom y, size.
 const ballSpots = { 1: [[50, 171, 29]], 2: [[24, 169, 28], [76, 170, 28]] };
-// The balls at the front of the globe: centre and radius in the picture, 900 by 540. Each one rattles by itself.
+// The balls at the front of the globe: centre and radius in the picture, 900 by 540. Each one rattles by itself, over the full globe in the photo, so nothing opens up behind it.
 const loose = [[82, 116, 48], [125, 160, 51], [60, 211, 47], [148, 240, 50], [102, 290, 49], [229, 190, 50], [192, 335, 48], [278, 285, 52], [293, 130, 48], [338, 198, 52], [413, 140, 49], [496, 185, 51], [533, 130, 49], [573, 71, 46],
   [608, 187, 50], [422, 262, 52], [550, 283, 50], [670, 280, 48], [707, 168, 51], [633, 113, 48], [818, 153, 50], [742, 298, 46], [603, 357, 48], [476, 357, 49], [365, 350, 49], [280, 392, 49], [418, 433, 49], [530, 437, 48], [614, 453, 44], [330, 473, 47], [798, 212, 40]];
 const pct = (n) => `${Math.round(n * 1e4) / 100}%`;
@@ -55,7 +55,7 @@ function Gumball({ data }) {
     <i className="room-machine-shadow" />
     <div className="room-machine">
       <img src={prop('gumball')} alt="" />
-      <div className="room-heap"><img src={prop('gumballs')} alt="" />{rattle.map((style, i) => <i key={i} style={style} />)}</div>
+      <div className="room-heap">{rattle.map((style, i) => <i key={i} style={style} />)}</div>
       <img className="room-crank" src={prop('crank')} alt="" />
     </div>
     {data.flavours.map((ball, i) => ({ ...ball, i, spot: spots[i] })).map(({ i, spot: [x, y, size], ...ball }) => <div key={ball.id} className="room-ball-spot"
@@ -128,9 +128,9 @@ function Blend({ data, animate, onReady }) {
   </>;
 }
 
-/** One person's polaroid: their picture, with their numbers and awards printed under it. Sizes are in em, so it works on a page and on a card. */
+/** One person's polaroid, pinned to the board: their picture, with their numbers and awards printed under it. Sizes are in em, so it works on a page and on a card. */
 export const Polaroid = ({ name, avatar, time, likely, awards, leads, i = 0, most = 9 }) => <div className="polaroid" style={{ '--turn': `${[-2.2, 1.4, -.8, 2.4, -1.6][i % 5]}deg` }}>
-  <img className="polaroid-paper" src={prop('polaroid')} alt="" draggable="false" />
+  <img className="polaroid-paper" src={prop('polaroid')} alt="" draggable="false" /><i className="polaroid-pin" style={{ '--pin': i % 5 }} />
   <div className="polaroid-photo"><Avatar name={avatar} /></div>
   <h3>{short(name, 24)}</h3>
   <p><strong>{time}</strong> a day</p>
@@ -172,9 +172,8 @@ function ClassPhoto({ data }) {
   const count = data.people.length, few = count <= 4;
   // Two people stand one above the other; the pictures are as large as both the width and the height allow.
   const columns = count <= 2 ? 1 : count <= 6 ? 2 : 3, rows = Math.ceil(count / columns);
-  const size = Math.min(92 / (columns * 13.2), 144 / (rows * (few ? 23.8 : 20.4)));
+  const size = Math.min(89 / (columns * 13.2), 144 / (rows * (few ? 23.8 : 20.4)));
   return <div className="yb-page">
-    <i className="yb-greys" /><i className="yb-inks" />
     <div className="yb-title"><span>TOGETHER, {data.total.toUpperCase()} A DAY{data.page && ` · PAGE ${data.page.toUpperCase()}`}</span><h2>Class of {new Date().getFullYear()}.</h2></div>
     <ul className={columns === 1 ? 'is-pair' : undefined} style={{ fontSize: cq(size), columnGap: cq((96 - columns * 12.4 * size) / columns) }}>{data.people.map((m, i) => <li key={m.id}><Polaroid {...m} i={i} most={few ? 2 : 1} /></li>)}</ul>
   </div>;
