@@ -10,7 +10,15 @@ const keyOf = (card) => card.id + JSON.stringify(card.data);
 
 async function makeFiles(card, name) {
   const story = new File([await pictureOf(card)], `${name}.png`, { type: 'image/png' });
-  return { story, post: await asPost(story, card.color), url: URL.createObjectURL(story) };
+  return { story, post: await asPost(story, card.color), url: URL.createObjectURL(story), thumb: URL.createObjectURL(await asThumb(story)) };
+}
+
+/** Small enough for a phone to keep a whole grid of them ready to draw. */
+async function asThumb(file) {
+  const image = await createImageBitmap(file), out = Object.assign(document.createElement('canvas'), { width: 360, height: 640 }), ctx = out.getContext('2d');
+  ctx.imageSmoothingQuality = 'high'; ctx.drawImage(image, 0, 0, 360, 640);
+  image.close();
+  return new Promise((resolve) => out.toBlob(resolve, 'image/jpeg', .9));
 }
 
 /** Turns the slides into pictures one after another, so saving and sharing are instant later. */
@@ -84,6 +92,14 @@ function Film({ cards, slides, name }) {
     </div></div></section>;
 }
 
+/** A card that lies face down until its picture is there, and then turns over once. */
+function Flip({ src, alt, n }) {
+  const [up, setUp] = useState(false);
+  // Only a decoded picture is turned up, or the card would flash white halfway.
+  const ready = ({ currentTarget: image }) => image.decode().catch(() => {}).then(() => requestAnimationFrame(() => setUp(true)));
+  return <span className={up ? 'flip is-up' : 'flip'}><CardBack n={n} />{src && <img src={src} alt={alt} onLoad={ready} />}</span>;
+}
+
 export function Gallery({ cards, name, friends }) {
   const [slides, failed] = useSlides(cards, name);
   const [open, setOpen] = useState(null);
@@ -99,7 +115,7 @@ export function Gallery({ cards, name, friends }) {
       <div className="slides-head"><h2>Every slide</h2><p role="status">{count < cards.length ? `Developing ${count} of ${cards.length}…` : 'Pick one to save or share.'}</p>
         <button type="button" className="btn quiet" disabled={count < cards.length} onClick={saveAll}>Save all {cards.length}<Icon name="download" /></button></div>
       {failed && <p role="alert" className="form-error">Some slides didn’t come out. Reload the page to try them again.</p>}
-      <ul className="slides-grid">{cards.map((card, i) => <li key={card.id}><button type="button" disabled={!slides[i]} onClick={() => setOpen(i)}>{slides[i] ? <img src={slides[i].url} alt={card.alt} loading="lazy" /> : <CardBack n={i} />}<span>{card.label}</span></button></li>)}</ul>
+      <ul className="slides-grid">{cards.map((card, i) => <li key={card.id}><button type="button" disabled={!slides[i]} onClick={() => setOpen(i)}><Flip src={slides[i]?.thumb} alt={card.alt} n={i} /><span>{card.label}</span></button></li>)}</ul>
     </div></section>
     <div className="after-wrap"><h2>Then compare with friends.</h2>{friends}</div>
     {open != null && <ShareDialog card={cards[open]} files={slides[open]} onClose={() => setOpen(null)} />}

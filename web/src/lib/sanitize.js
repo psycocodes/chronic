@@ -36,6 +36,9 @@ export function sanitizeMember(m) {
   return out;
 }
 
+/** What a host may call a room; an empty name means none. */
+export const roomName = (v) => str(v, 30)?.trim();
+
 export const ROOM_RE = /^[A-Z2-9]{6}$/;
 export const MEMBER_RE = /^[a-z0-9]{10}$/;
 const LETTERS = 'abcdefghijklmnopqrstuvwxyz0123456789';

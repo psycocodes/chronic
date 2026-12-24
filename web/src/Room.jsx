@@ -46,7 +46,7 @@ export default function Room({ code }) {
           const who = store.who(), id = await publicIdOf(who);
           if (result.members.some((m) => m.id === id)) store.setRoom(code, who, id);
         }
-        if (response.ok) setState((was) => ({ members: merge(was.members, result.members), locked: result.locked, at: new Date() }));
+        if (response.ok) setState((was) => ({ members: merge(was.members, result.members), locked: result.locked, name: result.name, at: new Date() }));
         else if (response.status === 404) setState((was) => ({ error: was.members ? 'The host closed this room.' : was.error ?? 'There’s no room with this code. Check it with whoever sent it.' }));
         else throw new Error('The room couldn’t be loaded. Try refreshing.');
       } catch (error) {
@@ -98,6 +98,16 @@ export default function Room({ code }) {
       setTick((t) => t + 1);
     } catch { setStatus(`The room couldn’t be ${locked ? 'locked' : 'unlocked'}. Check your connection and try again.`); }
   };
+  const rename = async (event) => {
+    event.preventDefault();
+    const name = event.target.elements.name.value.trim();
+    try {
+      await asHost('PATCH', { name });
+      setState((s) => ({ ...s, name }));
+      setStatus(name ? `This room is called ${name} now.` : 'The room has no name now.');
+      setTick((t) => t + 1);
+    } catch { setStatus('The name couldn’t be saved. Check your connection and try again.'); }
+  };
   const close = async () => {
     try { await asHost('DELETE', { all: true }); store.forgetRoom(code); go('/'); }
     catch { setStatus('The room couldn’t be closed. Check your connection and try again.'); }
@@ -112,7 +122,7 @@ export default function Room({ code }) {
   };
   const share = async () => {
     try {
-      if (navigator.share && /android|iphone|ipad/i.test(navigator.userAgent)) await navigator.share({ title: 'How chronically online are we?', url: link });
+      if (navigator.share && /android|iphone|ipad/i.test(navigator.userAgent)) await navigator.share({ title: state.name || 'How chronically online are we?', url: link });
       else { await navigator.clipboard.writeText(link); setStatus('Link copied.'); }
     } catch (error) { if (error.name !== 'AbortError') setStatus(link); }
   };
@@ -128,6 +138,7 @@ export default function Room({ code }) {
           {compare && <a className="btn" href="#slides">Play a blend<Icon name="play" /></a>}
         </div>
         <Window title="room.exe" className="room-window">
+          {state.name && <h2 className="room-name">{state.name}</h2>}
           <p className="room-code"><span>Room code</span><b>{code}</b></p>
           {state.loading && <p>Loading the room…</p>}
           {state.error && <p role="alert">{state.error}</p>}
@@ -137,6 +148,7 @@ export default function Room({ code }) {
               {state.at && <p className="room-fresh">Updated at {state.at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. {state.locked ? 'The host has locked it, so nobody new can join.' : 'New people show up by themselves.'}</p>}
               <details><summary>Show a QR code</summary><QR text={link} label="Scan to join" /></details></>}
           {host && <fieldset className="room-host"><legend>Host controls</legend>
+            <form key={state.name} onSubmit={rename}><label htmlFor="room-name">Room name</label><input id="room-name" name="name" type="text" defaultValue={state.name} maxLength={30} autoComplete="off" /><button type="submit" className="btn quiet">Save</button></form>
             <button type="button" className="btn quiet" onClick={() => lock(!state.locked)}>{state.locked ? 'Unlock the room' : 'Lock the room'}<Icon name="lock" /></button>
             <button type="button" className="btn quiet" onClick={() => setAsking('close')}>Close the room<Icon name="bin" /></button>
             <p>{members.length > 1 ? 'To remove someone, tap the ✕ on their picture. Lock the room to keep them out.' : 'Lock the room once everyone’s in, so nobody else can join.'}</p></fieldset>}
@@ -191,13 +203,31 @@ function Together({ code, members, myId }) {
   // Face down until it has been played once.
   const blend = `${code}:${friend.id}`, played = store.blends().includes(blend);
   const at = Math.min(front ?? Math.floor(cards.length / 2), cards.length - 1);
+  // The deck follows a finger sideways and settles on the nearest card. A drag isn't a tap.
+  const deck = useRef(null), drag = useRef(null);
+  const pull = (x) => { const card = deck.current.offsetWidth * .78; return Math.max(at - cards.length + .7, Math.min(at + .3, (x - drag.current.x) / card)); };
+  const grab = (event) => { drag.current = { x: event.clientX, moved: false }; };
+  const move = (event) => {
+    if (!drag.current || !event.buttons) return;
+    if (!drag.current.moved && Math.abs(event.clientX - drag.current.x) < 8) return;
+    if (!drag.current.moved) { drag.current.moved = true; deck.current.setPointerCapture(event.pointerId); }
+    deck.current.style.setProperty('--drag', pull(event.clientX));
+  };
+  const drop = (event) => {
+    if (!drag.current?.moved) return;
+    const far = pull(event.clientX);
+    deck.current.style.removeProperty('--drag');
+    if (event.type === 'pointerup') setFront(Math.max(0, Math.min(cards.length - 1, at - (Math.abs(far) > .18 ? Math.sign(far) * Math.max(1, Math.round(Math.abs(far))) : 0))));
+  };
+  const tap = (i) => { if (drag.current?.moved) return; if (i === at) setPlaying(true); else setFront(i); };
   const toAwards = () => { store.setBlend(blend); setPlaying(false); document.getElementById('awards').scrollIntoView(); };
   return <>
     <section id="slides" className="room-slides" aria-label="Your blend">
       <fieldset className="blend-pick"><legend>{others.length > 1 ? 'Blend me with' : `You and ${friend.name}`}</legend>
         {others.length > 1 && <div>{others.map((m) => <button key={m.id} type="button" aria-pressed={m === friend} onClick={() => { setPick(m.id); setFront(null); }}><Avatar name={avatarOf(m)} size={58} /><span>{m.name}</span></button>)}</div>}</fieldset>
-      <div className="blend-deck">{cards.map((card, i) => { const step = i - at, far = Math.abs(step); return <button key={card.id} type="button" className="blend-card" style={{ '--step': step, '--far': far }}
-        tabIndex={played && far < 3 ? undefined : -1} aria-hidden={!played || far > 2} aria-label={card.label} onClick={() => (played && step ? setFront(i) : setPlaying(true))}>{played ? <ReferenceArt card={card} /> : <CardBack n={i} />}</button>; })}</div>
+      <div className="blend-deck" ref={deck} onPointerDown={grab} onPointerMove={move} onPointerUp={drop} onPointerCancel={drop}>{cards.map((card, i) => { const step = i - at, far = Math.abs(step); return <button key={card.id} type="button" className="blend-card" style={{ '--step': step, '--far': far }}
+        tabIndex={far < 3 ? undefined : -1} aria-hidden={far > 2} aria-label={played ? card.label : `Card ${i + 1}, face down`} onClick={() => tap(i)}>{played ? <ReferenceArt card={card} /> : <CardBack n={i} />}</button>; })}</div>
+      <Pager page={at} count={cards.length} onTurn={setFront} word="Card" label="Cards in your blend" />
       <button type="button" className="btn big" onClick={() => setPlaying(true)}>{played ? 'Play it again' : 'Play our blend'}<Icon name={played ? 'retry' : 'play'} /></button>
     </section>
     {playing && <ReferenceStory key={friend.id} title={`Your blend with ${friend.name}`} cards={cards} name={`chronic-${me.name}-${friend.name}`} onClose={() => setPlaying(false)} onEnd={toAwards}

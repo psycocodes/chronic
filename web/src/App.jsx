@@ -136,7 +136,7 @@ function Privacy() {
       <section><Icon name="lock" /><div><h2>On your own, nothing we can read.</h2><p>Your numbers go from your phone’s settings straight to its browser and stay there. There’s no account. Photos you add to a keepsake stay on your device too.</p>
         <p>Want it on a computer? If you tap <b>Send to my computer</b>, your phone locks your wrap and passes it through our server. It takes the code you scanned or typed to unlock it, and that code never reaches us. The wrap is deleted when it arrives, or after 30 minutes. A random ID goes with it, so your friends’ rooms count both devices as one person.</p></div></section>
       <section><Icon name="friends" /><div><h2>In a room, a summary.</h2><p>Starting or joining a room uploads your name and face (your photo, if you picked one), your screen time by app, category, hour and day, your unlocks and notifications, and your longest session. You <Link to="/me">choose which app names show</Link>, and hidden ones aren’t sent.</p>
-        <p>Anyone with the room code can see it. Rooms don’t delete themselves yet.</p></div></section>
+        <p>Anyone with the room code can see it. A room stays until its host closes it, which deletes everyone’s cards.</p></div></section>
       <section><Icon name="look" /><div><h2>On this site, page counts.</h2><p>We count visits to see which pages people open. Your numbers and room codes are never part of that.</p></div></section>
     </Window>
   </Shell>;
@@ -388,14 +388,14 @@ function ConnectIos() {
 5. Make this text: ${site}/import#days=7&room=[shortcut input]&ios=[URL encoded text]
 6. Open that text as a URL.`;
   const steps = [
-    { title: SHORTCUT_ICLOUD ? 'Add the shortcut' : 'Make the shortcut', short: 'Shortcut', next: SHORTCUT_ICLOUD ? 'It’s added' : 'It’s made',
+    { title: 'Add the shortcut', short: 'Shortcut', next: 'It’s added',
       body: <>{!here && <OnPhone path="/connect/ios" room={room} phone="iPhone" pair={pair} />}
         <p>Apple only lets Shortcuts read Screen Time, so that’s how your numbers get here. You need iOS 26 or later, and you only do this once.</p></>,
-      action: SHORTCUT_ICLOUD && <a className="btn" href={SHORTCUT_ICLOUD}>Add the shortcut<Icon name="plus" /></a>,
-      phones: SHORTCUT_ICLOUD ? <IosScreens.Library name={SHORTCUT_NAME} /> : <><IosScreens.Add /><IosScreens.Build name={SHORTCUT_NAME} /><IosScreens.LastWeek /></>,
+      action: here && <a className="btn" href={SHORTCUT_ICLOUD}>Add the shortcut<Icon name="plus" /></a>,
+      phones: <><IosScreens.Get name={SHORTCUT_NAME} /><IosScreens.Library name={SHORTCUT_NAME} /></>,
       stuck: <><details><summary>Let your iPhone build it</summary><p>On iOS 27, iPhones with Apple Intelligence can make a shortcut from a description. Copy this, open Shortcuts, tap <b>+</b>, and paste it. Check that it’s named <b>{SHORTCUT_NAME}</b> and matches the list below.</p><CopyText text={describe} label="Description of the shortcut" />
         <p><a href="https://support.apple.com/guide/shortcuts/create-a-custom-shortcut-apd84c576f8c/ios" target="_blank" rel="noreferrer">Apple’s page on making a shortcut</a></p></details>
-        <details open={!SHORTCUT_ICLOUD}><summary>{SHORTCUT_ICLOUD ? 'Build it yourself instead' : 'Every action, in order'}</summary>{recipe}</details></> },
+        <details><summary>Build it yourself instead</summary><Phones><IosScreens.Add /><IosScreens.Build name={SHORTCUT_NAME} /><IosScreens.LastWeek /></Phones>{recipe}</details></> },
     { title: 'Run it and tap Allow', short: 'Run',
       body: <p>The shortcut reads your last week and opens your wrap in Safari.{!here && <> Then tap <b>Send to my computer</b>.</>}</p>,
       action: here && <a className="btn" href={iosRun(room)}>Run the shortcut<Icon name="play" /></a>,

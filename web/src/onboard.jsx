@@ -60,6 +60,7 @@ export const AndroidScreens = {
 };
 
 export const IosScreens = {
+  Get: ({ name }) => <Phone className="is-ios ph-get" caption={<>Shortcuts opens. Tap <b>Add Shortcut</b>.</>}><div className="ph-bar"><span>✕</span></div><b className="ph-tile">{name}</b><Lines n={3} /><Tap className="wide">＋ Add Shortcut</Tap></Phone>,
   Add: () => <Phone className="is-ios" caption={<>Open <b>Shortcuts</b> and tap <b>+</b>.</>}><div className="ph-bar"><span /><Tap>＋</Tap></div><b className="ph-title">Shortcuts</b><div className="ph-tiles"><span /><span /><span /><span /></div></Phone>,
   Build: ({ name }) => <Phone className="is-ios" caption="Add the actions in this order.">
     <b className="ph-title is-small">{name}</b><ol className="ph-actions">{['Get App & Website Activity', 'Repeat with Each', 'Text', 'Combine Text', 'URL Encode', 'Text', 'Open URLs'].map((action, i) => <li key={i} className={i === 2 ? 'is-inside' : ''}>{action}</li>)}</ol></Phone>,

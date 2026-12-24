@@ -48,7 +48,7 @@ test('two devices with the same id are one person in a room', async () => {
   assert.equal((await look(code)).length, 2);
 });
 
-test('the host can lock the room and close it, and nobody else can', async () => {
+test('the host can lock, name and close the room, and nobody else can', async () => {
   const [ana, bo, cy] = demoRoom(), lock = (code, memberId, locked) => send(PATCH, { code, memberId, locked });
   const host = await (await send(POST, { member: ana })).json(), { code } = host;
   const guest = await (await send(POST, { code, member: bo })).json();
@@ -65,6 +65,15 @@ test('the host can lock the room and close it, and nobody else can', async () =>
   assert.equal((await send(POST, { code, memberId: guest.memberId, member: bo })).status, 403);
   await lock(code, host.memberId, false);
   assert.equal((await send(POST, { code, memberId: guest.memberId, member: bo })).status, 200);
+
+  const name = async () => (await (await GET(new Request(`https://x.test/api/room?code=${code}`))).json()).name;
+  assert.equal((await send(PATCH, { code, memberId: guest.memberId, name: 'mine' })).status, 403);
+  await send(PATCH, { code, memberId: host.memberId, name: '  hostel\n wifi thieves ' + 'x'.repeat(60) });
+  assert.equal(await name(), ('hostel wifi thieves ' + 'x'.repeat(60)).slice(0, 28));
+  assert.equal((await look(code)).length, 2);
+  await send(PATCH, { code, memberId: host.memberId, name: ' ' });
+  assert.equal(await name(), undefined);
+  await send(PATCH, { code, memberId: host.memberId, name: 'again' });
 
   await lock(code, host.memberId, true);
   assert.equal((await send(DELETE, { code, memberId: guest.memberId, all: true })).status, 403);

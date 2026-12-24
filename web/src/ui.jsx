@@ -62,7 +62,7 @@ export async function saveFile(file, quiet = false) {
 
 // ---------- links ----------
 export const SHORTCUT_NAME = 'Chronic Wrap';
-export const SHORTCUT_ICLOUD = import.meta.env.VITE_SHORTCUT_URL || '';
+export const SHORTCUT_ICLOUD = 'https://www.icloud.com/shortcuts/9ac03280aad3499f8c5c5b6f2b13a951';
 export const APK = { app: '/downloads/chronic.apk' };
 export const androidConnect = (room, computer) => {
   const q = room || computer ? `?${[room && `room=${room}`, computer && `pc=${computer}`].filter(Boolean).join('&')}` : '';
@@ -128,8 +128,8 @@ export function Boil() {
 export const CardBack = ({ n = 0 }) => <img className="card-back" src={`/assets/backs/${n % 6}.webp`} alt="" draggable="false" />;
 
 /** Back and forward through pages; nothing when there's only one. */
-export const Pager = ({ page, count, onTurn, label }) => count > 1 && <nav className="pager" aria-label={label}>
-  <button type="button" className="btn quiet" aria-label="Previous page" disabled={!page} onClick={() => onTurn(page - 1)}><Icon name="back" /></button>
-  <span aria-live="polite">Page {page + 1} of {count}</span>
-  <button type="button" className="btn quiet" aria-label="Next page" disabled={page === count - 1} onClick={() => onTurn(page + 1)}><Icon name="next" /></button>
+export const Pager = ({ page, count, onTurn, label, word = 'Page' }) => count > 1 && <nav className="pager" aria-label={label}>
+  <button type="button" className="btn quiet" aria-label={`Previous ${word.toLowerCase()}`} disabled={!page} onClick={() => onTurn(page - 1)}><Icon name="back" /></button>
+  <span aria-live="polite">{word} {page + 1} of {count}</span>
+  <button type="button" className="btn quiet" aria-label={`Next ${word.toLowerCase()}`} disabled={page === count - 1} onClick={() => onTurn(page + 1)}><Icon name="next" /></button>
 </nav>;

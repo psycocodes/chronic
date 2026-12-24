@@ -63,7 +63,7 @@ input, select { font: inherit; color: inherit; }
 .ref-nav nav { display: flex; justify-content: flex-end; gap: 13px; flex-wrap: wrap; }
 .ref-nav nav a { font-size: 14px; text-underline-offset: 4px; }
 .ref-site button, .ref-player button { transition: transform 120ms var(--ref-ease); }
-.ref-site button:active, .ref-player button:active { transform: translateY(2px); transition-duration: 80ms; }
+.ref-site button:not(.blend-card):active, .ref-player button:active { transform: translateY(2px); transition-duration: 80ms; }
 
 .ref-dialog {
   --enter-x: 0px;
@@ -372,23 +372,46 @@ img.ref-full { object-fit: cover; }
 
 /* The slide after the last one: your cat texts you, then the site moves on. */
 .ref-art-end > img.ref-full { object-position: 42% 100%; }
-.finale-chat { position: absolute; z-index: 1; inset: 19% 7% auto; padding: 0 1cqw 1cqw; background: #0855dd; border-radius: 2cqw 2cqw 0 0; box-shadow: inset 0 0 0 .25cqw #0831d9, .8cqw 1.4cqw 4cqw #0b1d5a80; }
-.finale-chat header { display: flex; align-items: center; gap: 1.6cqw; height: 8.4cqw; margin: 0 -1cqw; padding: 0 2cqw; color: #fff; font: 700 4cqw/1 'Trebuchet MS', 'Fira Sans', var(--ref-body); text-shadow: .25cqw .25cqw #0f1089; background: linear-gradient(#0831d9, #0997ff 4%, #0053ee 13%, #0050ee 42%, #0066ff 88%, #003dd7); border-radius: 2cqw 2cqw 0 0; }
-.finale-chat header img { width: 5cqw; image-rendering: pixelated; }
-.finale-chat header i { width: 5.6cqw; height: 5.6cqw; margin-left: auto; background: linear-gradient(45deg, transparent 44%, #fff 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, #fff 44% 56%, transparent 56%), #dc6527; border: .25cqw solid #fff; border-radius: .8cqw; }
-.finale-chat > div { position: relative; display: grid; justify-items: start; align-content: start; gap: 2.4cqw; height: 74cqw; padding: 6cqw 4cqw 4cqw; background: #fff; }
-.finale-chat > div > img { position: absolute; right: 2cqw; bottom: 0; height: 34cqw; }
-.finale-chat p { margin: 0; padding: 0 4cqw; height: 9.6cqw; color: #251b4b; font: 400 4.7cqw/9.6cqw var(--ref-body); white-space: nowrap; background: #dfe8f8; border-radius: 5cqw 5cqw 5cqw 1cqw; }
-.finale-chat span { position: absolute; left: 4cqw; top: calc(6cqw + var(--row) * 12cqw); display: flex; gap: 1.2cqw; align-items: center; height: 9.6cqw; padding: 0 4cqw; background: #dfe8f8; border-radius: 5cqw 5cqw 5cqw 1cqw; animation: finale-typing 750ms var(--at) both; }
-.finale-chat span i { width: 1.8cqw; height: 1.8cqw; background: #3041b6; border-radius: 50%; animation: finale-dot 500ms calc(var(--at) + var(--i, 0ms)) ease-in-out infinite alternate both; }
-.finale-chat span i:nth-child(2) { --i: 140ms; } .finale-chat span i:nth-child(3) { --i: 280ms; }
-.finale-timer { position: absolute; z-index: 2; top: 71.5%; left: 50%; margin: 0; padding: 2cqw 3cqw; translate: -50%; color: #1b1b1b; background: #ffffe1; border: .25cqw solid #1b1b1b; border-radius: 1.4cqw; font: 400 4.2cqw/1 var(--ref-mono); white-space: nowrap; box-shadow: .5cqw .7cqw 1.4cqw #0b1d5a70; }
-.finale-timer b { display: inline-grid; width: 1ch; font-weight: inherit; }
-.finale-timer b i { grid-area: 1 / 1; font-style: normal; opacity: 0; animation: finale-typing 1s var(--at) both; }
-.finale-timer b i:last-child { animation-duration: 9s; }
-.ref-playing .finale-chat { animation: ref-rise 420ms var(--ref-ease) both; }
-.ref-playing .finale-chat p { transform-origin: 0 100%; animation: finale-text 260ms var(--at) cubic-bezier(.3, 1.5, .5, 1) both; }
-.ref-playing .finale-timer { animation: ref-fade 200ms var(--at) both; }
+.finale-win { position: absolute; z-index: 1; padding: 0 1cqw 1cqw; background: #0855dd; border-radius: 2cqw 2cqw 0 0; box-shadow: inset 0 0 0 .25cqw #0831d9, inset 0 0 0 .5cqw #166aee, .8cqw 1.6cqw 4.5cqw #0b1d5aa0; }
+.finale-win header { display: flex; align-items: center; gap: .7cqw; height: 8cqw; margin: 0 -1cqw; padding: 0 1.6cqw 0 2cqw; color: #fff; font: 700 3.7cqw/1 'Trebuchet MS', 'Fira Sans', var(--ref-body); text-shadow: .25cqw .25cqw #0f1089; white-space: nowrap; background: linear-gradient(#0831d9, #0997ff 4%, #0053ee 13%, #0050ee 42%, #0066ff 88%, #0066ff 92%, #005bff 95%, #003dd7 97%, #003dd7); border-radius: 2cqw 2cqw 0 0; }
+.finale-win header img { width: 4.8cqw; margin-right: .6cqw; image-rendering: pixelated; }
+.finale-win header i { display: grid; place-items: center; flex: none; width: 5.4cqw; height: 5.4cqw; background: radial-gradient(circle at 90% 90%, #0054e9, #2263d5 55%, #4479e4 70%, #a3bbec 90%, #fff); border: .25cqw solid #fff; border-radius: .8cqw; }
+.finale-win header i::before { content: ''; width: 2.8cqw; height: 2.6cqw; }
+.finale-win header .xp-min { margin-left: auto; } .finale-win header .xp-min::before { width: 2.2cqw; height: .8cqw; margin: 2cqw .8cqw 0 0; background: #fff; }
+.finale-win header .xp-max::before { box-sizing: border-box; border: .3cqw solid #fff; border-top-width: .8cqw; }
+.finale-win header .xp-close { background: radial-gradient(circle at 90% 90%, #cc4600, #dc6527 55%, #cd7546 70%, #ffccb2 90%, #fff); }
+.finale-win header .xp-close::before { background: linear-gradient(45deg, transparent 42%, #fff 42% 58%, transparent 58%), linear-gradient(-45deg, transparent 42%, #fff 42% 58%, transparent 58%); }
+.finale-chat { inset: 15.5% 4.5% auto; color: #1f2f5c; font-family: var(--ref-body); }
+.finale-menu { display: flex; gap: 3.2cqw; padding: 1.5cqw 2.6cqw; font-size: 3.2cqw; line-height: 1.2; color: #1b1b1b; background: linear-gradient(90deg, #ece9d8, #f7f6ef); border-bottom: .25cqw solid #aca899; }
+.finale-talk { display: grid; grid-template-columns: minmax(0, 1fr) 33cqw; gap: 2.2cqw; padding: 2.6cqw; background: linear-gradient(#eaf1fd, #bcd0f3 70%, #a9c1ec); }
+.finale-pane, .finale-face, .finale-type { background: #fff; border: .3cqw solid #7e9bd1; border-radius: 1.4cqw; }
+.finale-pane { height: 48cqw; padding: 2.6cqw 3cqw; }
+.finale-pane small { display: block; color: #6e7894; font-size: 3.4cqw; line-height: 1.2; }
+.finale-pane p { margin: 1.8cqw 0 0; padding-left: 2.6cqw; color: #251b4b; font-size: 5cqw; line-height: 1.18; }
+.finale-face { box-sizing: border-box; display: grid; place-items: end center; align-self: end; height: 40cqw; padding: 1.4cqw; background: #fff linear-gradient(#fff, #dbe7fb) content-box; box-shadow: .3cqw .6cqw 1.4cqw #24408a40; }
+.finale-face img { width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; object-position: 50% 100%; }
+.finale-type { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; height: 10.5cqw; padding: 0 1.4cqw 0 3cqw; }
+.finale-type i { width: .4cqw; height: 5.4cqw; background: #251b4b; animation: finale-caret 1s steps(1) infinite; }
+.finale-type b { padding: 1.7cqw 4cqw; color: #7a86a8; font: 600 3.6cqw/1 var(--ref-body); background: linear-gradient(#fff, #dfe8f8); border: .25cqw solid #9db4df; border-radius: 1cqw; }
+.finale-status { position: relative; height: 5.8cqw; background: #ece9d8; border-top: .25cqw solid #fff; }
+.finale-status span { position: absolute; left: 2.6cqw; color: #4a4a43; font-size: 3.2cqw; line-height: 5.6cqw; white-space: nowrap; animation: finale-typing 750ms var(--at) both; }
+.finale-load { z-index: 2; top: 63.5%; left: 14%; width: 72cqw; }
+.finale-load > div { display: grid; grid-template-columns: 9cqw minmax(0, 1fr); align-items: center; gap: 2.2cqw 3cqw; padding: 3.4cqw 3.4cqw 3.8cqw; background: #ece9d8; }
+.finale-load > div > img { width: 9cqw; image-rendering: pixelated; }
+.finale-load p { margin: 0; color: #1b1b1b; font: 500 4.4cqw/1.1 var(--ref-body); white-space: nowrap; }
+.finale-load p b { display: inline-grid; width: 1ch; font-weight: 700; }
+.finale-load p b i { grid-area: 1 / 1; font-style: normal; opacity: 0; animation: finale-typing 1s var(--at) both; }
+.finale-load p b i:last-child { animation-duration: 9s; }
+/* Green blocks, as many as fit, filling up over the countdown. */
+.finale-bar { grid-column: 1 / -1; height: 5cqw; padding: .6cqw; background: #fff; border: .3cqw solid #7f7f78; border-radius: 1cqw; box-shadow: inset 0 .4cqw .7cqw #0003; }
+.finale-bar i { display: block; height: 100%; background: repeating-linear-gradient(90deg, #0000 0 2.4cqw, #fff 2.4cqw 3cqw), linear-gradient(#b5f0a9, #3fd12f 45%, #2ab81c 60%, #8fe883); }
+.ref-playing .finale-chat { animation: ref-rise 420ms var(--ref-ease) both, finale-nudge 520ms 3300ms linear; }
+.ref-playing .finale-pane p { transform-origin: 0 100%; animation: finale-text 220ms var(--at) var(--ref-ease) both; }
+.ref-playing .finale-load { animation: finale-pop 260ms var(--at) cubic-bezier(.3, 1.4, .5, 1) both; }
+.ref-playing .finale-bar i { animation: finale-fill 2900ms calc(var(--at) + 100ms) steps(21) both; }
 @keyframes finale-typing { from, to { opacity: 0; } 1%, 99% { opacity: 1; } }
-@keyframes finale-dot { to { transform: translateY(-1cqw); opacity: .4; } }
-@keyframes finale-text { from { opacity: 0; transform: scale(.7); } }
+@keyframes finale-caret { 50% { opacity: 0; } }
+@keyframes finale-nudge { 10%, 50%, 90% { translate: -1.3cqw .5cqw; } 30%, 70% { translate: 1.3cqw -.5cqw; } }
+@keyframes finale-pop { from { opacity: 0; transform: scale(.82); } }
+@keyframes finale-fill { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes finale-text { from { opacity: 0; transform: translateY(1cqw); } }
