@@ -1,0 +1,124 @@
+/* The room under the hill, at the bottom of the home page. Everything is placed in units of --u on a stage --W wide and
+   --H high: --x is a thing's left edge, --y the line it stands on (or its lowest point), --w its width. Phones get a tall
+   room with its own places, further down. */
+.den { --W: 1600; --H: 900; --back: 610; --u: max(100vw / 1600, .52px); --p: 4px; position: relative; isolation: isolate; height: calc(var(--H) * var(--u)); background: #1d120e; }
+@supports (width: round(1px, 1px)) { .den { --p: max(4px, round(5.2 * var(--u), 1px)); } }
+.den-room { position: absolute; inset: 0; overflow: hidden; }
+.den-stage { position: absolute; left: 50%; top: 0; width: calc(var(--W) * var(--u)); height: 100%; translate: -50%; }
+.den-wall { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--back) * var(--u)); background: #c08a80 url(/assets/home/den/wall.webp) 50% 100% / calc(800 * var(--u)) auto repeat-x; }
+.den-wall::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#2a1220d9, #2a122073 calc(70 * var(--u)), #2a122000 calc(190 * var(--u))); }
+.den-floor { position: absolute; left: 0; right: 0; top: calc(var(--back) * var(--u)); bottom: 0; background: url(/assets/home/den/floor-wide.webp) 0 0 / 100% 100%; }
+/* The front edge of the boards: the room is cut open like a doll's house. */
+.den-floor::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(11 * var(--u)); background: linear-gradient(#e0a06a, #8a5130 22%, #5b3320 80%, #2f1810); }
+
+.den-thing { position: absolute; left: calc(var(--x) * var(--u)); bottom: calc((var(--H) - var(--y)) * var(--u)); width: calc(var(--w) * var(--u)); padding: 0; background: none; border: 0; pointer-events: none; }
+.den-thing > img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; }
+.ref-site button.den-thing { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; transform: none; }
+/* Small things are still easy to hit. */
+button.den-thing::after { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 42px); height: max(100%, 42px); translate: -50% -50%; }
+/* The shadow under whatever stands on the floor, the table or a cupboard. */
+.den-thing::before { content: ''; position: absolute; z-index: -1; left: var(--sl, 2%); right: var(--sr, 2%); bottom: calc(var(--sb, -4) * var(--u)); height: calc(var(--sh, 0) * var(--u)); border-radius: 50%; background: radial-gradient(closest-side, #12060acc, #12060a80 55%, #12060a00); }
+.den-thing.den-thing { isolation: isolate; }
+
+.den-doorway { --x: 1232; --y: 612; --w: 380; }
+/* The stairs go on behind the top of the doorway. */
+.den-stairs { --x: 1254; --y: 672; --w: 384; --sh: 60; --sb: -8; } .den-stairs img { clip-path: inset(21.2% 0 0 0); }
+.den-curtain { --x: 1158; --y: 622; --w: 236; }
+.den-tapestry { --x: 508; --y: 318; --w: 176; }
+.den-frame { --x: 896; --y: 252; --w: 150; }
+.den-candle { --x: 948; --y: 404; --w: 136; }
+.den-clock { --x: 1078; --y: 284; --w: 106; }
+:is(.den-curtain, .den-tapestry, .den-frame, .den-clock) > img, .den-candle > img:first-child, .den-throw > img { filter: drop-shadow(calc(3 * var(--u)) calc(6 * var(--u)) calc(5 * var(--u)) #1a070c99); }
+.den-bookshelf { --x: -128; --y: 652; --w: 400; --sh: 44; --sb: -12; } .den-bookshelf > img { filter: drop-shadow(calc(8 * var(--u)) calc(2 * var(--u)) calc(9 * var(--u)) #1a070c8c); }
+.den-tomato { --x: 151; --y: 272; --w: 46; --sh: 9; --sb: -3; }
+.den-strelitzia { --x: 428; --y: 640; --w: 134; --sh: 26; --sl: 14%; --sr: 14%; --sb: -8; }
+.den-rug { --x: 312; --y: 884; --w: 976; }
+.den-sofa { --x: 470; --y: 716; --w: 620; --sh: 46; --sb: -14; --sl: 0%; --sr: 0%; }
+.den-throw { --x: 1003; --y: 640; --w: 84; }
+.den-pillow-star { --x: 566; --y: 590; --w: 80; rotate: -8deg; }
+.den-pillow-check { --x: 912; --y: 590; --w: 88; rotate: 6deg; }
+.den-pillow-fish { --x: 698; --y: 556; --w: 168; rotate: -10deg; }
+.den-pals { position: absolute; left: calc(780 * var(--u)); bottom: calc((var(--H) - 600) * var(--u)); display: flex; gap: calc(7 * var(--p)); translate: -50%; }
+.den-sideboard { --x: 116; --y: 718; --w: 370; --sh: 40; --sb: -10; }
+.den-tank { --x: 160; --y: 592; --w: 296; --sh: 60; --sb: -5; --sl: 0%; --sr: -4%; }
+.den-books { --x: 188; --y: 346; --w: 100; } .den-miffy { --x: 292; --y: 347; --w: 35; } .den-speaker { --x: 330; --y: 348; --w: 102; }
+.den-water { position: absolute; left: 25.9%; top: 10.9%; width: 64.6%; height: 70.5%; overflow: hidden; clip-path: polygon(0 0, 100% 0, 100% 82%, 0 94%); }
+/* The transforms are where the fish rest when motion is reduced. */
+.den-water > i { transform: translateX(calc(5% + var(--i) * 16%)); position: absolute; left: 0; width: 100%; top: calc(6% + var(--i) * 13%); animation: den-swim calc(17s + var(--i) * 5s) calc(var(--i) * -9.3s) linear infinite; }
+.den-water > i:nth-child(even) { transform: translateX(calc(80% - var(--i) * 16%)); animation-direction: reverse; }
+.den-water img { display: block; width: calc(23% - var(--i) * 2.2%); animation: den-bob 3.1s calc(var(--i) * -.7s) ease-in-out infinite alternate; }
+.den-water > i:nth-child(even) img { scale: -1 1; }
+.den-monstera { --x: 1462; --y: 852; --w: 168; --sh: 26; --sl: 24%; --sr: 24%; --sb: -8; }
+.den-table { --x: 1078; --y: 760; --w: 320; --sh: 44; --sl: 14%; --sr: 14%; --sb: 0; }
+.den-lamp { --x: 1099; --y: 546; --w: 126; --sh: 9; --sl: 24%; --sr: 24%; }
+.den-flowers { --x: 1246; --y: 571; --w: 138; --sh: 8; --sl: 28%; --sr: 38%; }
+.den-mug-moth { --x: 1184; --y: 648; --w: 58; --sh: 9; } .den-mug-wave { --x: 1251; --y: 652; --w: 58; --sh: 9; --sr: 20%; }
+.den-eeyore { --x: 1166; --y: 846; --w: 132; --sh: 26; --sb: -7; } .den-tigger { --x: 1300; --y: 858; --w: 116; --sh: 26; --sb: -7; }
+.den-capybara { --x: 226; --y: 872; --w: 318; --sh: 58; --sb: -8; --sl: -1%; --sr: -2%; }
+.den-ceiling { --x: 674; --y: 372; --w: 212; }
+
+/* Parts of one thing lie on top of each other and turn round the point they hang or grow from. */
+button.den-thing > img + img, .den-clock svg { position: absolute; }
+:is(.den-flowers, .den-monstera, .den-strelitzia, .den-ceiling) > img + img { inset: 0; }
+.den-flowers .is-leaves { transform-origin: 45% 70%; } .den-monstera .is-leaves { transform-origin: 51% 77%; } .den-strelitzia .is-leaves { transform-origin: 49% 76%; }
+.den-mug-moth img, .den-mug-wave img { transform-origin: 50% 100%; }
+.den-clock svg { left: 0; top: 50%; width: 100%; translate: 0 -50.4%; overflow: visible; } .den-hand { fill: url(#den-steel); stroke: #5a5a4c; stroke-width: .5; filter: drop-shadow(1.2px 1.6px .8px #2b240b80); }
+.den-candle .den-beads { width: auto; transform-origin: 50% 2%; } .den-candle .is-left { left: 27.6%; top: 55.8%; width: 12.2%; } .den-candle .is-right { left: 52.8%; top: 54.5%; width: 14.3%; }
+.den-flame { position: absolute; left: 49.2%; top: 38.2%; width: 4.6%; aspect-ratio: .46; translate: -50% -100%; transform-origin: 50% 100%; }
+.den-flame i { position: absolute; inset: 0; border-radius: 50% 50% 46% 46% / 72% 72% 30% 30%; background: radial-gradient(60% 46% at 50% 74%, #fffbe2 40%, #ffd65c 72%, #ff9a2c); box-shadow: 0 0 calc(7 * var(--u)) #ffae3c; transform-origin: 50% 100%; animation: den-flame 1.7s ease-in-out infinite alternate; }
+.den-ceiling .is-on { opacity: 0; transition: opacity 260ms; } .den[data-lit*='ceiling'] .den-ceiling .is-on { opacity: 1; }
+:is(.den-tomato, .den-lamp) > img { transition: filter 260ms; } .den[data-lit*='lamp'] .den-lamp > img { filter: brightness(1.24) saturate(1.08); } .den:not([data-lit*='tomato']) .den-tomato > img { filter: brightness(.62) saturate(.8); }
+.den-steam { position: absolute; left: 12%; right: 22%; bottom: 84%; height: calc(62 * var(--u)); pointer-events: none; } .den-mug-moth .den-steam { left: 28%; right: 8%; }
+.den-steam i { position: absolute; bottom: 0; left: calc(18% + 26% * var(--n)); width: calc(11 * var(--u)); height: 82%; border-radius: 50%; background: radial-gradient(closest-side, #fffaf2, #fff4e680 45%, #fff4e600); opacity: 0; filter: blur(calc(1.3 * var(--u))); animation: den-steam 4.2s calc(var(--n) * -1.45s) linear infinite; }
+.den-steam i:nth-child(1) { --n: 0; } .den-steam i:nth-child(2) { --n: 1; } .den-steam i:nth-child(3) { --n: 2; }
+
+/* Light: one sheet of evening shade is multiplied over the room, and every lamp paints its light into that sheet. */
+.den-dark { position: absolute; inset: 0; isolation: isolate; mix-blend-mode: multiply; background: #5b4c7c; pointer-events: none; }
+.den-glow, .den-halo { position: absolute; left: calc(var(--gx) * var(--u)); top: calc(var(--gy) * var(--u)); width: calc(var(--gr) * 2 * var(--u)); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; mix-blend-mode: screen; pointer-events: none; transition: opacity 260ms; }
+.den-glow { background: radial-gradient(closest-side, var(--gc), color-mix(in srgb, var(--gc) 78%, #000) 40%, color-mix(in srgb, var(--gc) 34%, #000) 74%, #000); }
+.den-halo { background: radial-gradient(closest-side, var(--gc), #0000); }
+.is-stairs { --gx: 1450; --gy: 330; --gr: 330; --gc: #a8703c; } .is-tank { --gx: 325; --gy: 450; --gr: 270; --gc: #3f7fb0; }
+.is-ceiling { --gx: 780; --gy: 420; --gr: 1260; --gc: #ffe2bf; } .is-lamp { --gx: 1162; --gy: 440; --gr: 430; --gc: #ffc27a; }
+.is-tomato { --gx: 174; --gy: 250; --gr: 210; --gc: #ff6a48; } .is-candle { --gx: 1014; --gy: 306; --gr: 170; --gc: #ff9c4e; }
+.den-halo.is-ceiling { --gr: 230; --gc: #ff9d3a4d; --gy: 305; } .den-halo.is-lamp { --gr: 230; --gc: #ffab3a3d; --gy: 430; } .den-halo.is-tomato { --gr: 78; --gc: #ff43206b; } .den-halo.is-candle { --gr: 46; --gc: #ffa84670; --gy: 298; }
+.den:not([data-lit*='ceiling']) :is(.den-glow, .den-halo).is-ceiling, .den:not([data-lit*='lamp']) :is(.den-glow, .den-halo).is-lamp, .den:not([data-lit*='tomato']) :is(.den-glow, .den-halo).is-tomato { opacity: 0; }
+.den-glow.is-candle { animation: den-flicker 2.3s ease-in-out infinite alternate; }
+
+/* The beam that carries the earth: soil and roots of the burrow hang over it, in the same pixels as the burrow. */
+.den-beam { position: absolute; left: 0; right: 0; top: 0; height: calc(46 * var(--u)); background: linear-gradient(#1d120ecc, #1d120e00 70%), url(/assets/home/den/beam.webp) 50% 0 / calc(1000 * var(--u)) 100% repeat-x; box-shadow: 0 calc(5 * var(--u)) calc(14 * var(--u)) #12060acc; pointer-events: none; transition: filter 260ms; }
+.den:not([data-lit*='ceiling']) .den-beam { filter: brightness(.55) saturate(.8); }
+.den-beam::after { content: ''; position: absolute; left: 0; right: 0; top: calc(-3 * var(--c)); height: calc(24 * var(--c)); background: url(/assets/home/den/roots.webp) 50% 0 / calc(320 * var(--c)) auto repeat-x; image-rendering: pixelated; }
+
+.den:not(.is-seen) * { animation-play-state: paused; }
+@keyframes den-swim { from { transform: translateX(-24%); } to { transform: translateX(101%); } }
+@keyframes den-bob { from { transform: translateY(-9%) rotate(-3deg); } to { transform: translateY(16%) rotate(3deg); } }
+@keyframes den-flame { 0% { transform: scale(1, .94) rotate(-2deg); } 40% { transform: scale(.93, 1.08) rotate(2.5deg); } 70% { transform: scale(1.04, .98) rotate(-1deg); } 100% { transform: scale(.96, 1.05) rotate(1.5deg); } }
+@keyframes den-flicker { 0% { opacity: .86; } 35% { opacity: 1; } 60% { opacity: .8; } 100% { opacity: .96; } }
+@keyframes den-steam { 0% { opacity: 0; transform: translate(0, 12%) scale(.7, .6); } 22% { opacity: .95; } 60% { opacity: .5; transform: translate(35%, -34%) scale(1.15, 1); } 100% { opacity: 0; transform: translate(-30%, -80%) scale(1.6, 1.15); } }
+
+@media (max-width: 699px) {
+  .den { --W: 400; --H: 940; --back: 500; --u: calc(100vw / 400); --p: 3px; }
+  .den-floor { background-image: url(/assets/home/den/floor-tall.webp); }
+  .den-wall { background-size: calc(560 * var(--u)) auto; }
+  .den-beam { height: calc(34 * var(--u)); background-size: auto, calc(620 * var(--u)) 100%; }
+  .den-doorway { --x: 270; --y: 501; --w: 236; } .den-stairs { --x: 266; --y: 540; --w: 238; --sh: 34; } .den-curtain { --x: 226; --y: 512; --w: 146; }
+  .den-tapestry { --x: 14; --y: 170; --w: 112; } .den-clock { --x: 304; --y: 166; --w: 72; }
+  .den-frame { --x: 130; --y: 326; --w: 80; } .den-candle { --x: 138; --y: 408; --w: 84; }
+  .den-bookshelf { --x: -130; --y: 520; --w: 252; } .den-tomato { --x: 45; --y: 280; --w: 31; }
+  .den-strelitzia { display: none; }
+  .den-rug { --x: 4; --y: 884; --w: 420; } .den-rug > img { height: calc(134 * var(--u)); }
+  .den-sofa { --x: 34; --y: 592; --w: 328; } .den-throw { --x: 314; --y: 556; --w: 48; }
+  .den-pillow-star { --x: 82; --y: 524; --w: 44; } .den-pillow-check { --x: 264; --y: 524; --w: 48; } .den-pillow-fish { --x: 152; --y: 508; --w: 90; }
+  .den-pals { left: calc(196 * var(--u)); bottom: calc((var(--H) - 532) * var(--u)); gap: calc(8 * var(--p)); }
+  .den-sideboard { --x: 2; --y: 800; --w: 196; } .den-tank { --x: 24; --y: 733; --w: 158; --sh: 34; }
+  .den-books { --x: 40; --y: 602; --w: 54; } .den-miffy { --x: 96; --y: 602.5; --w: 19; } .den-speaker { --x: 117; --y: 603; --w: 54; }
+  .den-monstera { --x: 318; --y: 590; --w: 96; }
+  .den-table { --x: 202; --y: 800; --w: 196; } .den-lamp { --x: 214; --y: 670; --w: 80; } .den-flowers { --x: 304; --y: 686; --w: 86; }
+  .den-mug-moth { --x: 260; --y: 732; --w: 40; } .den-mug-wave { --x: 304; --y: 734; --w: 40; }
+  .den-eeyore { --x: 232; --y: 906; --w: 82; } .den-tigger { --x: 316; --y: 914; --w: 72; }
+  .den-capybara { --x: 12; --y: 922; --w: 192; }
+  .den-ceiling { --x: 134; --y: 232; --w: 134; }
+  .is-stairs { --gx: 350; --gy: 330; --gr: 170; } .is-tank { --gx: 108; --gy: 660; --gr: 160; }
+  .is-ceiling { --gx: 201; --gy: 330; --gr: 860; } .is-lamp { --gx: 254; --gy: 602; --gr: 260; } .is-tomato { --gx: 60; --gy: 266; --gr: 110; } .is-candle { --gx: 180; --gy: 347; --gr: 92; }
+  .den-halo.is-ceiling { --gr: 140; --gy: 194; } .den-halo.is-lamp { --gr: 120; --gy: 590; } .den-halo.is-tomato { --gr: 50; } .den-halo.is-candle { --gr: 34; --gy: 341; }
+}
