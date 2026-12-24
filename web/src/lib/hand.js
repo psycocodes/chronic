@@ -77,7 +77,7 @@ const slides = {
   end: () => ['finale', 13, 89, '#fffbea', 9, -4, 4300],
   cake: () => ['room-cake', 47, 91, '#b3193f', 7, -3, 2600],
   gumball: () => ['room-gumball', 56, 23.5, '#24204b', 7, -6, 2600],
-  signpost: () => ['room-signpost', 62, 87, '#fff6df', 7.6, -7, 2600],
+  signpost: () => ['room-signpost', 64, 91.5, '#fff6df', 7.6, -7, 2600],
   spill: () => ['room-spill', 78, 17, '#fff6df', 9, -9, 2600],
   plate: () => ['room-plate', 44, 23, '#fff6df', 7, -5, 2800],
 };

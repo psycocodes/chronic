@@ -13,7 +13,7 @@ const picture = (src) => {
 };
 
 /** `make(data, images)` returns `draw(ctx, ms)`; ms is Infinity for the finished picture. */
-function Painted({ files, make, data, width, height, animate, onReady, className = 'ref-full', fps = 60 }) {
+export function Painted({ files, make, data, width, height, animate, onReady, className = 'ref-full', fps = 60 }) {
   const canvas = useRef(null);
   useEffect(() => {
     let frame = 0, alive = true;

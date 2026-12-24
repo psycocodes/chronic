@@ -8,29 +8,23 @@
 .ref-art .room-sky h2, .ref-art .room-cream h2 { font-size: 13cqw; line-height: .84; }
 .ref-art .avatar { --size: 9cqw; border-width: .35cqw; background-size: 1.1cqw 1.1cqw, auto; }
 
-.room-invite { position: absolute; z-index: 2; top: 7.6%; left: 9%; right: 9%; padding: 4.4cqw 4cqw 4cqw; text-align: center; color: #7f1631; background: #fff3dc; outline: .4cqw dashed #c8304f; outline-offset: -1.8cqw; box-shadow: .8cqw 1.2cqw 0 #7f163159; transform: rotate(-1.5deg); }
+.room-invite { position: absolute; z-index: 2; top: 8.6%; left: 16%; right: 16%; padding: 4.2cqw 3cqw 3.8cqw; text-align: center; color: #7f1631; background: #fff3dc; outline: .4cqw dashed #c8304f; outline-offset: -1.8cqw; box-shadow: .8cqw 1.2cqw 0 #7f163159; transform: rotate(-1.5deg); }
 .room-invite span { font: 700 2.9cqw/1 var(--ref-mono); letter-spacing: .12em; }
-.room-invite h2 { margin: 1.4cqw 0 2.4cqw; font: 400 9.6cqw/.9 var(--ref-display); letter-spacing: -.045em; }
-.room-invite p { font-size: 4.1cqw; }
+.room-invite h2 { margin: 1.4cqw 0 2.4cqw; font: 400 9cqw/.9 var(--ref-display); letter-spacing: -.045em; }
+.room-invite p { font-size: 3.9cqw; }
 .ref-art-cake .ref-card-period { left: 0; right: auto; padding: 1.2cqw 4.2cqw; color: #7f1631; background: #fff3dc; }
 
 .ref-art-cake .hand { padding: .6cqw 2.4cqw 1cqw; background: #fff3dc; }
-.room-cake { position: absolute; left: 50%; top: 118cqw; width: 0; height: 0; perspective: 190cqw; perspective-origin: 0 -20cqw; scale: .92; }
-.room-cake-turn { position: absolute; width: 0; height: 0; transform-style: preserve-3d; transform: rotateX(56deg); }
-.room-slice, .room-flag { position: absolute; width: 0; height: 0; transform-style: preserve-3d; }
-.room-slice { transform: translate(var(--x), var(--y)); }
-.room-top { position: absolute; width: 80cqw; height: 80cqw; left: -40cqw; top: -40cqw; border-radius: 50%; background: radial-gradient(closest-side, #fffdf8, #fff9ef 70%, #fff 88%, #f7ebdc); }
-.room-side { position: absolute; left: 0; top: 0; transform-origin: 0 0; background: linear-gradient(#fff8 0, transparent 30% 80%, #c9a98d33), color-mix(in srgb, #d5b39b var(--dark), #fff9ee); }
-.room-cut { position: absolute; left: 0; top: 0; width: 40cqw; transform-origin: 0 0; }
-.room-swirl { position: absolute; left: -5.6cqw; bottom: -1cqw; width: 11.2cqw; height: auto; transform-origin: 50% 100%; }
-.room-berry { position: absolute; left: -5.2cqw; bottom: -1cqw; width: 10.4cqw; height: auto; transform-origin: 50% 100%; }
-.room-cake-shadow { position: absolute; left: -51cqw; top: -47cqw; width: 102cqw; height: 102cqw; border-radius: 50%; background: radial-gradient(#fff 0 60%, #d9dbe3 63%, #fff 65%, #dfe2ea 67%, transparent 68%); filter: drop-shadow(0 3cqw 3cqw #5c4a5c66); }
-.room-flag { transform-origin: 0 0; }
-.room-flag::before { content: ''; position: absolute; left: -.3cqw; bottom: 0; width: .6cqw; height: 9cqw; background: #d9b482; }
-.room-flag > div { position: absolute; bottom: 8cqw; left: -.3cqw; min-width: 17cqw; max-width: 25cqw; padding: 1.5cqw 6cqw 1.3cqw 2cqw; color: #34162a; background: #fffbe9; clip-path: polygon(0 0, 100% 0, calc(100% - 3cqw) 50%, 100% 100%, 0 100%); }
-.room-flag b { display: block; font: 400 7cqw/.9 var(--ref-display); }
-.room-flag span:not(.avatar) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 3.1cqw/1.1 var(--ref-body); }
-.room-flag > .avatar { position: absolute; left: -7cqw; bottom: 9.4cqw; }
+.room-flag { position: absolute; z-index: 1; width: 0; height: 0; }
+.room-flag::before { content: ''; position: absolute; left: -.45cqw; bottom: -.6cqw; width: .9cqw; height: calc(var(--tall) + 1.6cqw); border-radius: .45cqw .45cqw 0 0; background: linear-gradient(90deg, #f4dcb4, #e0b981 45%, #9c7142); box-shadow: .2cqw 0 .5cqw #5a301a59; }
+.room-flag > div { position: absolute; left: -.8cqw; bottom: calc(var(--tall) - 11.6cqw); filter: drop-shadow(.4cqw .9cqw .7cqw #3a10254d); transform-origin: 0 50%; }
+.room-flag p { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 1.5cqw; width: max-content; max-width: 42cqw; padding: 1.3cqw 5.4cqw 1.4cqw 1.6cqw; color: #2b1608; --paper: #f2b632;
+  background: repeating-linear-gradient(94deg, #fff0 0 .5cqw, #ffffff14 .6cqw .7cqw), linear-gradient(90deg, #0003, #fff3 9%, #0000 24%, #0000001c 48%, #ffffff30 68%, #0000 84%, #0000001f), var(--paper);
+  clip-path: polygon(0 2%, 14% 0, 34% 3%, 58% 7%, 80% 6%, 100% 1%, calc(100% - 3.6cqw) 50%, 100% 95%, 80% 100%, 58% 100%, 34% 96%, 14% 94%, 0 96%); }
+.room-flag:nth-of-type(odd) p { color: #06302f; --paper: #4fc0b6; }
+.room-flag b { font: 400 6.4cqw/.86 var(--ref-display); }
+.room-flag span:not(.avatar) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 3.1cqw/1.2 var(--ref-body); }
+.ref-art .room-flag .avatar { grid-row: 1 / 3; --size: 8.6cqw; }
 
 .room-floor { position: absolute; left: 0; right: 0; top: 138cqw; bottom: 0; overflow: hidden; perspective: 62cqw; background: #d8bf9c; }
 .room-floor i { position: absolute; left: -90%; top: 0; width: 280%; height: 130cqw; transform-origin: 50% 0; transform: rotateX(62deg); background: repeating-conic-gradient(#f3e3c6 0 25%, #c8413f 0 50%) 50% 0 / 21cqw 21cqw; }
@@ -39,13 +33,13 @@
 .room-machine-shadow { position: absolute; left: 20cqw; top: 146cqw; width: 68cqw; height: 11cqw; border-radius: 50%; background: radial-gradient(closest-side, #2f0d10b8, #2f0d1057 60%, transparent); }
 .room-machine { position: absolute; left: 22cqw; top: 46.5cqw; width: 55cqw; }
 .room-machine > img:first-child { display: block; width: 100%; }
-.room-heap { position: absolute; inset: 0; width: 100%; clip-path: ellipse(43% 11.5% at 50% 30.5%); }
-.room-crank { position: absolute; width: 25%; left: 32.5%; top: 64.7%; }
+.room-heap { position: absolute; left: 0; top: 20.69%; width: 100%; height: 31.03%; clip-path: ellipse(49.5% 64% at 50% 37%); }
+.room-heap img { width: 100%; height: 100%; }
+.room-heap i { position: absolute; aspect-ratio: 1; border-radius: 50%; background: url(/assets/room/gumballs.webp) no-repeat; }
+.room-crank { position: absolute; width: 25.8%; left: 32.1%; top: 64.5%; }
 .room-ball-spot { position: absolute; width: 0; height: 0; }
 .room-ball-shadow { position: absolute; left: calc(var(--size) * -.42); top: calc(var(--size) * -.17); width: calc(var(--size) * 1.12); height: calc(var(--size) * .28); border-radius: 50%; background: radial-gradient(closest-side, #2b0a0ed9, #2b0a0e66 55%, transparent); }
-.room-ball { position: absolute; left: calc(var(--size) / -2); bottom: 0; width: var(--size); height: var(--size); border-radius: 50%; color: #1e1838; background:
-  radial-gradient(ellipse 17% 11% at 31% 19%, #fffffff2, #ffffff80 60%, transparent), radial-gradient(circle at 36% 30%, transparent 44%, #1b123f29 68%, #1b123f80 100%),
-  radial-gradient(ellipse 60% 26% at 52% 99%, #f7d9b87a, transparent), var(--c); }
+.room-ball { position: absolute; left: calc(var(--size) / -2); bottom: 0; width: var(--size); height: var(--size); border-radius: 50%; color: #fff; text-shadow: 0 .2cqw .5cqw #0008; background: url(/assets/room/ball.webp) center / 100.6% no-repeat, var(--c); }
 .room-ball > div { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8% 5% 0; text-align: center; }
 .room-ball .avatar { --size: 7.6cqw; margin-bottom: .3cqw; }
 .room-ball span { white-space: nowrap; }
@@ -53,20 +47,22 @@
 .room-ball span:not(.avatar) { font: 700 2.75cqw/1.02 var(--ref-body); }
 .room-ball small { margin-top: .3cqw; font: 700 2.7cqw/1 var(--ref-mono); }
 
-.room-post-shadow { position: absolute; left: 50cqw; top: 160cqw; width: 58cqw; height: 5cqw; transform-origin: 0 50%; transform: rotate(-9deg); background: linear-gradient(90deg, #0f1c0ab3, transparent); filter: blur(.7cqw); }
-.room-post { position: absolute; left: 46.8cqw; bottom: 12cqw; width: 5.8cqw; border-radius: 1cqw 1.6cqw 0 0; background: linear-gradient(90deg, #ffdca840, transparent 25%, transparent 45%, #1a0b05b3), url(/assets/room/post.webp) center / 100% auto; }
-.room-sign { position: absolute; transform-origin: var(--post) 50%; transform: perspective(160cqw) rotate(var(--tilt)); }
-.room-sign > img { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(.9cqw 1.5cqw .7cqw #0a1a2a80) saturate(.88) contrast(1.05); }
-.room-nail { position: absolute; left: calc(var(--post) - .6cqw); top: 18%; width: 1.3cqw; height: 1.3cqw; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f4efe6, #7a746d 55%, #38332f); box-shadow: .2cqw .3cqw .3cqw #0009; }
-.room-nail + .room-nail { top: 76%; }
-.room-sign > div { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; opacity: .93; }
-.room-sign-left > div { padding: 0 3cqw 0 13cqw; }
-.room-sign-right > div { padding: 0 13cqw 0 4cqw; }
-.room-sign b { display: block; font-family: var(--ref-display); font-weight: 400; line-height: .95; letter-spacing: -.03em; white-space: nowrap; text-shadow: 0 -.18cqw 0 #0000004d, 0 .18cqw 0 #ffffff38; }
-.room-sign div > span { white-space: nowrap; display: flex; align-items: center; gap: 1.4cqw; margin-top: .8cqw; font: 700 3.1cqw/1.1 var(--ref-body); }
-.ref-art .room-sign .avatar { --size: 5.8cqw; border-width: .25cqw; }
-.room-flowers { position: absolute; left: 25cqw; bottom: 8cqw; width: 23cqw; filter: drop-shadow(1cqw .6cqw .6cqw #0f1c0a99); }
-.room-flowers-back { left: 50cqw; bottom: 10.5cqw; width: 16cqw; transform: scaleX(-1); }
+.room-post-shadow { position: absolute; left: 50cqw; top: 163cqw; width: 50cqw; height: 5cqw; transform-origin: 0 50%; transform: rotate(-9deg); background: linear-gradient(90deg, #0f1c0ab3, transparent); filter: blur(.7cqw); }
+.room-post { position: absolute; left: 46.8cqw; top: 58cqw; bottom: 11cqw; width: 5.8cqw; border-radius: 1cqw 1.6cqw 0 0; background: linear-gradient(90deg, #ffdca840, transparent 25%, transparent 45%, #1a0b05b3), url(/assets/room/post.webp) center / 100% auto; }
+.room-sign { position: absolute; aspect-ratio: 890 / 310; transform-origin: var(--post) 50%; transform: perspective(160cqw) rotate(var(--tilt)); }
+.room-sign > img { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(.9cqw 1.5cqw .7cqw #0a1a2a80); }
+.room-nail { position: absolute; left: calc(var(--post) - .6cqw); top: 9%; width: 1.3cqw; height: 1.3cqw; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f4efe6, #7a746d 55%, #38332f); box-shadow: .2cqw .3cqw .3cqw #0009; }
+.room-nail + .room-nail { top: 84%; }
+.room-sign > div { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; opacity: .95; }
+.room-sign-left > div { padding: 0 4cqw 1cqw 11.5cqw; }
+.room-sign-right > div { padding: 0 11.5cqw 1cqw 4.5cqw; }
+.room-sign b { display: block; overflow: hidden; padding-bottom: .12em; font-family: var(--ref-display); font-weight: 400; line-height: 1; letter-spacing: -.03em; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 -.18cqw 0 #0000004d, 0 .18cqw 0 #ffffff38; }
+.room-sign div > span { white-space: nowrap; display: flex; align-items: center; gap: 1.4cqw; font: 700 3.2cqw/1.1 var(--ref-body); }
+.room-sign div > span i { overflow: hidden; font-style: normal; text-overflow: ellipsis; }
+.ref-art .room-sign .avatar { --size: 6.6cqw; border-width: .25cqw; }
+.room-flowers { position: absolute; left: 13cqw; bottom: 9cqw; width: 37cqw; filter: drop-shadow(.6cqw .4cqw .5cqw #0f1c0a80); }
+.room-flowers-back { left: 47cqw; bottom: 11cqw; width: 29cqw; transform: scaleX(-1); }
+.room-grass { position: absolute; left: 32cqw; bottom: 8.6cqw; width: 38cqw; }
 .room-cloud { position: absolute; left: 60%; z-index: 0; width: var(--w); filter: drop-shadow(0 1cqw 1cqw #10314d55); }
 
 .room-chalk { color: #fbf4e2; text-shadow: 0 0 .5cqw #fbf4e280; }
@@ -120,11 +116,10 @@
 .yb-page .yb-more { display: grid; place-items: center; width: 6em; height: 7em; font: 400 2em/1 var(--ref-display); }
 
 .ref-playing .room-invite { animation: room-invite 520ms var(--ref-ease) both; }
-.ref-playing .room-cake { animation: room-cake 330ms both; } /* The fade sits out here: on the cake itself, Chrome would flatten it. */
-.ref-playing .room-cake-turn { animation: room-cake-turn 1100ms cubic-bezier(.3, .9, .3, 1) both; }
-.ref-playing .room-slice { animation: room-slice 700ms calc(1050ms + var(--i) * 90ms) cubic-bezier(.3, 1.35, .5, 1) both; }
-.ref-playing .room-flag > * { animation: room-flag 420ms calc(1450ms + var(--i) * 110ms) cubic-bezier(.3, 1.5, .5, 1) both; }
-.ref-playing .room-heap { animation: room-shake 130ms 300ms 9 alternate both; }
+.ref-playing .room-flag::before { animation: room-flag 420ms calc(1900ms + var(--i) * 220ms) cubic-bezier(.3, 1.5, .5, 1) both; }
+.ref-playing .room-flag > div { animation: room-flag-open 460ms calc(2150ms + var(--i) * 220ms) cubic-bezier(.3, 1.4, .5, 1) both; }
+.ref-playing .room-heap { animation: room-shake 120ms 350ms 11 alternate both; }
+.ref-playing .room-heap i { animation: room-rattle 170ms calc(520ms + var(--at)) 8 alternate ease-in-out both; }
 .ref-playing .room-machine { animation: room-machine 420ms var(--ref-ease) both; }
 .ref-playing .room-crank { animation: room-crank 1100ms 350ms cubic-bezier(.5, 0, .3, 1) both; }
 .ref-playing .room-ball-spot { animation: room-roll 1500ms calc(1100ms + var(--i) * 260ms) both; }
@@ -142,11 +137,10 @@
 .ref-playing .room-flowers { transform-origin: 50% 100%; animation: room-sway 3.1s ease-in-out infinite alternate; }
 .ref-playing .room-flowers-back { animation-name: room-sway-back; }
 @keyframes room-invite { from { opacity: 0; transform: translateY(-14cqw) rotate(-9deg); } }
-@keyframes room-cake { from { opacity: 0; } }
-@keyframes room-cake-turn { from { transform: rotateX(0) rotateZ(-140deg) scale(.55); } }
-@keyframes room-slice { from { transform: translate(0, 0); } }
-@keyframes room-flag { from { opacity: 0; transform: translateY(-9cqw); } }
-@keyframes room-shake { from { transform: translate(-.35cqw, .3cqw) rotate(-1deg); } to { transform: translate(.35cqw, -.7cqw) rotate(1.2deg); } }
+@keyframes room-flag { from { opacity: 0; transform: translateY(-12cqw); } }
+@keyframes room-flag-open { from { opacity: 0; transform: scaleX(.1); } }
+@keyframes room-shake { 0% { transform: none; } 30% { transform: translate(-.5cqw, .2cqw) rotate(-1.3deg); } to { transform: translate(.5cqw, -.7cqw) rotate(1.4deg); } }
+@keyframes room-rattle { to { transform: translate(var(--dx), var(--dy)); } }
 @keyframes room-machine { from { opacity: 0; transform: translateY(6cqw) scaleY(.94); } }
 @keyframes room-crank { from { transform: rotate(-360deg); } }
 @keyframes room-roll {

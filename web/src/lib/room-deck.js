@@ -1,6 +1,7 @@
 import { CATS } from './categories.js';
 import { avatarOf } from './avatars.js';
 import { blend, group, nightShare } from './compare.js';
+import { short } from './fit-name.js';
 import { fmt } from './payload.js';
 
 const sum = (values) => values.reduce((total, value) => total + value, 0);
@@ -15,7 +16,7 @@ export function duoDeck(a, b) {
   const pair = [a, b], total = a.dailySecs + b.dailySecs;
   const byTime = [...pair].sort((x, y) => y.dailySecs - x.dailySecs);
   const cards = [];
-  const add = (id, label, color, alt, data) => cards.push({ id, label, color, alt, data: { ...data, period: `${a.name} × ${b.name} · daily averages` } });
+  const add = (id, label, color, alt, data) => cards.push({ id, label, color, alt, data: { ...data, period: `${short(a.name, 14)} × ${short(b.name, 14)} · daily averages` } });
   const list = (rows, text) => rows.map(text).join('; ');
 
   if (total > 0) {
@@ -25,7 +26,7 @@ export function duoDeck(a, b) {
 
   const flavours = byTime.filter(topCat).map((m) => {
     const [cat, secs] = topCat(m);
-    return { ...person(m), cat, label: CATS[cat].label, color: CATS[cat].color, time: fmt(secs) };
+    return { ...person(m), cat, label: CATS[cat].label, time: fmt(secs) };
   });
   if (flavours.length) {
     const mix = {};

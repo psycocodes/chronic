@@ -1,120 +1,92 @@
 import { Avatar } from './ui.jsx';
+import { Painted } from './deck/scenes.jsx';
 import { isCutout } from './lib/avatars.js';
+import { short } from './lib/fit-name.js';
+import { cakeFiles, cakePieces, cakeScene } from './lib/room-cake.js';
 
 const prop = (name) => `/assets/room/${name}.webp`;
 const cq = (n) => `${Math.round(n * 100) / 100}cqw`;
-// Pixelta averages a little under half an em per character.
-const fit = (text, width, max) => cq(Math.min(max, width / (text.length * .46)));
+// Pixelta averages a little under half an em per character. A long name shrinks first and is cut short only when it would get too small to read.
+const fitted = (text, width, max, min = max * .6) => ({ style: { fontSize: cq(Math.max(min, Math.min(max, width / (text.length * .46)))) }, children: short(text, Math.floor(width / (min * .4)) - 1) });
 
 function Backdrop({ name }) {
   return <img className="ref-plate ref-full" src={prop(name)} alt="" draggable="false" />;
 }
 
-function wedge(from, to) {
-  const points = ['50% 50%'];
-  const steps = Math.max(2, Math.ceil((to - from) / 8));
-  for (let i = 0; i <= steps; i++) {
-    const angle = (from + (to - from) * i / steps) * Math.PI / 180;
-    points.push(`${50 + 54 * Math.cos(angle)}% ${50 + 54 * Math.sin(angle)}%`);
-  }
-  return `polygon(${points.join(',')})`;
+// Sticks in the cake: where each stands on its piece, and how tall it is.
+function flagSpots(shares) {
+  return cakePieces(shares).map(({ x, y, arc, mid }, i) => {
+    const reach = shares.length < 2 ? 0 : 36 * (arc < 1 ? .5 : .24);
+    return { left: x + Math.cos(mid) * reach, top: y + Math.sin(mid) * reach * .44, tall: i ? 15 : 20 };
+  });
 }
 
-const kit = (name) => `/assets/keepsake/kit/${name}.webp`;
-const TOP = 19, TILT = -56;
-const PIPED = 20, BERRIES = 10;
-const onRing = (count) => Array.from({ length: count }, (_, n) => (n + .5) * 360 / count - 60);
-
-/** A Japanese strawberry shortcake, cut by who ate the most screen time. */
-function Cake({ data }) {
-  const starts = data.slices.map((_, i) => data.slices.slice(0, i).reduce((sum, slice) => sum + slice.share, 0));
-  const slices = data.slices.map((slice, i) => {
-    const from = starts[i] * 360 - 60;
-    const to = from + slice.share * 360;
-    const mid = (from + to) / 2 * Math.PI / 180;
-    return { ...slice, i, from, to, clip: slice.share > .999 ? undefined : wedge(from, to), x: Math.cos(mid), y: Math.sin(mid) };
-  }).sort((a, b) => a.y - b.y);
-  const stand = (angle, reach, up) => `translate3d(${cq(Math.cos(angle * Math.PI / 180) * reach)},${cq(Math.sin(angle * Math.PI / 180) * reach)},${cq(up)}) rotateX(${TILT}deg)`;
-  // Only the cut sides that face the viewer: the start of a slice faces back the way, its end faces on.
-  const cuts = ({ clip, from, to }) => (clip ? [[from, -.2, -Math.cos(from * Math.PI / 180)], [to, .2, Math.cos(to * Math.PI / 180)]].filter(([, , toward]) => toward > 0) : []);
-  // The creamy side is a ring of upright panels. Those round the back can't be seen, so they aren't made.
-  const sides = ({ from, to }) => {
-    const count = Math.ceil((to - from) / 8), step = (to - from) / count;
-    return Array.from({ length: count }, (_, n) => ({ at: from + n * step, mid: from + (n + .5) * step, width: 80 * Math.sin(step * Math.PI / 360) + .12 })).filter(({ mid }) => Math.sin(mid * Math.PI / 180) > -.35);
-  };
+/** A strawberry cake, cut by who ate the most screen time. */
+function Cake({ data, animate, onReady }) {
+  const shares = data.slices.map((slice) => slice.share), spots = flagSpots(shares);
   return <>
     <Backdrop name="cake-table" />
     <div className="room-invite"><span>THE WHOLE CAKE</span><h2>{data.total} a day,<br />together.</h2>
-      <p>{data.biggest.name} ate the bigger slice.</p></div>
-    <div className="room-cake"><div className="room-cake-turn">
-      <i className="room-cake-shadow" />
-      {slices.map((slice) => {
-        const pull = slices.length < 2 ? 0 : slice.i === 0 ? 8 : 2;
-        const here = (angle) => angle >= slice.from && angle < slice.to;
-        return <div key={slice.id} className="room-slice" style={{ '--x': cq(slice.x * pull), '--y': cq(slice.y * pull), '--i': slice.i }}>
-          <i className="room-top" style={{ clipPath: slice.clip, transform: `translateZ(${cq(TOP)})` }} />
-          {sides(slice).map(({ at, mid, width }) => <i key={at} className="room-side" style={{ width: cq(width), height: cq(TOP), '--dark': `${Math.round(Math.abs(Math.cos(mid * Math.PI / 180) + .2) ** 2 * 22)}%`,
-            transform: `translate3d(${cq(Math.cos(at * Math.PI / 180) * 40)},${cq(Math.sin(at * Math.PI / 180) * 40)},${cq(TOP)}) rotateZ(${mid + 90}deg) rotateX(-90deg)` }} />)}
-          {cuts(slice).map(([angle, out]) => <img key={angle} className="room-cut" src={kit('cake-cut')} alt="" style={{ height: cq(TOP), transform: `translateZ(${cq(TOP)}) rotateZ(${angle}deg) translateY(${cq(out)}) rotateX(-90deg)` }} />)}
-          {onRing(PIPED).map((angle, n) => here(angle) && <img key={n} className="room-swirl" src={kit('cake-swirl-' + n % 3)} alt="" style={{ transform: stand(angle, 35, TOP - .5) }} />)}
-          {onRing(BERRIES).map((angle, n) => here(angle) && <img key={n} className="room-berry" src={kit('cake-berry-' + n % 2)} alt="" style={{ transform: stand(angle, 25, TOP - .5) }} />)}
-        </div>;
-      })}
-      {slices.map((slice) => {
-        // Held a little towards the viewer, so no strawberry covers a name.
-        const reach = slices.length < 2 ? 0 : 21 + (slice.i === 0 ? 8 : 2);
-        return <div key={slice.id} className="room-flag" style={{ '--i': slice.i, transform: `translate3d(${cq(slice.x * reach)},${cq(slice.y * reach)},${cq(TOP - .5)}) rotateX(${TILT}deg) translateZ(${cq(12)}) scale(.86)` }}>
-          <div><b>{slice.percent}%</b><span>{slice.name}</span></div>{slice.avatar && <Avatar name={slice.avatar} />}
-        </div>;
-      })}
-    </div></div>
+      <p>{short(data.biggest.name, 16)} ate the bigger slice.</p></div>
+    <Painted key={shares.join()} files={cakeFiles} make={cakeScene} data={{ shares }} width={1080} height={1920} {...{ animate, onReady }} />
+    {data.slices.map((slice, i) => <div key={slice.id} className="room-flag" style={{ '--i': i, '--tall': cq(spots[i].tall), left: cq(spots[i].left), top: cq(spots[i].top) }}>
+      <div><p><Avatar name={slice.avatar} /><b>{slice.percent}%</b><span>{short(slice.name, 14)}</span></p></div>
+    </div>)}
   </>;
 }
 
 // Where each ball comes to rest on the floor: centre x, bottom y, size.
 const ballSpots = { 1: [[50, 171, 29]], 2: [[24, 169, 28], [76, 170, 28]] };
+// The balls at the front of the globe: centre and radius in the picture, 900 by 540. Each one rattles by itself.
+const loose = [[82, 116, 48], [125, 160, 51], [60, 211, 47], [148, 240, 50], [102, 290, 49], [229, 190, 50], [192, 335, 48], [278, 285, 52], [293, 130, 48], [338, 198, 52], [413, 140, 49], [496, 185, 51], [533, 130, 49], [573, 71, 46],
+  [608, 187, 50], [422, 262, 52], [550, 283, 50], [670, 280, 48], [707, 168, 51], [633, 113, 48], [818, 153, 50], [742, 298, 46], [603, 357, 48], [476, 357, 49], [365, 350, 49], [280, 392, 49], [418, 433, 49], [530, 437, 48], [614, 453, 44], [330, 473, 47], [798, 212, 40]];
+const pct = (n) => `${Math.round(n * 1e4) / 100}%`;
+const rattle = loose.map(([x, y, r], i) => ({ left: pct((x - r) / 900), top: pct((y - r) / 540), width: pct(r / 450), backgroundSize: pct(450 / r), backgroundPosition: `${pct((x - r) / (900 - 2 * r))} ${pct((y - r) / (540 - 2 * r))}`,
+  '--dx': cq(((i * 5) % 7 - 3) * .16), '--dy': cq(-.3 - (i * 3) % 5 * .2), '--at': `${-(i * 47) % 170}ms` }));
+// The colours of the gumballs in the globe.
+const gum = ['#0f6fae', '#d0230f'];
 
 function Gumball({ data }) {
   const spots = ballSpots[data.flavours.length];
   return <>
     <Backdrop name="gumball-bg" />
     <div className="room-floor"><i /></div>
-    <div className="ref-copy room-ink"><span>MOST OF OUR TIME GOES TO</span><h2 style={{ fontSize: fit(data.flavour, 92, 15) }}>{data.flavour}</h2></div>
+    <div className="ref-copy room-ink"><span>MOST OF OUR TIME GOES TO</span><h2 {...fitted(data.flavour, 92, 15)} /></div>
     <i className="room-machine-shadow" />
     <div className="room-machine">
       <img src={prop('gumball')} alt="" />
-      <img className="room-heap" src={prop('gumball')} alt="" />
+      <div className="room-heap"><img src={prop('gumballs')} alt="" />{rattle.map((style, i) => <i key={i} style={style} />)}</div>
       <img className="room-crank" src={prop('crank')} alt="" />
     </div>
     {data.flavours.map((ball, i) => ({ ...ball, i, spot: spots[i] })).map(({ i, spot: [x, y, size], ...ball }) => <div key={ball.id} className="room-ball-spot"
-      style={{ '--c': ball.color, '--i': i, '--size': cq(size), '--fromx': cq(48 - x), '--fromy': cq(143 - y), '--spin': `${(48 - x) * 14}deg`, left: cq(x), top: cq(y - 2.5) }}>
+      style={{ '--c': gum[i], '--i': i, '--size': cq(size), '--fromx': cq(48 - x), '--fromy': cq(143 - y), '--spin': `${(48 - x) * 14}deg`, left: cq(x), top: cq(y - 2.5) }}>
       <i className="room-ball-shadow" />
-      <div className="room-ball"><div><Avatar name={ball.avatar} /><b>{ball.name}</b><span>{ball.label}</span><small>{ball.time}</small></div></div>
+      <div className="room-ball"><div><Avatar name={ball.avatar} /><b>{short(ball.name, 12)}</b><span>{ball.label}</span><small>{ball.time}</small></div></div>
     </div>)}
   </>;
 }
 
-const signArt = [['yellow', 'left', '#43250f', 15, 68, -6], ['dark', 'right', '#f1dfe8', 23, 65, 3]];
+const signArt = [['yellow', 'left', '#43250f', 13, 71, -5], ['dark', 'right', '#f6e4ea', 18, 70, 3]];
 
 function Signpost({ data }) {
-  const gap = 25, first = 65;
   return <>
     <Backdrop name="sign-bg" />
     <img className="room-cloud" src={prop('cloud-2')} alt="" style={{ top: cq(62), '--w': '34cqw', '--s': '-20s' }} />
     <div className="ref-copy room-sky"><span>IF ANYONE’S LOOKING</span><h2>Where to find you both.</h2></div>
     <img className="room-cloud" src={prop('cloud-3')} alt="" style={{ top: cq(118), '--w': '27cqw', '--s': '-6s' }} />
+    <img className="room-flowers room-flowers-back" src={prop('flowers')} alt="" />
     <i className="room-post-shadow" />
-    <i className="room-post" style={{ top: cq(first - 5) }} />
+    <i className="room-post" />
     {data.signs.map((sign, i) => {
       const [art, points, color, left, width, tilt] = signArt[i];
-      return <div key={sign.id} className={`room-sign room-sign-${points}`} style={{ '--i': i, '--tilt': `${tilt}deg`, '--post': cq(49.7 - left), left: cq(left), width: cq(width), height: cq(gap * .86), top: cq(first + i * gap), color }}>
+      return <div key={sign.id} className={`room-sign room-sign-${points}`} style={{ '--i': i, '--tilt': `${tilt}deg`, '--post': cq(49.7 - left), left: cq(left), width: cq(width), top: cq(63 + i * 28), color }}>
         <img src={prop('sign-' + art)} alt="" />
         <i className="room-nail" /><i className="room-nail" />
-        <div><b style={{ fontSize: fit(sign.app, width - 24, 9) }}>{sign.app}</b><span><Avatar name={sign.avatar} />{sign.name} · {sign.time}</span></div>
+        <div><b {...fitted(sign.app, width - 19, 9)} /><span><Avatar name={sign.avatar} /><i>{short(sign.name, 16)}</i> · {sign.time}</span></div>
       </div>;
     })}
     <img className="room-flowers" src={prop('flowers')} alt="" />
-    <img className="room-flowers room-flowers-back" src={prop('flowers')} alt="" />
+    <img className="room-grass" src={prop('grass')} alt="" />
   </>;
 }
 
@@ -134,7 +106,7 @@ function Spill({ data }) {
       return <div key={scoop.id} className="room-scoop" style={{ '--i': i, '--w': cq(width * scale), '--turn': `${turn}deg`, left: cq(x), top: cq(y) }}>
         <i className="room-splash" />
         <img src={prop('ice-' + art)} alt="" />
-        <div className="room-chalk"><b style={{ fontSize: fit(scoop.app, 40, 8.4) }}>{scoop.app}</b><span><Avatar name={scoop.avatar} />{scoop.name} · {scoop.time}</span></div>
+        <div className="room-chalk"><b {...fitted(scoop.app, 40, 8.4)} /><span><Avatar name={scoop.avatar} />{scoop.name} · {scoop.time}</span></div>
       </div>;
     })}
   </>;
@@ -172,7 +144,7 @@ function Plate({ data }) {
   const polygon = (points) => `polygon(${points.map(([x, y]) => `${x.toFixed(2)}% ${y.toFixed(2)}%`).join(',')})`;
   return <>
     <Backdrop name="plate-bg" />
-    <div className="ref-copy room-cream"><span>{data.score}% THE SAME</span><h2 style={{ fontSize: fit(data.verdict, 90, 13) }}>{data.verdict[0].toUpperCase() + data.verdict.slice(1)}.</h2></div>
+    <div className="ref-copy room-cream"><span>{data.score}% THE SAME</span><h2>{data.verdict[0].toUpperCase() + data.verdict.slice(1)}.</h2></div>
     <div className="room-plate">
       {data.pieces.map((piece, i) => {
         const from = start + i * width, mid = from + width / 2;
