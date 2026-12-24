@@ -81,19 +81,17 @@
 .room-scoop span:not(.avatar) { display: inline-flex; max-width: 100%; white-space: nowrap; align-items: center; gap: 1.3cqw; margin-top: .6cqw; font: 700 3.5cqw/1.1 var(--ref-body); }
 .ref-art .room-scoop .avatar { --size: 6.6cqw; }
 
-.room-plate { position: absolute; left: 7cqw; top: 53cqw; width: 86cqw; aspect-ratio: 900 / 889; perspective: 180cqw; }
-.room-piece { position: absolute; inset: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)); filter: drop-shadow(.6cqw 1.6cqw 1.1cqw #4a1b05b3); }
-.room-piece > :is(img, svg) { position: absolute; inset: 0; width: 100%; height: 100%; }
-.room-piece > .room-piece-edge { top: .8cqw; filter: brightness(.62) sepia(.35); }
-.room-piece path { fill: none; stroke: #5b4a3f; stroke-opacity: .72; stroke-width: .34; stroke-linejoin: bevel; }
-.room-piece-stat { position: absolute; width: 0; height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #3a1a0c; white-space: nowrap; }
-.ref-art .room-piece-stat .avatar { --size: 9.5em; flex: none; }
-.room-piece-stat strong { font: 400 1em/1 var(--ref-display); }
-.room-piece-stat strong { font-size: 11.5em; line-height: .86; letter-spacing: -.05em; }
-.room-piece-stat b { font: 400 5.4em/1.05 var(--ref-display); }
-.room-piece-stat span:not(.avatar) { font: 700 3.1em/1.15 var(--ref-body); }
-.room-chip { position: absolute; width: 2.6cqw; height: 2.2cqw; background: #e2dcd0; clip-path: polygon(10% 0, 100% 40%, 45% 100%, 0 60%); }
-.room-piece-note { position: absolute; left: 0; right: 0; top: 148cqw; text-align: center; color: #fff6df; font-size: 4.1cqw; }
+.room-studio { color: #1d1b26; }
+.ref-art .room-studio h2 { margin: 1.6cqw 0; font-size: 9.2cqw; white-space: nowrap; }
+/* Each stands beside the stem, in the colour that was poured. */
+.room-ink-stat { --ink: #174fae; position: absolute; z-index: 2; left: 2.5cqw; bottom: 14cqw; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; width: 31cqw; text-align: center; color: #1d1b26; }
+.room-ink-stat + .room-ink-stat { --ink: #b80f30; left: auto; right: 2.5cqw; }
+.room-ink-stat p { display: flex; align-items: center; justify-content: center; gap: 1.6cqw; max-width: 100%; }
+.ref-art .room-ink-stat .avatar { --size: 9.5cqw; border: .7cqw solid var(--ink); }
+.room-ink-stat b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: var(--ref-display); font-weight: 400; line-height: 1.05; white-space: nowrap; }
+.room-ink-stat strong { margin-top: 1.2cqw; color: var(--ink); font: 400 12cqw/.86 var(--ref-display); letter-spacing: -.05em; white-space: nowrap; }
+.room-ink-stat > span:last-child { max-width: 100%; margin-top: .8cqw; overflow: hidden; font: 700 3.2cqw/1.2 var(--ref-body); text-overflow: ellipsis; white-space: nowrap; }
+.ref-art-blend .ref-card-period { color: #1d1b26; }
 
 /* School portraits. Everything on a photo is in em. */
 .yb-photo { position: relative; width: 12.4em; aspect-ratio: 5 / 6.3; background: radial-gradient(#0d205c30 26%, transparent 28%) 0 0 / .26em .26em, radial-gradient(75% 60% at 46% 34%, #7fa7e6, #3a62b4 58%, #1d3a7f); }
@@ -132,10 +130,7 @@
 .ref-playing .room-sign { animation: room-sign 1200ms calc(200ms + var(--i) * 130ms) both, room-wind 3.4s calc(1500ms + var(--i) * 260ms) ease-in-out infinite alternate; }
 .ref-playing .room-post { animation: room-post 380ms var(--ref-ease) both; }
 .ref-playing .room-cloud { animation: room-drift 46s var(--s) linear infinite; }
-.ref-playing .room-piece { animation: room-piece 1500ms cubic-bezier(.3, .8, .25, 1) both; }
-.ref-playing .room-piece-stat { animation: ref-rise 360ms calc(1250ms + var(--i) * 150ms) var(--ref-ease) both; }
-.ref-playing .room-piece path { stroke-dasharray: 40; animation: room-hairline 700ms calc(900ms + var(--i) * 60ms) both; }
-.ref-playing .room-chip { animation: room-chip 620ms 560ms cubic-bezier(.2, .8, .4, 1) both; }
+.ref-playing .room-ink-stat { animation: ref-rise 420ms calc(2900ms + var(--i) * 180ms) var(--ref-ease) both; }
 .ref-playing .room-scoop { --fall: calc(250ms + var(--i) * 520ms); }
 .ref-playing .room-falling { animation: room-fall 640ms var(--fall) cubic-bezier(.5, 0, .9, .6) both; }
 .ref-playing .room-splat { animation: room-splat 380ms calc(var(--fall) + 600ms) cubic-bezier(.2, .8, .4, 1) both; }
@@ -161,14 +156,6 @@
 @keyframes room-fall { from { opacity: 1; transform: translateY(-190cqw) rotate(calc(var(--spin) - 130deg)); } 94% { opacity: 1; transform: rotate(var(--spin)); } to { opacity: 0; transform: rotate(var(--spin)) scale(1.15, .6); } }
 @keyframes room-splat { from { opacity: 0; transform: scale(.5); } 12% { opacity: 1; } 55% { transform: scale(1.05, 1.03); } to { transform: none; } }
 @keyframes room-drops { from { opacity: 0; transform: scale(.3); } 10% { opacity: 1; } to { transform: none; } }
-@keyframes room-piece {
-  0% { opacity: 0; transform: translate(0, -46cqw) rotateX(38deg) scale(1.25); animation-timing-function: cubic-bezier(.5, 0, .9, .6); }
-  12% { opacity: 1; }
-  36% { transform: translate(0, 0); animation-timing-function: cubic-bezier(.1, .9, .3, 1); }
-  60% { transform: translate(calc(var(--x) * 1.5), calc(var(--y) * 1.5)) rotate(calc(var(--r) * 1.5)); }
-}
-@keyframes room-hairline { from { stroke-dashoffset: 40; } }
-@keyframes room-chip { from { opacity: 0; left: 51.5%; top: 48.5%; } }
 @keyframes room-sway { from { transform: rotate(-3deg) skewX(-2deg); } to { transform: rotate(3deg) skewX(3deg); } }
 @keyframes room-sway-back { from { transform: scaleX(-1) rotate(-3deg); } to { transform: scaleX(-1) rotate(3deg); } }
 @keyframes room-post { from { transform: translateY(110cqw); } }

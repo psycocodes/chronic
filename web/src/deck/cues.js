@@ -28,7 +28,7 @@ const slides = {
   gumball: () => ['arcade', [[200, 'clunk'], ...every(500, 130, 9, 'drip')]],
   signpost: () => ['meadow', [[300, 'thud'], [900, 'clunk'], [1300, 'clunk']]],
   spill: () => ['den', [[850, 'splash'], [1370, 'splash']]],
-  plate: () => ['den', [[400, 'clip'], [900, 'clip']]],
+  blend: () => ['den', [[820, 'splash'], ...every(950, 150, 12, 'drip'), [2850, 'glint']]],
 };
 
 // The typewriter's own timetable (motion/14/slide14.js).

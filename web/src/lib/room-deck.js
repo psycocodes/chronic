@@ -48,8 +48,8 @@ export function duoDeck(a, b) {
   if (scoops.length) add('spill', 'Guilty flavours', '#4b4a46', list(scoops, (s) => `${s.name}: ${s.app}, ${s.time} a day`), { scoops });
 
   const { score, verdict, shared: [both] } = blend(a, b);
-  const pieces = pair.map((m, i) => ({ ...person(m), time: fmt(both ? both[i ? 'b' : 'a'] : m.dailySecs), what: both ? `on ${both.name}` : 'a day' }));
-  add('plate', 'Shared plate', '#a9470f', `${a.name} and ${b.name} are ${score}% alike: ${verdict}. ${both ? `You both use ${both.name}` : 'Not one app in common'}`, { score, verdict, pieces, both: both?.name });
+  const pieces = pair.map((m, i) => ({ ...person(m), time: fmt(both ? both[i ? 'b' : 'a'] : m.dailySecs), what: both ? `on ${short(both.name, 30)}` : 'a day' }));
+  add('blend', 'Your blend', '#d7d7d2', `${a.name} and ${b.name} are ${score}% alike: ${verdict}. ${both ? `You both use ${both.name}` : 'Not one app in common'}`, { score, verdict, pieces, both: both?.name });
   return cards;
 }
 

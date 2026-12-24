@@ -15,11 +15,11 @@ const room = demoRoom();
 test('a blend is five slides for two people, and its cake adds up', () => {
   for (const other of room.slice(1)) {
     const deck = duoDeck(room[0], other);
-    assert.deepEqual(deck.map((card) => card.id), ['cake', 'gumball', 'signpost', 'spill', 'plate']);
+    assert.deepEqual(deck.map((card) => card.id), ['cake', 'gumball', 'signpost', 'spill', 'blend']);
     assert.ok(Math.abs(deck[0].data.slices.reduce((sum, slice) => sum + slice.share, 0) - 1) < 1e-9);
   }
   const empty = { id: 'x', name: 'Nobody', dailySecs: 0, apps: [], cats: {} };
-  assert.deepEqual(duoDeck(empty, { ...empty, id: 'y' }).map((card) => card.id), ['plate']);
+  assert.deepEqual(duoDeck(empty, { ...empty, id: 'y' }).map((card) => card.id), ['blend']);
 });
 
 test('everyone is in the yearbook once and every award lands on somebody', () => {

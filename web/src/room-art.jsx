@@ -2,6 +2,7 @@ import { Avatar } from './ui.jsx';
 import { Painted } from './deck/scenes.jsx';
 import { isCutout } from './lib/avatars.js';
 import { short } from './lib/fit-name.js';
+import { blendFiles, blendScene } from './lib/room-blend.js';
 import { cakeFiles, cakePieces, cakeScene } from './lib/room-cake.js';
 
 const prop = (name) => `/assets/room/${name}.webp`;
@@ -115,57 +116,16 @@ function Spill({ data }) {
   </>;
 }
 
-const wobble = (n) => { const x = Math.sin(n * 91.7 + 4.1) * 43758.5; return x - Math.floor(x) - .5; };
-const point = (angle, r) => [50 + r * Math.cos(angle), 50 + r * Math.sin(angle)];
-const HUB = [51.5, 48.5];
-
-// One jagged break from the middle of the plate to the rim. Neighbouring pieces share it, so they always fit together.
-function crack(angle, seed) {
-  const steps = 9;
-  return Array.from({ length: steps + 1 }, (_, i) => {
-    const t = i / steps;
-    const [x, y] = point(angle + (i ? wobble(seed * 13 + i) * .26 * (1 - t * .55) : 0), 52 * t);
-    return [x + (HUB[0] - 50) * (1 - t), y + (HUB[1] - 50) * (1 - t)];
-  });
-}
-
-function hairline(angle, r, seed) {
-  let [x, y] = point(angle, r);
-  let heading = angle + Math.PI + wobble(seed) * 1.6;
-  let path = `M${x.toFixed(1)} ${y.toFixed(1)}`;
-  for (let i = 0; i < 5; i++) {
-    heading += wobble(seed * 7 + i) * 1.1;
-    x += Math.cos(heading) * 2.6; y += Math.sin(heading) * 2.6;
-    path += `L${x.toFixed(1)} ${y.toFixed(1)}`;
-  }
-  return path;
-}
-
-function Plate({ data }) {
-  const width = Math.PI, start = -1.1;
-  const breaks = data.pieces.map((_, i) => crack(start + i * width, i + 1));
-  const polygon = (points) => `polygon(${points.map(([x, y]) => `${x.toFixed(2)}% ${y.toFixed(2)}%`).join(',')})`;
+/** One colour each, poured into the same glass. */
+function Blend({ data, animate, onReady }) {
   return <>
-    <Backdrop name="plate-bg" />
-    <div className="ref-copy room-cream"><span>{data.score}% THE SAME</span><h2>{data.verdict[0].toUpperCase() + data.verdict.slice(1)}.</h2></div>
-    <div className="room-plate">
-      {data.pieces.map((piece, i) => {
-        const from = start + i * width, mid = from + width / 2;
-        const rim = Array.from({ length: 9 }, (_, k) => point(from + width * k / 8, 56));
-        const clipPath = polygon([...breaks[i], ...rim, ...[...breaks[1 - i]].reverse()]);
-        const [x, y] = point(mid, 26);
-        return <div key={piece.id} className="room-piece" style={{ '--i': i, '--x': cq(Math.cos(mid) * 3), '--y': cq(Math.sin(mid) * 3), '--fx': cq(Math.cos(mid) * -2), '--fy': cq(-70), '--r': `${wobble(i + 3) * 5}deg`, transformOrigin: `${x}% ${y}%` }}>
-          <img className="room-piece-edge" src={prop('plate')} alt="" style={{ clipPath }} />
-          <img src={prop('plate')} alt="" style={{ clipPath }} />
-          <svg viewBox="0 0 100 100" style={{ clipPath }} aria-hidden="true"><path d={[0, 1, 2].map((k) => hairline(from + width * (.2 + k * .3), k === 1 ? 49 : 47, i * 5 + k)).join('')} /></svg>
-          <div className="room-piece-stat" style={{ left: `${x}%`, top: `${y}%`, fontSize: cq(1.15) }}>
-            <Avatar name={piece.avatar} /><b>{piece.name}</b><strong>{piece.time}</strong><span>{piece.what}</span>
-          </div>
-        </div>;
-      })}
-      {[0, 1, 2, 3, 4].map((k) => <i key={k} className="room-chip" style={{ '--i': k, left: `${HUB[0] + wobble(k + 20) * 13}%`, top: `${HUB[1] + wobble(k + 31) * 13}%`, transform: `rotate(${wobble(k) * 300}deg) scale(${.7 + wobble(k + 9) * .8})` }} />)}
-    </div>
-    <p className="room-piece-note">{data.both ? `${data.both} is the one you share the most.` : 'Not one app in common.'}</p>
+    <Backdrop name="blend-bg" />
+    <div className="ref-copy room-studio"><span>{data.score}% THE SAME</span><h2>{data.verdict[0].toUpperCase() + data.verdict.slice(1)}.</h2>
+      <p>{data.both ? `${short(data.both, 22)} is the one you share the most.` : 'Not one app in common.'}</p></div>
+    <Painted files={blendFiles} make={blendScene} data={null} width={1080} height={1920} {...{ animate, onReady }} />
+    {data.pieces.map((piece, i) => <div key={piece.id} className="room-ink-stat" style={{ '--i': i }}>
+      <p><Avatar name={piece.avatar} /><b {...fitted(piece.name, 19, 6.4, 4.2)} /></p><strong>{piece.time}</strong><span>{piece.what}</span>
+    </div>)}
   </>;
 }
 
@@ -196,4 +156,4 @@ function ClassPhoto({ data }) {
   </div>;
 }
 
-export const roomScenes = { cake: Cake, gumball: Gumball, signpost: Signpost, spill: Spill, plate: Plate, class: ClassPhoto };
+export const roomScenes = { cake: Cake, gumball: Gumball, signpost: Signpost, spill: Spill, blend: Blend, class: ClassPhoto };

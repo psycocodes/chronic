@@ -51,7 +51,6 @@ export const NOTES = {
   'room-gumball': 'pick a flavour',
   'room-signpost': 'which way?',
   'room-spill': 'oops',
-  'room-plate': 'it was like that...',
 };
 
 const hour = (h) => (h < 5 || h > 22 ? 'night' : h < 10 ? 'morning' : h < 18 ? 'day' : 'evening');
@@ -79,7 +78,7 @@ const slides = {
   gumball: () => ['room-gumball', 56, 23.5, '#24204b', 7, -6, 2600],
   signpost: () => ['room-signpost', 64, 91.5, '#fff6df', 7.6, -7, 2600],
   spill: () => ['room-spill', 78, 17, '#fff6df', 9, -9, 2600],
-  plate: () => ['room-plate', 44, 23, '#fff6df', 7, -5, 2800],
+  blend: () => ['cat-other', 47, 32, '#2a2733', 7, -6, 4300],
 };
 
 export function noteFor(card) {
