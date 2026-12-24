@@ -8,6 +8,7 @@ import { Portrait, roomScenes } from './room-art.jsx';
 import { ShareCard } from './gallery.jsx';
 import { Scenery } from './scenery.jsx';
 import { avatarOf } from './lib/avatars.js';
+import { ChangeFace } from './face.jsx';
 import { group, looksSame } from './lib/compare.js';
 import { fmt, redact } from './lib/payload.js';
 import { duoDeck, groupCard, leaderboard, yearbook } from './lib/room-deck.js';
@@ -127,13 +128,15 @@ export default function Room({ code }) {
           <p className="room-links"><button className="btn" onClick={() => { store.setRoom(code, undefined, twin.id); store.setPending(null); setState((s) => ({ ...s })); }}>Yes, that’s me<Icon name="join" /></button><button className="btn quiet" onClick={() => setNotMe(true)}>No, that’s someone else<Icon name="next" /></button></p></div></>
           : me ? <><Avatar name={avatarOf(me)} size={110} /><div><h2>{myId ? 'You’re not in this room any more.' : `Jump in, ${me.name}.`}</h2>
           <p>The room will see your daily average ({fmt(me.dailySecs)}), your categories, and the app names you chose to show. <Link to="/me">Change what’s shown</Link></p>
+          <ChangeFace onChange={() => setState((s) => ({ ...s }))} />
           <button className="btn" onClick={join} disabled={joining}>{joining ? 'Joining…' : 'Join the room'}<Icon name="join" /></button></div></>
           : <div><h2>First, your numbers.</h2><p>Connect your phone, watch your own wrap, and you’ll land right back here.</p><Link className="btn" to={`/start?room=${code}`}>Make my wrap<Icon name="next" /></Link></div>}
       </Window>}
 
       {compare && <Together code={code} members={members} myId={myId} />}
-      {mine && me && <div className="room-end"><h2>New numbers?</h2><p>{myKey ? 'Your card here is a snapshot. Connect your phone again whenever you like, then update it.' : 'Your card here is a snapshot. You can update it on the device you joined with.'}</p>
-          <p className="room-links">{myKey && <button className="btn" onClick={join} disabled={joining}>{joining ? 'Updating…' : 'Update my card'}<Icon name="retry" /></button>}<CreateRoom p={me} label="Start another room" className="link" /></p></div>}
+      {mine && me && <div className="room-end"><h2>New numbers?</h2><p>{myKey ? 'Your card here is a snapshot. Connect your phone again or change your face whenever you like, then update it.' : 'Your card here is a snapshot. You can update it on the device you joined with.'}</p>
+          {myKey && <ChangeFace />}
+          <p className="room-links">{myKey && <button className="btn" onClick={join} disabled={joining}>{joining ? 'Updating…' : 'Update my card'}<Icon name="retry" /></button>}<CreateRoom label="Start another room" className="link" /></p></div>}
     </main>
     <FooterNav />
     {kicking && <ReferenceDialog title={`Remove ${kicking.name}`} className="ref-site ask-dialog" onClose={() => setKicking(null)}>
