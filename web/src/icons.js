@@ -1,4 +1,4 @@
-// Pixelarticons (pixelarticons.com), MIT License, copyright (c) 2019 Gerrit Halfmann. `play` and `heart` are filled redraws; `undo` to `photo` are ours.
+// Pixelarticons (pixelarticons.com), MIT License, copyright (c) 2019 Gerrit Halfmann. `play` and `heart` are filled redraws; `undo` to `photo`, `tv` and `tvFlat` are ours.
 export const ICONS = {
   back: 'M8 13v-2h2v2H8Zm2-2V9h2v2h-2Zm0 4v-2h2v2h-2Zm2-6V7h2v2h-2Zm0 8v-2h2v2h-2Zm2-10V5h2v2h-2Zm0 12v-2h2v2h-2Z',
   close: 'M7 19H5V17H7V19ZM19 19H17V17H19V19ZM9 15V17H7V15H9ZM17 17H15V15H17V17ZM11 15H9V13H11V15ZM15 15H13V13H15V15ZM13 13H11V11H13V13ZM11 11H9V9H11V11ZM15 11H13V9H15V11ZM9 9H7V7H9V9ZM17 9H15V7H17V9ZM7 7H5V5H7V7ZM19 7H17V5H19V7Z',
@@ -26,6 +26,8 @@ export const ICONS = {
   shuffle: 'M18 7h2v2h2v2h-2v2h-2v2h-2v-4h-4v8H2v-2h8V9h6V5h2v2Zm4 12h-8v-2h8v2ZM8 11H2V9h6v2Z',
   skip: 'M20 4v16h2V4zM2 11v2h16v-2zm12 2v2h2v-2zm-2 2v2h2v-2zm-2 2v2h2v-2zm4-8v2h2V9zm-2-2v2h2V7zm-2-2v2h2V5z',
   sound: 'M11 22H9v-2H7v-2h2V6H7V4h2V2h2v20Zm8 0h-6v-2h6v2Zm2-2h-2v-2h2v2ZM7 18H5v-2h2v2Zm10 0h-4v-2h4v2Zm6 0h-2V6h2v12ZM5 10H3v4h2v2H1V8h4v2Zm14 6h-2V8h2v8Zm-4-2h-2v-4h2v4ZM7 8H5V6h2v2Zm10 0h-4V6h4v2Zm4-2h-2V4h2v2Zm-2-2h-6V2h6v2Z',
+  tv: 'M7 2h2v2H7V2Zm2 2h2v2H9V4Zm6-2h2v2h-2V2Zm-2 2h2v2h-2V4ZM4 6h16v2H4V6ZM2 8h2v10H2V8Zm18 0h2v10h-2V8ZM4 18h16v2H4v-2Zm2 2h2v2H6v-2Zm10 0h2v2h-2v-2ZM9 10h6v2H9v-2Zm-2 2h2v2H7v-2Zm8 0h2v2h-2v-2Z',
+  tvFlat: 'M7 2h2v2H7V2Zm2 2h2v2H9V4Zm6-2h2v2h-2V2Zm-2 2h2v2h-2V4ZM4 6h16v2H4V6ZM2 8h2v10H2V8Zm18 0h2v10h-2V8ZM4 18h16v2H4v-2Zm2 2h2v2H6v-2Zm10 0h2v2h-2v-2ZM9 9h2v2H9V9Zm4 0h2v2h-2V9Zm-2 2h2v2h-2v-2Zm-2 2h2v2H9v-2Zm4 0h2v2h-2v-2Z',
   undo: 'M8 4h2v2H8zM6 6h2v2H6zM4 8h12v2H4zM6 10h2v2H6zM8 12h2v2H8zM16 10h2v2h-2zM18 12h2v4h-2zM16 16h2v2h-2zM8 18h8v2H8z',
   up: 'M11 4h2v16h-2zM9 6h2v2H9zM13 6h2v2h-2zM7 8h2v2H7zM15 8h2v2h-2zM5 10h2v2H5zM17 10h2v2h-2z',
   down: 'M11 4h2v16h-2zM9 16h2v2H9zM13 16h2v2h-2zM7 14h2v2H7zM15 14h2v2h-2zM5 12h2v2H5zM17 12h2v2h-2z',

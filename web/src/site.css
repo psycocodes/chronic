@@ -215,9 +215,14 @@ body:has(dialog[open]) .crt-bend { display: none; } /* A story covers the page, 
   .hero .scenery { position: absolute; height: auto; margin: 0; }
   .lens { z-index: 90; }
   body:has(.xp-max[aria-pressed='true']) .crt-bend { display: none; }
+  body:has(.xp-max[aria-pressed='true']) .crt-glass.is-curved { visibility: hidden; } body:has(.xp-max[aria-pressed='true']) .crt-glass.is-flat { visibility: visible; }
 }
+.crt-glass { position: fixed; inset: 0; z-index: 90; width: 100%; height: 100%; pointer-events: none; }
 /* The shadow fills the strip a phone's address bar uncovers while it slides away. */
-.crt-glass { position: fixed; inset: 0; z-index: 90; width: 100%; height: 100%; pointer-events: none; box-shadow: 0 140px #000; }
+.crt-glass.is-curved { box-shadow: 0 140px #000; }
+/* A bent page gets the curved glass, a flat one the flat glass. */
+#root:not(:has(.crt-bend)) .is-curved, .crt-bend ~ .is-flat, body:has(dialog[open]) .crt-glass.is-curved { visibility: hidden; }
+body:has(dialog[open]) .crt-glass.is-flat { visibility: visible; }
 @keyframes hop { 0%, 60%, 100% { transform: none; } 74% { transform: translateY(-13px) rotate(-6deg); } 88% { transform: translateY(0) scaleY(.94); } }
 
 /* The last row of links, on every page. */
@@ -238,6 +243,7 @@ body:has(dialog[open]) .crt-bend { display: none; } /* A story covers the page, 
 .coffee-menu span { display: grid; line-height: 1.15; text-align: left; }
 .coffee-menu b { font-size: 15px; }
 .coffee-menu small { font: 400 13px var(--ref-mono); color: #4f4674; }
+@media (max-width: 380px) { .nav-me > span:first-child { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); } }
 @media (max-width: 620px) { .nav-coffee-btn span { display: none; } .nav-coffee-btn { padding: 6px 8px; } .nav-coffee-btn::after { content: 'Coffee'; font-size: 13px; } }
 
 /* Fish and bubbles belong to the scene at the top; everything below covers them. */
@@ -587,7 +593,7 @@ body:has(dialog[open]) .crt-bend { display: none; } /* A story covers the page, 
 }
 @media (max-width: 620px) {
   .my-rooms li > a { flex-basis: 100%; grid-template-columns: auto 1fr; } .my-rooms li small { grid-column: 1 / -1; } .my-rooms li span { justify-self: end; margin-right: 9px; }
-  .ref-nav { width: calc(100% - 28px); } .ref-site .ref-nav nav { flex-wrap: nowrap; min-width: 0; } .ref-nav nav > :not(.nav-me) { flex: none; }
+  .ref-nav { width: calc(100% - 28px); } .ref-site .ref-nav nav { flex-wrap: nowrap; min-width: 0; } .ref-site .ref-nav nav { gap: 2px; } .ref-nav .nav-coffee { margin-right: 4px; } .ref-nav .nav-sound { width: 40px; } .ref-nav nav > :not(.nav-me) { flex: none; }
   .hero { min-height: max(560px, 100svh); }
   .hero h1 { font-size: clamp(50px, 17.4vw, 92px); }
   .ref-nav nav a[href^='#'] { display: none; }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { bendMap, canBend, canCopy } from './lib/bend.js';
-import { usePath } from './ui.jsx';
+import { Icon, usePath } from './ui.jsx';
 
 // The CRT shader from psycocodes/portfolio (components/gamedev/crt-shader.ts), split in two:
 // `glass` lays its lines, vignette and curved edge over the page, which a browser won't let a shader read,
@@ -23,6 +23,11 @@ float vignette(vec2 uv, float opacity) {
 bool outside(vec2 uv) { return uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0; }
 `;
 const CURVE = 5; // How flat the tube is. The glass and the page behind it have to agree.
+const flatGlass = `${common}
+void main() {
+  vec2 uv = gl_FragCoord.xy / uResolution;
+  gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0 - scanLine(uv.x, lines.x, 0.02) * scanLine(uv.y, lines.y, 0.09));
+}`;
 const glass = `${common}
 void main() {
   vec2 uv = curveRemapUV(gl_FragCoord.xy / uResolution, ${CURVE}.0);
@@ -85,15 +90,34 @@ function program(canvas, fragment) {
   };
 }
 
-/** The tube the whole site sits behind. Redrawn only when the window changes size, so it costs nothing while scrolling. */
-export function CrtGlass() {
+// Whether people want the bend. Someone who turned it on keeps it, even where it runs slowly.
+const KEY = 'chronic.bend', subs = new Set();
+let chosen = localStorage.getItem(KEY), bent = (canBend || canCopy) && chosen !== 'off';
+const setBent = (next) => { bent = next; subs.forEach((notify) => notify()); };
+const choose = (next) => { chosen = next ? 'on' : 'off'; localStorage.setItem(KEY, chosen); setBent(next); };
+const useBent = () => useSyncExternalStore((notify) => { subs.add(notify); return () => subs.delete(notify); }, () => bent);
+// In the studio things are dragged by their corners, so what you see has to be where the pointer is.
+const mayBend = (path) => (canBend || canCopy) && path !== '/keepsake';
+
+/** Flattens the screen, or curves it again. Not there where the page is always flat. */
+export function BendButton() {
+  const on = useBent();
+  if (!mayBend(usePath())) return null;
+  return <button type="button" className="nav-sound" aria-label="Curved screen" aria-pressed={on} title={on ? 'Flatten the screen' : 'Curve the screen'} onClick={() => choose(!on)}><Icon name={on ? 'tv' : 'tvFlat'} /></button>;
+}
+
+/** The glass the whole site sits behind: a curved one over the bent page, and a flat one for whenever the page is flat (site.css picks). */
+export const CrtGlass = () => <><Glass shape={glass} className="is-curved" /><Glass shape={flatGlass} className="is-flat" /></>;
+
+/** Redrawn only when the window changes size, so it costs nothing while scrolling. */
+function Glass({ shape, className }) {
   const canvas = useRef(null);
   useEffect(() => {
     // Drawn out of sight and copied over: a phone may wipe the WebGL one, but not the copy people see.
     const seen = canvas.current;
     const redraw = () => {
       if (document.hidden) return;
-      const hidden = document.createElement('canvas'), draw = shade(hidden, glass);
+      const hidden = document.createElement('canvas'), draw = shade(hidden, shape);
       if (!draw) return;
       draw(0, null, seen);
       Object.assign(seen, { width: hidden.width, height: hidden.height });
@@ -104,8 +128,8 @@ export function CrtGlass() {
     watcher.observe(seen);
     document.addEventListener('visibilitychange', redraw);
     return () => { watcher.disconnect(); document.removeEventListener('visibilitychange', redraw); };
-  }, []);
-  return <canvas ref={canvas} className="crt-glass" aria-hidden="true" />;
+  }, [shape]);
+  return <canvas ref={canvas} className={'crt-glass ' + className} aria-hidden="true" />;
 }
 
 const onResize = (notify) => { addEventListener('resize', notify); return () => removeEventListener('resize', notify); };
@@ -122,9 +146,9 @@ export function CrtBend() {
   if (width !== shape.width || Math.abs(height - shape.height) > 140) setShape({ width, height });
   const map = useMemo(() => { const side = Math.max(shape.width, shape.height); return bendMap((x, y) => [x * y * y * shape.width / side, y * x * x * shape.height / side]); }, [shape]);
   const copy = useRef(null);
-  const [slow, setSlow] = useState(false);
+  const on = useBent() && mayBend(path);
   useEffect(() => {
-    if (!(canBend || canCopy) || slow) return;
+    if (!on) return;
     // The whole page is redrawn through this every frame that something moves. If a device can't keep up, a flat page beats a slow one.
     let request = 0, frames = 0, since = 0, strikes = 0;
     const follow = (now) => {
@@ -134,8 +158,8 @@ export function CrtBend() {
         copy.current.style.backgroundPosition = `0 ${page.getBoundingClientRect().y}px`;
       }
       if (now - since > 1500) {
-        strikes = since && !document.hidden && frames / (now - since) < .012 ? strikes + 1 : 0;
-        if (strikes === 4) { setSlow(true); return; }
+        strikes = since && chosen !== 'on' && !document.hidden && frames / (now - since) < .012 ? strikes + 1 : 0;
+        if (strikes === 4) { setBent(false); return; }
         frames = 0; since = now;
       }
       frames++;
@@ -143,9 +167,8 @@ export function CrtBend() {
     };
     request = requestAnimationFrame(follow);
     return () => cancelAnimationFrame(request);
-  }, [slow, path]);
-  // In the studio things are dragged by their corners, so what you see has to be where the pointer is.
-  if (slow || path === '/keepsake' || !(canBend || canCopy)) return null;
+  }, [on, path]);
+  if (!on) return null;
   const box = { x: 0, y: 0, width, height };
   return <>
     <svg className="lens-filter" width="0" height="0" aria-hidden="true"><filter id="crt" {...box} filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">

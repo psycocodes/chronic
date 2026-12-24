@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { APK, Avatar, Hand, Icon, Link, store } from './ui.jsx';
 import { avatarOf } from './lib/avatars.js';
 import { sound, useSound } from './sound.js';
+import { BendButton } from './crt.jsx';
 import { reference } from './reference-art.jsx';
 import { Scenery } from './scenery.jsx';
 import { Den } from './den.jsx';
@@ -47,7 +48,7 @@ export function ReferenceNav({ children }) {
   return <header className="ref-nav">
     <Link to="/" className="ref-brand" aria-label="Chronic home">Chronic<span aria-hidden="true">✳</span></Link>
     <nav aria-label="Main navigation">{children}<CoffeeMenu />
-      <button type="button" className="nav-sound" aria-label="Sound" aria-pressed={soundOn} title={soundOn ? 'Mute' : 'Turn sound on'} onClick={() => sound.set(!soundOn)}><Icon name={soundOn ? 'sound' : 'mute'} /></button>
+      <button type="button" className="nav-sound" aria-label="Sound" aria-pressed={soundOn} title={soundOn ? 'Mute' : 'Turn sound on'} onClick={() => sound.set(!soundOn)}><Icon name={soundOn ? 'sound' : 'mute'} /></button><BendButton />
       {me && <Link to="/me" className="nav-me"><span>{me.name === 'you' ? 'My wrap' : me.name}</span><Avatar name={avatarOf(me)} size={38} /></Link>}</nav>
   </header>;
 }
