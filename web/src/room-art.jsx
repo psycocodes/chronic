@@ -1,5 +1,6 @@
 import { Avatar } from './ui.jsx';
 import { isCutout } from './lib/avatars.js';
+import { isPhoto } from './lib/photo.js';
 
 const prop = (name) => `/assets/room/${name}.webp`;
 const cq = (n) => `${Math.round(n * 100) / 100}cqw`;
@@ -202,7 +203,7 @@ const starAt = [[88, -3, 14], [-5, 20, -9], [84, 66, 30], [6, 86, 8], [40, -6, -
 
 /** A school portrait, signed, with a star for every award. Sizes are in em, so it works on a page and on a card. */
 export const Portrait = ({ name, avatar, stars, i = 0 }) => <div className="yb-photo">
-  <span className={isCutout(avatar) ? 'yb-cut' : 'yb-oval'}><img src={prop(`avatar-${avatar}`)} alt="" draggable="false" /></span>
+  <span className={isCutout(avatar) ? 'yb-cut' : 'yb-oval'}><img src={isPhoto(avatar) ? avatar : prop(`avatar-${avatar}`)} alt="" draggable="false" /></span>
   <span className="yb-sign" style={{ fontSize: `${Math.min(3.6, 28 / name.length)}em`, '--turn': `${[-13, -7, -16, -10][i % 4]}deg` }} aria-hidden="true">{name}</span>
   {starAt.slice(0, stars).map(([x, y, turn], n) => <Star key={n} style={{ left: `${x}%`, top: `${y}%`, rotate: `${turn + i * 11}deg`, '--n': n }} />)}
 </div>;
