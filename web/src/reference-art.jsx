@@ -129,10 +129,8 @@ function Balloons({ data, animate }) {
 function Unlocks({ data, animate }) {
   const shown = useCount(data.total ?? data.daily, animate);
   return <>
-    <div className="ref-full ref-dolly">
-      <Plate src={wrapped('05-unlocks/bronze-escutcheon-only.jpg')} className="ref-full" />
-      <Plate src={wrapped('05-unlocks/road-keyhole.webp')} style={at(28.77, 21.37, 44.83, 61.36)} />
-    </div>
+    <Plate src={wrapped('05-unlocks/lock.webp')} className="ref-full" />
+    <Plate src={wrapped('05-unlocks/road.webp')} className="ref-road" />
     <div className="ref-copy"><span>UNLOCK COUNTER</span><h2>Unlocked</h2></div>
     <div className="ref-lock-stat">{number(shown)}<small>{data.total == null ? 'unlocks per day' : <>times you unlocked<br />your phone</>}</small></div>
     {data.total != null && <p className="ref-lock-daily">That’s {number(data.daily)} a day.</p>}
@@ -231,6 +229,8 @@ function Nokia({ data }) {
   </>;
 }
 
+// Ten even points, so a tenth of a turn ends on the same picture and the loop has no seam.
+const burst = 'M' + Array.from({ length: 20 }, (_, i) => [Math.sin(i * Math.PI / 10), -Math.cos(i * Math.PI / 10)].map((n) => (n * (i % 2 ? 26 : 54)).toFixed(1))).join('L') + 'Z';
 const crtGlass = [[499, 216, 207, 176, 12], [300, 512, 428, 334, 26], [243, 1026, 420, 308, 20]];
 
 function Crt({ data }) {
@@ -239,6 +239,10 @@ function Crt({ data }) {
   const uid = useId();
   return <>
     <Plate src={reference('crt-room.svg')} className="ref-full" />
+    <svg viewBox="0 0 340 650" preserveAspectRatio="none" className="ref-full" aria-hidden="true">
+      <g transform="translate(102 226)"><path className="ref-burst" d={burst} fill="#c9ec42" /></g>
+      <g transform="translate(279 436) scale(.94)"><path className="ref-burst" d={burst} fill="#fbe78a" /></g>
+    </svg>
     <Plate src={reference('crt-sets.svg')} className="ref-full ref-tvs" />
     <svg viewBox="0 0 340 650" preserveAspectRatio="none" className="ref-full ref-crt" aria-hidden="true">
       <text x="13" y="79" fontSize="17">When you’re the most online</text>
@@ -364,7 +368,7 @@ function SourceArt({ card, animate, onReady }) {
 // so a second copy carries on from the card's top edge instead; reference.css sets how far each one stretches.
 const above = {
   1: () => '/assets/deck/keys-wall.webp', 2: (data) => calendarPaper(data.month),
-  4: () => emptySky, 5: () => wrapped('05-unlocks/bronze-escutcheon-only.jpg'), 9: () => wrapped('motion/09/assets/top.webp'),
+  4: () => emptySky, 5: () => wrapped('05-unlocks/lock.webp'), 9: () => wrapped('motion/09/assets/top.webp'),
   10: () => wrapped('motion/10/assets/scene.webp'), 11: () => reference('crt-room.svg'), 14: () => wrapped('motion/14/assets/wall.webp'), 15: () => '/assets/room/ufo-sky.png',
 };
 

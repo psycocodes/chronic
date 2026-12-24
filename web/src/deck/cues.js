@@ -38,13 +38,13 @@ function lines(text) {
   return [line, words.slice(i).join(' ')];
 }
 function typing(rows) {
-  const out = [[80, 'ratchet']];
-  let at = 420;
+  const out = [[80, 'ratchet'], [330, 'ratchet']];
+  let at = 760;
   rows.forEach((row, i) => {
     const step = i === 1 ? 110 : Math.max(25, Math.min(56, 860 / Math.max(1, row.length)));
     [...row].forEach((letter, j) => { if (letter !== ' ') out.push([at + j * step, 'typebar']); });
     at += Math.max(0, row.length - 1) * step;
-    out.push([at + 60, i === 3 ? 'bell' : 'ratchet']);
+    if (i === 3) out.push([at + 60, 'bell']);
     at += i === 3 ? 260 : 320;
   });
   return out;

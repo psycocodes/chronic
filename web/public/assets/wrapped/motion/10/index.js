@@ -10,36 +10,35 @@ export function mount(host,input={}){
  svg.style.cssText='display:block;width:100%;height:auto;overflow:hidden;aspect-ratio:716 / 1268';
  const photo=(f,x,y,w,h)=>n('image',{x,y,width:w,height:h,href:asset(f),preserveAspectRatio:'none'});
  const text=(x,y,attrs)=>n('text',{x,y,'text-anchor':'middle',...attrs});
+ // The letter ends inside the envelope; the pocket picture covers that cut.
  const defs=n('defs'),clip=n('clipPath',{id:u,clipPathUnits:'userSpaceOnUse'});
- clip.append(n('path',{d:'M116 324H578V694L429 835H266L116 692Z'}));defs.append(clip);
+ clip.append(n('path',{d:'M100 300H594V680L430 852H264L100 680Z'}));defs.append(clip);
  const back=photo('scene.webp',0,0,716,1268),opening=n('g',{'clip-path':'url(#'+u+')'});
- const paper=n('g',{class:'chronic-slide10__paper'}),blank=photo('blank-note.webp',115,376,466,472),wa=photo('whatsapp-mark.png',473,557,56,55);
+ const paper=n('g',{class:'chronic-slide10__paper'}),blank=photo('letter.webp',107,362,480,506),wa=photo('whatsapp-mark.png',473,557,56,55);
  const title=text(347,470,{'font-family':'DM Sans,Arial,sans-serif','font-size':16,'font-weight':700,'letter-spacing':3.1,fill:'#45283d',class:'chronic-slide10__note-title'});
  const app=text(347,610,{'font-family':'Pixelta,Georgia,serif','font-size':76,fill:'#41263e',class:'chronic-slide10__app'});
  const since=text(347,696,{'font-family':'DM Sans,Arial,sans-serif','font-size':39,fill:'#503548',class:'chronic-slide10__year'});
  paper.append(blank,title,app,wa,since);opening.append(paper);
- const wax=photo('wax-front.png',285,789,118,116);
+ const pocket=photo('pocket.webp',46,655,606,220),wax=photo('seal.webp',281.4,781,127.2,124);
  svg.append(defs,back);
- svg.append(opening,wax);host.append(svg);
+ svg.append(opening,pocket,wax);host.append(svg);
  const initial='translateY(477px)';
  if(cfg.autoplay!==false&&!media.matches)paper.style.transform=initial;
  let anim=null,alive=true;
  const v=x=>x==null?'':String(x);
  function fit(el,max,min,normal){
   el.setAttribute('font-size',normal);
-  if(!el.textContent)return;
-  let len=el.getComputedTextLength();
+  const len=el.getComputedTextLength();
   if(len>max)el.setAttribute('font-size',Math.max(min,normal*max/len).toFixed(2));
-  if(el.getComputedTextLength()>max){el.setAttribute('textLength',max);el.setAttribute('lengthAdjust','spacingAndGlyphs')}
+  for(let s=el.textContent;s.length>1&&el.getComputedTextLength()>max;){s=s.slice(0,-1).trimEnd();el.textContent=s+'…'}
  }
  function refresh(){
-  for(const el of [title,app,since]){el.removeAttribute('textLength');el.removeAttribute('lengthAdjust')}
   title.textContent=v(cfg.title);app.textContent=v(cfg.app);since.textContent=[v(cfg.since),v(cfg.year)].filter(Boolean).join(' ');
   const showMark=cfg.showBrandMark!==false&&app.textContent.trim().toLowerCase()==='whatsapp';
   wa.style.display=showMark?'':'none';
   app.setAttribute('x',showMark?311:347);
-  fit(title,378,7.8,16);fit(app,showMark?282:397,20,76);fit(since,383,13,39);
-  svg.setAttribute('aria-label',['Still on your phone.',title.textContent,app.textContent,since.textContent].filter(Boolean).join(' '));
+  fit(title,378,7.8,16);fit(app,showMark?282:397,38,76);fit(since,383,13,39);
+  svg.setAttribute('aria-label',['Still on your phone.',title.textContent,v(cfg.app),since.textContent].filter(Boolean).join(' '));
  }
  function stop(){
   if(anim){anim.cancel();anim=null}
@@ -55,7 +54,7 @@ export function mount(host,input={}){
  const preference=()=>{if(media.matches)stop()};
  media.addEventListener('change',preference);
  refresh();
- const ready=Promise.all([doc.fonts.load('76px Pixelta').catch(()=>null),...[back,blank,wax,wa].map(i=>new Promise(resolve=>{const j=new view.Image();j.onload=j.onerror=resolve;j.src=i.getAttribute('href')}))]).then(()=>{
+ const ready=Promise.all([doc.fonts.load('76px Pixelta').catch(()=>null),...[back,blank,pocket,wax,wa].map(i=>new Promise(resolve=>{const j=new view.Image();j.onload=j.onerror=resolve;j.src=i.getAttribute('href')}))]).then(()=>{
   if(alive){refresh();if(cfg.autoplay!==false)replay()}
  });
  function update(next={}){

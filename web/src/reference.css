@@ -133,6 +133,10 @@ input, select { font: inherit; color: inherit; }
 .ref-story-dialog .ref-bars { --fill: #fff; gap: 4px; }
 .ref-story-dialog .ref-bars i { height: 3px; border: 0; border-radius: 2px; }
 .ref-story-dialog .ref-bars i:not(.is-done) { background: #ffffff70; }
+/* The claw machine's card is white: dark bars there, and on a phone dark buttons too. */
+.ref-story-dialog .ref-player:has(.ref-art-8) .ref-bars { --fill: #251b4b; }
+.ref-story-dialog .ref-player:has(.ref-art-8) .ref-bars i:not(.is-done) { background: #251b4b40; }
+.ref-story-dialog .ref-player:has(.ref-art-8) .ref-player-head::before { content: none; }
 .ref-story-dialog .ref-x { position: absolute; top: 11px; right: 0; }
 .ref-story-dialog .ref-player-actions { position: absolute; z-index: 6; top: 17px; right: 48px; gap: 0; }
 .ref-story-dialog :is(.ref-player-actions button, .ref-x) { color: #fff; background: none; border: 0; filter: drop-shadow(0 1px 2px #0f0a24b0); }
@@ -158,12 +162,12 @@ input, select { font: inherit; color: inherit; }
   .ref-story-dialog .ref-player { --above: max(0px, 100dvh - 100vw * 16 / 9); --card-line: 0; overflow: hidden; display: flow-root; background: var(--card); transition: background-color 300ms; }
   .ref-story-dialog .ref-frame { width: min(100vw, calc(100dvh * 9 / 16)); margin: var(--above) auto 0; overflow: visible; transform: scaleX(clamp(1, tan(atan2(100vw, 100dvh * 9 / 16)), 1.08)); } /* A short screen widens the card a touch, to reach both sides. */
   /* The card sits at the bottom of the screen and its background carries on to the top. */
+  .ref-story-dialog .ref-player:has(.ref-art-8) :is(.ref-player-actions button, .ref-x) { color: #251b4b; filter: none; }
   .ref-story-dialog .ref-art { contain: size layout; overflow: visible; }
   .ref-story-dialog .ref-art > img.ref-full:first-child { top: calc(-1 * var(--above)); height: calc(100% + var(--above)); object-fit: fill; }
   /* Flipped, so it meets the card without a seam. --k stretches it; --cut skips a dark edge scanned into the picture. */
   .ref-story-dialog .ref-above { --k: 1; --cut: 0; position: absolute; top: 0; left: 0; display: block; width: 100%; height: 100%; object-fit: cover; clip-path: inset(calc(var(--cut) * 100%) 0 0); transform: translateY(calc(var(--cut) * (1 + var(--k)) * 100%)) scaleY(calc(-1 * var(--k))); transform-origin: 0 0; }
-  .ref-story-dialog .ref-art-5 .ref-dolly img:first-child { clip-path: inset(4.5% 0 0); }
-  .ref-story-dialog .ref-art-5 .ref-above { --cut: .045; top: calc(-55% * (var(--zoom) - 1)); left: calc(-51% * (var(--zoom) - 1)); width: calc(100% * var(--zoom)); height: calc(100% * var(--zoom)); }
+  .ref-story-dialog .ref-art-5 .ref-above { --cut: .001; }
   .ref-story-dialog .ref-art-9 .ref-above { --k: 9; --cut: .012; z-index: 1; height: 14.41%; object-fit: fill; }
   .ref-story-dialog .ref-art-10 .ref-above { --k: 2.6; --cut: .004; z-index: 1; }
   .ref-story-dialog .ref-art-14 .ref-above { height: 61.03%; object-fit: fill; }
@@ -300,20 +304,21 @@ img.ref-full { object-fit: cover; }
 @keyframes ref-lift { from { transform: translateY(1120px); } }
 @keyframes ref-sway { from { transform: rotate(-1.5deg) translateY(5px); } to { transform: rotate(1.7deg) translateY(-7px); } }
 
-.ref-art-5 { --zoom: 1.05; }
-@property --zoom { syntax: '<number>'; inherits: true; initial-value: 1.05; }
-.ref-dolly { transform: scale(var(--zoom)); transform-origin: 51% 55%; }
-.ref-playing.ref-art-5 { animation: ref-dolly 7s cubic-bezier(.2, .5, .3, 1) both; }
-@keyframes ref-dolly { from { --zoom: 1; } }
+/* The lock stands still; only the road behind its keyhole comes closer. */
+.ref-road { z-index: -1; top: 21.37%; left: -3.17%; width: 108.7%; transform: scale(1.3); transform-origin: 49.6% 53%; }
+.ref-playing .ref-road { animation: ref-road 7s cubic-bezier(.3, .2, .4, 1) both; }
+@keyframes ref-road { from { transform: scale(1.03); } }
 .ref-playing .ref-lock-stat, .ref-playing .ref-lock-daily, .ref-playing.ref-art-5 .ref-copy { animation: ref-rise 460ms 250ms both; }
-.ref-playing .ref-dolly::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, #0000 42%, #ffe9c02e 50%, #0000 58%) 160% 0 / 300% 100% no-repeat; mix-blend-mode: screen; animation: ref-sheen 6.5s 1.4s ease-in-out infinite; }
-@keyframes ref-sheen { from { background-position: 160% 0; } 55%, to { background-position: -60% 0; } }
 .ref-playing .ref-globe { animation: ref-fade 500ms both; }
 
 .ref-playing .ref-nokia { transform-origin: 50% 100%; animation: ref-phone 1.1s var(--ref-ease) both, ref-buzz 90ms 1.5s linear 8, ref-ring 5.2s 4s linear infinite; }
 @keyframes ref-phone { from { transform: perspective(160cqw) translateY(88%) rotateX(-52deg) rotateZ(9deg); } }
 @keyframes ref-ring { 0%, 9%, to { rotate: 0deg; } 1%, 3%, 5%, 7% { rotate: -.45deg; } 2%, 4%, 6%, 8% { rotate: .45deg; } }
 @keyframes ref-buzz { 25% { transform: translate(-.5cqw, .2cqw) rotate(-.5deg); } 75% { transform: translate(.5cqw, -.2cqw) rotate(.5deg); } }
+/* The two stars behind the sets turn a notch, rest, and turn again. */
+.ref-burst { transform: rotate(-14deg); }
+.ref-playing .ref-burst { animation: ref-burst 3s ease-in-out infinite; }
+@keyframes ref-burst { from { transform: rotate(-14deg); } 85%, to { transform: rotate(-50deg); } }
 .ref-playing .ref-tvs { transform-origin: 50% 97%; animation: ref-drop 900ms both; }
 @keyframes ref-drop { from { transform: translateY(-104%); animation-timing-function: cubic-bezier(.6, 0, .9, .5); } 52% { transform: scale(1.035, .955); } 72% { transform: translateY(-1.6%) scale(.99, 1.012); } 88% { transform: scale(1.008, .99); } }
 
@@ -327,20 +332,20 @@ img.ref-full { object-fit: cover; }
 .ref-playing .ref-led-on { filter: drop-shadow(0 0 5px currentColor); }
 
 /* Slides painted on a canvas: their words sit on top as text. */
-.keycap { position: absolute; font: 700 3.1cqw/1 var(--ref-body); letter-spacing: .06em; color: #f3e6cf; white-space: nowrap; }
-.scene-claw { position: absolute; left: 5.3%; top: 25.7%; width: 89.4%; border-radius: 3.4cqw; }
-.scene-tape { position: absolute; left: 5.3%; bottom: 5.6%; width: 62%; padding: 2.6cqw 5cqw 2.8cqw; color: #1d1517; isolation: isolate; }
-.scene-tape img { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; }
-.scene-tape b { display: block; font: 400 10.4cqw/.92 var(--ref-display); letter-spacing: -.03em; }
-.scene-tape span { font-size: 3.3cqw; }
+/* Printed like the legends on a real keyboard: small, thin and a little grey. */
+.keycap { position: absolute; font: 400 2.35cqw/1 'Helvetica Neue', Helvetica, Arial, sans-serif; letter-spacing: .02em; color: #d3d0c9; white-space: nowrap; }
+.scene-claw { position: absolute; left: 5.3%; top: 25.7%; width: 89.4%; border-radius: 3.4cqw; box-shadow: 0 .4cqw 1.6cqw #4b5a6a3d; }
+.scene-tape { position: absolute; left: .2%; top: 77.6%; width: 57.4%; aspect-ratio: 408 / 209; padding: 8.6cqw 0 0 6.2cqw; color: #14201f; isolation: isolate; }
+.scene-tape img { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; opacity: .72; filter: drop-shadow(.2cqw .4cqw .5cqw #2a4a5280); }
+.scene-tape b { display: block; font: 400 8.2cqw/.86 var(--ref-display); letter-spacing: -.03em; }
+.scene-tape span { display: block; margin-top: 1.3cqw; font: 700 3.15cqw/1 var(--ref-body); white-space: nowrap; transform: rotate(-.7deg); }
+.ref-art-8 { color: #141414; }
 .ref-art-8 .ref-copy { top: 7.6%; }
 .ref-art-8 .ref-copy h2 { margin: 1.4cqw 0; }
 .ref-art-13 .ref-copy h2 { margin: 0 0 2cqw; font-size: 10.6cqw; }
 .ref-art-13 .ref-copy p { font-size: 3.3cqw; }
-.ref-copy h2[data-long] { font-size: 9.4cqw; }
 .ref-art-2 .ref-card-period { color: inherit; }
 .ref-playing .scene-peak { animation: ref-rise 520ms var(--wait) var(--ref-ease) both; }
-.ref-playing .scene-tape { transform-origin: 0 100%; animation: ref-rise 420ms 1.2s var(--ref-ease) both; }
 
 @media (prefers-reduced-motion: reduce) {
   .ref-site *, .ref-dialog, .ref-dialog *, .ref-dialog::backdrop { animation-duration: 0s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; }
@@ -361,8 +366,9 @@ img.ref-full { object-fit: cover; }
 
 /* Parts of a slide, for the video: what stays put, and the writing alone. */
 :is(.is-back, .is-words) canvas, .is-words :is(img, svg.ref-full image) { visibility: hidden; }
-.is-words .scene-tape img { visibility: visible; }
-.ref-art.is-words { background: none !important; }
+/* The tape lies over the moving claw from the start; only the handwriting waits for the catch. */
+.is-back .scene-tape, .is-front > :not(.scene-tape), .ref-art-8.is-words > :not(.hand) { visibility: hidden; }
+.ref-art:is(.is-words, .is-front) { background: none !important; }
 
 /* The slide after the last one: your cat texts you, then the site moves on. */
 .ref-art-end > img.ref-full { object-position: 42% 100%; }

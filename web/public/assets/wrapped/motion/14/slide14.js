@@ -7,8 +7,8 @@ const controlsSvg = `<figure class="frame">
 <image class="wall" width="768" height="830" preserveAspectRatio="none"/>
 <image class="wall" width="768" height="830" preserveAspectRatio="none" transform="matrix(1 0 0 -1 0 1658)"/>
 <ellipse cx="384" cy="1122" rx="400" ry="42" fill="url(#ground)"/>
-<g class="slide"><image class="carriage" x="2" y="536.8" width="765.44" height="166.4"/></g>
-<g clip-path="url(#slot)"><g class="paper-mover"><g class="sheet">
+<image class="carriage" x="2" y="536.8" width="765.44" height="166.4"/>
+<g clip-path="url(#slot)"><g class="paper-mover">
  <image class="paper" x="169" y="251" width="449" height="646" preserveAspectRatio="none"/>
  <g class="ink" pointer-events="none">
   <text class="title" x="217" y="347"></text>
@@ -16,8 +16,8 @@ const controlsSvg = `<figure class="frame">
   <text class="detail a" x="217" y="520"></text>
   <text class="detail b" x="217" y="550"></text>
  </g>
-</g></g></g>
-<g class="slide"><image class="bail" x="2" y="606.5" width="765.44" height="31.2"/></g>
+</g></g>
+<image class="bail" x="2" y="606.5" width="765.44" height="31.2"/>
 <image class="body" x="2" y="620" width="765.44" height="520"/>
 <svg class="key" display="none" overflow="hidden" width="33" height="37"><image class="body" x="2" y="620" width="765.44" height="520"/></svg>
 </svg>
@@ -55,9 +55,9 @@ function normalize(d) {
 }
 let mountSerial=0;
 const smooth=(x)=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t);};
-const blend=(a,b,t)=>a+(b-a)*smooth(t);
+const FEED=620;
 function timeline(lines) {
- let current=420;let seq=0;
+ let current=FEED+140;let seq=0;
  return lines.map((line,i)=>{
   const chars=Array.from(line||'');
   const start=current;
@@ -65,17 +65,17 @@ function timeline(lines) {
   const events=chars.map((c,j)=>({at:start+j*every, sound:!/^\s$/.test(c), key:seq++}));
   const end=events.at(-1)?.at??start;
   current=end+(i===3?260:320);
-  return {start,end,until:current,events};
+  return {events,until:current};
  });
 }
-function click(ctx, softer=false){
+function click(ctx){
  if(!ctx||ctx.state!=='running')return;
- const n=Math.floor(ctx.sampleRate*(softer?.072:.023));
+ const n=Math.floor(ctx.sampleRate*.023);
  const buf=ctx.createBuffer(1,n,ctx.sampleRate),a=buf.getChannelData(0);
  for(let i=0;i<n;i++){
   const t=i/ctx.sampleRate;
   const noise=Math.random()*2-1;
-  a[i]=(noise*.72+Math.sin(2*Math.PI*(softer?268:927)*t)*.28)*Math.exp(-t*(softer?45:205))*(softer?.07:.14);
+  a[i]=(noise*.72+Math.sin(2*Math.PI*927*t)*.28)*Math.exp(-t*205)*.14;
  }
  const sound=ctx.createBufferSource();
  sound.buffer=buf;sound.connect(ctx.destination);sound.start();
@@ -92,21 +92,20 @@ export function mount(host,data={}) {
  temp.innerHTML=controlsSvg.replace('id="ground"',`id="${id}ground"`).replace('url(#ground)',`url(#${id}ground)`).replace('id="slot"',`id="${id}slot"`).replace('url(#slot)',`url(#${id}slot)`);
  root.append(link,temp.content.cloneNode(true));
  const $=(s)=>root.querySelector(s);
- const svg=$('.stage'),stage=$('.paper-mover'),sliding=root.querySelectorAll('.slide'),key=$('.key'),replayBtn=$('.replay'),soundBtn=$('.sound');
+ const svg=$('.stage'),stage=$('.paper-mover'),key=$('.key'),replayBtn=$('.replay'),soundBtn=$('.sound');
  const notes=Array.from(root.querySelectorAll('.ink text'));
  const files={wall:'wall.webp',carriage:'carriage.webp',paper:'paper.webp',bail:'bail.webp',body:'body.webp'};
  for(const [cls,path] of Object.entries(files)) for(const image of root.querySelectorAll('.'+cls)) image.setAttribute('href',asset(path));
  const mq=w.matchMedia('(prefers-reduced-motion: reduce)');
  let raf=0,ctx,muted=true,soundBusy=false,disposed=false,ready=false,renderedFinal=true, values, schedule, mode, endTime;
  function final(){
-  cancel(); $('.sheet').classList.remove('idle'); stage.removeAttribute('transform');sliding.forEach(g=>g.removeAttribute('transform')); key.setAttribute('display','none');
+  cancel(); stage.removeAttribute('transform'); key.setAttribute('display','none');
   values.forEach((t,i)=>notes[i].textContent=t);
   renderedFinal=true; fitting();
  }
  function fitting(){
   values.forEach((t,i)=>{
-   const n=notes[i];n.removeAttribute('textLength');n.removeAttribute('lengthAdjust');
-   n.style.fontSize='';
+   const n=notes[i];n.style.fontSize='';
    const width=n.getComputedTextLength();
    if(width>350){
     n.style.fontSize=((i===0?32:i===1?86:24)*350/width).toFixed(2)+'px';
@@ -122,30 +121,14 @@ export function mount(host,data={}) {
   final();
  }
  function draw(ms, previous) {
-  const offsets=[295,179,122,92];let dx=0,dy=410,last=null;
+  let last=null;
   for(let i=0;i<schedule.length;i++){
-   const row=schedule[i],chars=Array.from(values[i]);
-   const hits=row.events.filter(e=>e.at<=ms);
-   notes[i].textContent=chars.slice(0,hits.length).join('');
+   const hits=schedule[i].events.filter(e=>e.at<=ms);
+   notes[i].textContent=Array.from(values[i]).slice(0,hits.length).join('');
    for(const e of hits) if(e.sound&&e.at>previous&&e.at>ms-100){last=e;if(!muted)click(ctx);}
   }
-  if(ms<schedule[0].start){dy=blend(410,offsets[0],ms/schedule[0].start)}
-  else {
-   const i=schedule.findLastIndex(r=>ms>=r.start);
-   const row=schedule[i];
-   const hits=row.events.filter(e=>e.at<=ms).length;
-   const step=Math.min(32,hits*2.15);
-   if(ms<=row.end){
-    dx=-step;dy=offsets[i]-hits*.12;
-   }else{
-    const t=(ms-row.end)/(row.until-row.end);
-    dx=blend(-step,0,t);
-    dy=blend(offsets[i]-hits*.12,offsets[i+1]??0,t);
-    if(!muted&&i<3&&ms>=row.end+36&&previous<row.end+36)click(ctx,true);
-   }
-  }
-  stage.setAttribute('transform',`translate(${dx.toFixed(1)} ${dy.toFixed(1)})`);
-  sliding.forEach(g=>g.setAttribute('transform',`translate(${dx.toFixed(1)} 0)`));
+  // The sheet is fed all the way in before the first letter, so every line is typed where it stays.
+  stage.setAttribute('transform',`translate(0 ${(410*(1-smooth(ms/FEED))).toFixed(1)})`);
   if(last){
    const [kx,ky]=keyCaps[(last.key*7+last.key*last.key)%keyCaps.length];
    key.setAttribute('display','block');
@@ -162,7 +145,7 @@ export function mount(host,data={}) {
    if(disposed)return;
    start??=now;
    const ms=now-start;
-   if(ms>=endTime){final();$('.sheet').classList.add('idle');return;}
+   if(ms>=endTime){final();return;}
    draw(ms,previous);previous=ms;
    raf=w.requestAnimationFrame(tick);
   };

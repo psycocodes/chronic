@@ -118,7 +118,7 @@ export function useWarmDeck(cards, from = 0) {
   return cards.filter((card) => loaded.has(card.id)).length;
 }
 
-/** A slide as a finished picture. For a film, 'back' leaves out what moves and 'words' is only the writing. */
+/** A slide as a finished picture. For a film, 'back' leaves out what moves, 'words' is only the writing and 'front' what lies over the motion. */
 export async function pictureOf(card, layer = 'all') {
   const { node, clear } = await stage(card);
   try {

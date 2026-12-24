@@ -11,7 +11,3 @@
 .controls [aria-pressed="true"]{background:#ebe479}
 .controls[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){.controls{display:none}}
-
-.sheet{transform-origin:384px 700px}
-.sheet.idle{animation:sheet 3.4s ease-in-out infinite alternate}
-@keyframes sheet{to{transform:skewX(-.9deg) scaleY(.994)}}
