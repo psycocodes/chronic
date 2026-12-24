@@ -144,7 +144,7 @@ const basket = {
   build(kit, o, seed) {
     const b = board(kit, seed), apps = mixOf(seed, kit.apps.slice(0, o.items)), places = [[285, 590, -9], [525, 565, 4], [765, 590, 9], [262, 1300, 7], [250, 940, -5], [500, 1390, -7]];
     b.fix('basket', P.basket(C[o.basket]), 540, 1010);
-    apps.forEach((app, i) => { const [x, y, r] = places[i]; const pack = P.grocery(app.name, i + seed, kit.art), at = b.add(`app-${app.name}`, app.name, pack, x, y, r); b.add(`price-${app.name}`, `${app.name} price`, P.priceTag(app.time, app.name), at.x + 10, at.y + pack.h / 2 - 26, r + 3, .92, { on: at }); });
+    apps.forEach((app, i) => { const [x, y, r] = places[i]; const pack = P.grocery(app, i + seed, kit.art), at = b.add(`app-${app.name}`, app.name, pack, x, y, r); b.add(`price-${app.name}`, `${app.name} price`, P.priceTag(app.time, app.name), at.x + 10, at.y + pack.h / 2 - 26, r + 3, .92, { on: at }); });
     b.add('tray', 'Your picture', P.tray(kit, 0), 508, 1015, -4);
     b.add('bill', 'Receipt', P.receipt(kit, { title: 'Chronic Mart', rows: (o.bill === 'apps' ? kit.apps.slice(0, 7).map((a) => [a.name, a.time]) : kit.items.slice(0, 7).map((i) => [i.label, i.value])), art: kit.art }), 852, 1235, 8, .96);
     b.stats([[190, 1640, -10, .92], [450, 1665, 7, .92], [915, 440, 10, .86], [150, 400, -8, .86], [900, 1725, 5, .86], [660, 1720, -5, .86]], o.stats);

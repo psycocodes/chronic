@@ -97,7 +97,7 @@ const card = (kit, o) => make(780, 1290, (ctx, w, h) => {
     c.save(); c.translate(62, more.length ? 219 : 262); c.rotate(-.045); c.fillStyle = c.strokeStyle = INK; c.lineWidth = 3.5;
     names.forEach((n, i) => put(c, n, i * 26, i * tall * .84, P.hand, tall, 420 - i * 26, 'left'));
     const long = c.measureText(names.at(-1)).width, y = (names.length - 1) * tall * .84 + 24; c.beginPath(); c.moveTo(-6, y + 6); c.quadraticCurveTo(long * .6, y - 8, long + 40, y - 3); c.stroke(); c.restore();
-    const text = reports[o.report]({ name: kit.name, spent: `${kit.amount} ${kit.line}`, app, habit: TYPES[kit.type].habit, unlocks });
+    const text = reports[o.report]({ name: kit.name, spent: `${kit.amount} ${kit.line}`, app, habit: TYPES[kit.type].habit, unlocks }).replaceAll('….', '…');
     let s = 37, lines; do { s -= 1; c.font = type(s); lines = wrap(c, text, 670); } while (lines.length > 6);
     lines.forEach((l, i) => typed(c, l, w / 2 + 4, 439 + ((6 - lines.length >> 1) + i) * 46, s, { align: 'center', wide: 690, seed: i }));
     const rows = (o.rows === 'apps' ? kit.apps.map((a) => [a.name, a.time]) : kit.items.map((i) => [i.label[0].toUpperCase() + i.label.slice(1), i.value])).slice(0, 4);

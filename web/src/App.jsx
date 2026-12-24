@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, QR, go, usePath, store, Avatar, Hand, Icon, TitleBar, APK, androidConnect, iosRun, platform, SHORTCUT_ICLOUD, SHORTCUT_NAME } from './ui.jsx';
+import { Link, QR, go, usePath, store, Avatar, Hand, Icon, TitleBar, APK, androidConnect, iosRun, platform, SHORTCUT_ICLOUD, SHORTCUT_NAME, Who } from './ui.jsx';
 import { rawFromHash, parseHash, normalize, redact, fmt, textToB64url, b64ToText } from './lib/payload.js';
 import { newPairCode, newTypedCode, fromTyped, isPairCode, sendWrap, receiveWrap, forgetWrap } from './lib/pair.js';
 import { SENSITIVE, CATS } from './lib/categories.js';
@@ -315,7 +315,7 @@ function usePending() {
 function ConnectHead({ phone, other, room }) {
   const [name] = useState(() => { const known = (store.draft() || store.me())?.name?.trim(); return known === 'you' ? '' : known; });
   return <div className="connect-head">
-    <h1>{name ? <>{name}, hand<br />over the <em>{phone}</em>.</> : <>Hand over<br />the <em>{phone}</em>.</>}</h1>
+    <h1>{name ? <><Who name={name} />, hand<br />over the <em>{phone}</em>.</> : <>Hand over<br />the <em>{phone}</em>.</>}</h1>
     <p>{room && <>You’ll land in room <b>{room}</b> when you’re done. </>}Not on {phone}? <Link to={other}>Switch to {phone === 'iPhone' ? 'Android' : 'iPhone'}</Link></p>
   </div>;
 }
@@ -468,7 +468,7 @@ function Me() {
   const onPhone = platform() !== 'desktop';
   const named = p.name.trim() && p.name !== 'you';
   return <Shell step={2}>
-    <h1>{named ? <>{p.name}, it’s<br /><em>wrapped</em>.</> : <>It’s all<br /><em>wrapped</em>.</>}<Hand id="ready" className="beside" /></h1>
+    <h1>{named ? <><Who name={p.name} />, it’s<br /><em>wrapped</em>.</> : <>It’s all<br /><em>wrapped</em>.</>}<Hand id="ready" className="beside" /></h1>
     <Window title="your_wrap.exe" className="ready-window">
       <div className="ready">
         <Link to="/wrap" className="ready-play" aria-label="Play my wrap"><img className="ready-closed" src="/assets/reference/folder-closed.png" alt="" /><img className="ready-open" src="/assets/reference/open-wrap-fish.png" alt="" /><span>{ready < cards.length ? `loading ${ready}/${cards.length}` : `${cards.length} slides`}</span></Link>

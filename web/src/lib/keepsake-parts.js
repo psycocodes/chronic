@@ -1,5 +1,6 @@
 // The pieces a keepsake board is made of. Each function draws one piece on its own canvas, so it can be moved around.
 import { canvas, develop } from './keepsake.js';
+import { short } from './fit-name.js';
 import { pillowSpec } from './pillow.js';
 
 const INK = '#251b4b', K = 1.4;
@@ -169,7 +170,7 @@ export const guestCheck = (kit, items, w = 350) => {
     ctx.strokeRect(20, 98, w - 40, 62); for (const x of [.34, .62]) { ctx.beginPath(); ctx.moveTo(w * x, 98); ctx.lineTo(w * x, 160); ctx.stroke(); }
     put(ctx, 'GUEST', 28, 116, sans, 14, 90, 'left'); put(ctx, 'TABLE', w * .34 + 8, 116, sans, 14, 80, 'left'); put(ctx, 'SERVER', w * .62 + 8, 116, sans, 14, 90, 'left');
     ctx.fillStyle = '#c43b46'; put(ctx, '24/7', w * .48, 150, mono, 28, 80);
-    ctx.fillStyle = '#26315c'; put(ctx, kit.name, w * .18 + 4, 150, hand, 30, w * .26); put(ctx, 'my phone', w * .8, 150, hand, 28, w * .3);
+    ctx.fillStyle = '#26315c'; put(ctx, short(kit.name.split(' ')[0], 12), w * .18 + 4, 150, hand, 30, w * .26); put(ctx, 'my phone', w * .8, 150, hand, 28, w * .3);
     for (let i = 0; i < Math.max(4, items.length); i++) {
       const y = 212 + i * 58; ctx.strokeStyle = '#7fa3d0'; ctx.beginPath(); ctx.moveTo(20, y + 12); ctx.lineTo(w - 20, y + 12); ctx.stroke();
       if (items[i]) { ctx.fillStyle = '#26315c'; ctx.font = hand(40); const right = ctx.measureText(items[i].value).width; put(ctx, items[i].value, w - 28, y, hand, 40, w * .5, 'right'); put(ctx, items[i].label, 30, y, hand, 38, w - 76 - Math.min(right, w * .5), 'left'); }
@@ -354,14 +355,14 @@ const CALLED = [['Crinkle cut', 'FAMILY SIZE'], ['Zero chill', '330 ml'], ['Full
 /** Light on something round, from the left. */
 const roundLight = (ctx, w, y, h) => { ctx.fillStyle = fade(ctx, 0, 0, w, 0, '#000000a6', '#00000038', '#ffffff14', '#ffffff9e', '#ffffff26', '#00000000', '#0000001f', '#0000005c', '#ffffff1a', '#00000094'); ctx.fillRect(0, y, w, h); };
 /** An app as something off a shelf: a bag of crisps, a can, a carton or a box. */
-export function grocery(app, n, art) {
+export function grocery({ name, app = name }, n, art) {
   const spec = pillowSpec(app).color, color = rgb(spec).every((v) => v < 40) ? '#34303f' : spec, light = inkOn(color) === INK ? '#1d1626' : '#fff', [flavour, small] = CALLED[n % 4];
   const mark = (ctx, x, y, r) => { disc(ctx, x, y, r); ctx.fillStyle = shade(color, light === '#fff' ? -.28 : .42); ctx.fill(); ctx.lineWidth = r * .09; ctx.strokeStyle = '#ffffffb8'; ctx.stroke(); logo(ctx, app, x, y, r * 1.08); };
   if (n % 4 === 0) return make(256, 340, (ctx, w, h) => {
     const teeth = 7, side = (x, bow) => ctx.bezierCurveTo(x + bow, h * .3, x + bow, h * .68, x, bow > 0 ? h : 0);
     ctx.beginPath(); for (let x = 12; x < w - 12; x += teeth) { ctx.lineTo(x, 5); ctx.lineTo(x + teeth / 2, 0); } ctx.lineTo(w - 12, 3); side(w - 12, 15); for (let x = w - 12; x > 12; x -= teeth) { ctx.lineTo(x, h - 5); ctx.lineTo(x - teeth / 2, h); } ctx.lineTo(12, h - 3); ctx.bezierCurveTo(-3, h * .68, -3, h * .3, 12, 3); ctx.closePath(); ctx.clip();
     fill(ctx, color, 0, 0, w, h); ctx.fillStyle = shade(color, -.3); ctx.beginPath(); ctx.moveTo(0, h * .6); ctx.quadraticCurveTo(w * .5, h * .5, w, h * .62); ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.fill();
-    mark(ctx, w / 2, h * .31, 58); ctx.save(); ctx.translate(w / 2, h * .62); ctx.rotate(-.06); ctx.fillStyle = '#00000059'; put(ctx, app, 2, 3, serif, 62, w - 56); ctx.fillStyle = '#fff'; put(ctx, app, 0, 0, serif, 62, w - 56); put(ctx, flavour, 0, 34, hand, 34, w - 80); ctx.restore();
+    mark(ctx, w / 2, h * .31, 58); ctx.save(); ctx.translate(w / 2, h * .62); ctx.rotate(-.06); ctx.fillStyle = '#00000059'; put(ctx, name, 2, 3, serif, 62, w - 56); ctx.fillStyle = '#fff'; put(ctx, name, 0, 0, serif, 62, w - 56); put(ctx, flavour, 0, 34, hand, 34, w - 80); ctx.restore();
     ctx.fillStyle = '#ffffffd9'; put(ctx, small, w / 2, h * .84, sans, 14, w - 80);
     crease(ctx, w, h, art, .9, 'soft-light'); crease(ctx, w, h, art, .5, 'overlay');
     const puff = ctx.createRadialGradient(w * .36, h * .36, 10, w * .5, h * .5, h * .56); [[0, '#ffffff6b'], [.4, '#ffffff14'], [.75, '#00000021'], [1, '#0000007a']].forEach((s) => puff.addColorStop(...s)); ctx.fillStyle = puff; ctx.fillRect(0, 0, w, h);
@@ -371,7 +372,7 @@ export function grocery(app, n, art) {
     const lid = 17, body = () => { ctx.beginPath(); ctx.moveTo(18, 20); ctx.bezierCurveTo(4, 34, 0, 40, 0, 54); ctx.lineTo(0, h - 40); ctx.bezierCurveTo(0, h - 22, 10, h - 14, 20, h - 8); ctx.quadraticCurveTo(w / 2, h + 6, w - 20, h - 8); ctx.bezierCurveTo(w - 10, h - 14, w, h - 22, w, h - 40); ctx.lineTo(w, 54); ctx.bezierCurveTo(w, 40, w - 4, 34, w - 18, 20); ctx.closePath(); };
     ctx.save(); body(); ctx.clip(); fill(ctx, '#c9ccd6', 0, 0, w, h); ctx.save(); ctx.beginPath(); ctx.moveTo(0, 46); ctx.quadraticCurveTo(w / 2, 66, w, 46); ctx.lineTo(w, h - 34); ctx.quadraticCurveTo(w / 2, h - 12, 0, h - 34); ctx.closePath(); ctx.clip(); fill(ctx, color, 0, 0, w, h);
     ctx.fillStyle = shade(color, light === '#fff' ? .3 : -.18); ctx.beginPath(); ctx.moveTo(0, h * .66); ctx.bezierCurveTo(w * .4, h * .54, w * .6, h * .78, w, h * .6); ctx.lineTo(w, h * .7); ctx.bezierCurveTo(w * .6, h * .88, w * .4, h * .64, 0, h * .76); ctx.fill();
-    mark(ctx, w / 2, h * .36, 46); ctx.fillStyle = light; put(ctx, app, w / 2, h * .62, sans, 42, w - 34); ctx.fillStyle = light; put(ctx, flavour, w / 2, h * .85, hand, 30, w - 50); put(ctx, small, w / 2, h * .895, sans, 12, w - 60); ctx.restore();
+    mark(ctx, w / 2, h * .36, 46); ctx.fillStyle = light; put(ctx, name, w / 2, h * .62, sans, 42, w - 34); ctx.fillStyle = light; put(ctx, flavour, w / 2, h * .85, hand, 30, w - 50); put(ctx, small, w / 2, h * .895, sans, 12, w - 60); ctx.restore();
     roundLight(ctx, w, 0, h); const roll = dice(n + app.length); // Cold drops.
     for (let i = 0; i < 60; i++) { const x = roll() * w, y = 60 + roll() * (h - 110), r = .8 + roll() ** 3 * 4; disc(ctx, x, y, r); ctx.fillStyle = '#ffffff2b'; ctx.fill(); disc(ctx, x + r * .2, y + r * .25, r * .8); ctx.fillStyle = '#00000026'; ctx.fill(); disc(ctx, x - r * .3, y - r * .35, r * .3); ctx.fillStyle = '#ffffffd9'; ctx.fill(); } ctx.restore();
     const oval = (y, rx, ry) => { ctx.beginPath(); ctx.ellipse(w / 2, y, rx, ry, 0, 0, TAU); }; oval(20, w / 2 - 17, lid); ctx.fillStyle = fade(ctx, 0, 0, w, 40, '#8d92a3', '#fff', '#a5aabb', '#f3f4f8', '#7d8293'); ctx.fill(); oval(20, w / 2 - 24, lid - 4); ctx.fillStyle = fade(ctx, 0, 0, w, 36, '#6f7486', '#d8dbe4', '#8d92a3'); ctx.fill(); ctx.strokeStyle = '#ffffffb3'; ctx.lineWidth = 1.2; ctx.stroke();
@@ -391,8 +392,8 @@ export function grocery(app, n, art) {
     } else wall([[0, 14], [deep, 2], [w, 2], [front, 14]], () => fill(ctx, shade(color, .4), 0, 0, w, 16));
     wall([[0, top], [front, top], [front, h], [0, h]], () => {
       fill(ctx, face, 0, top, front, h);
-      if (carton) { fill(ctx, '#fffdf6', 0, h * .56, front, h); ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(0, h * .55); for (let x = 0; x <= front; x += front / 4) ctx.quadraticCurveTo(x + front / 8, h * .55 + (x / (front / 4) % 2 ? -16 : 22), x + front / 4, h * .56); ctx.lineTo(front, h * .5); ctx.lineTo(0, h * .5); ctx.fill(); mark(ctx, front / 2, h * .4, 48); ctx.fillStyle = '#1d1626'; put(ctx, app, front / 2, h * .74, serif, 52, front - 28); ctx.fillStyle = shade(color, light === '#fff' ? -.1 : -.5); put(ctx, flavour, front / 2, h * .84, hand, 34, front - 40); }
-      else { ctx.save(); ctx.translate(front / 2, h * .54); for (let i = 0; i < 16; i++) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, h, i * TAU / 16, (i + .5) * TAU / 16); ctx.fillStyle = shade(color, .2); ctx.fill(); } ctx.restore(); ctx.save(); ctx.translate(front / 2, 74); ctx.rotate(-.05); ctx.lineWidth = 10; ctx.lineJoin = 'round'; ctx.strokeStyle = '#1d1626'; ctx.font = serif(58); const s = Math.min(58, 58 * (front - 34) / ctx.measureText(app).width); ctx.font = serif(s); ctx.textAlign = 'center'; ctx.strokeText(app, 0, 0); ctx.fillStyle = '#fff'; ctx.fillText(app, 0, 0); ctx.restore(); mark(ctx, front / 2, h * .53, 66); fill(ctx, '#1d1626', 0, h - 66, front, 38); ctx.fillStyle = '#fff'; put(ctx, flavour, front / 2, h - 39, hand, 34, front - 30); put(ctx, small, front / 2, h - 11, sans, 11, front - 40); }
+      if (carton) { fill(ctx, '#fffdf6', 0, h * .56, front, h); ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(0, h * .55); for (let x = 0; x <= front; x += front / 4) ctx.quadraticCurveTo(x + front / 8, h * .55 + (x / (front / 4) % 2 ? -16 : 22), x + front / 4, h * .56); ctx.lineTo(front, h * .5); ctx.lineTo(0, h * .5); ctx.fill(); mark(ctx, front / 2, h * .4, 48); ctx.fillStyle = '#1d1626'; put(ctx, name, front / 2, h * .74, serif, 52, front - 28); ctx.fillStyle = shade(color, light === '#fff' ? -.1 : -.5); put(ctx, flavour, front / 2, h * .84, hand, 34, front - 40); }
+      else { ctx.save(); ctx.translate(front / 2, h * .54); for (let i = 0; i < 16; i++) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, h, i * TAU / 16, (i + .5) * TAU / 16); ctx.fillStyle = shade(color, .2); ctx.fill(); } ctx.restore(); ctx.save(); ctx.translate(front / 2, 74); ctx.rotate(-.05); ctx.lineWidth = 10; ctx.lineJoin = 'round'; ctx.strokeStyle = '#1d1626'; ctx.font = serif(58); const s = Math.min(58, 58 * (front - 34) / ctx.measureText(name).width); ctx.font = serif(s); ctx.textAlign = 'center'; ctx.strokeText(name, 0, 0); ctx.fillStyle = '#fff'; ctx.fillText(name, 0, 0); ctx.restore(); mark(ctx, front / 2, h * .53, 66); fill(ctx, '#1d1626', 0, h - 66, front, 38); ctx.fillStyle = '#fff'; put(ctx, flavour, front / 2, h - 39, hand, 34, front - 30); put(ctx, small, front / 2, h - 11, sans, 11, front - 40); }
       crease(ctx, w, h, art, .12); ctx.fillStyle = fade(ctx, 0, 0, front, h, '#ffffff42', '#ffffff0d', '#00000000', '#0000002b'); ctx.fillRect(0, 0, front, h);
     });
     fill(ctx, '#ffffff80', front - 1, top + 2, 1.6, h - top - 4); grain(ctx, w, h, .06, true);
@@ -477,10 +478,10 @@ export const player = (skin, app, kit, w = 450) => oldWindow(skin, 'Now playing'
   ctx.drawImage(kit.photo(1, 140, 140), x + 14, y + 16, 140, 140); ctx.fillStyle = '#17131f'; put(ctx, app.name, x + 170, y + 52, show, 54, iw - 190, 'left'); put(ctx, `${app.time} on repeat`, x + 170, y + 84, sans, 24, iw - 190, 'left');
   bevel(ctx, x + 170, y + 104, iw - 188, 14, '#ffffff', true); bevel(ctx, x + iw - 96, y + 97, 16, 28, face); ['M9 3v18M20 3L10 12l10 9z', 'M5 3l15 9-15 9z', 'M15 3v18M4 3l10 9-10 9z'].forEach((d, i) => { bevel(ctx, x + 170 + i * 52, y + 128, 46, 38, face); ctx.save(); ctx.translate(x + 182 + i * 52, y + 136); ctx.fillStyle = ctx.strokeStyle = '#17131f'; ctx.lineWidth = 3; const p = new Path2D(d); ctx.fill(p); ctx.stroke(p); ctx.restore(); }); void ih;
 });
-export const photoWindow = (skin, kit, n, w = 380) => oldWindow(skin, `${kit.name.toLowerCase()}_${n + 1}.jpg`, w, w * 1.05 + 62, (ctx, x, y, iw, ih) => ctx.drawImage(kit.photo(n, iw, ih), x, y, iw, ih));
+export const photoWindow = (skin, kit, n, w = 380) => oldWindow(skin, `${short(kit.name.split(' ')[0], 12).toLowerCase()}_${n + 1}.jpg`, w, w * 1.05 + 62, (ctx, x, y, iw, ih) => ctx.drawImage(kit.photo(n, iw, ih), x, y, iw, ih));
 export const shortcut = (app, w = 150) => make(w, 164, (ctx) => {
-  const { color } = pillowSpec(app.name); round(ctx, w / 2 - 46, 0, 92, 92, 12); ctx.fillStyle = color; ctx.fill(); ctx.strokeStyle = '#ffffffa6'; ctx.lineWidth = 3; ctx.stroke(); logo(ctx, app.name, w / 2, 46, 58); bevel(ctx, w / 2 - 50, 66, 30, 30, '#ffffff'); ctx.strokeStyle = '#17131f'; ctx.lineWidth = 3.5; ctx.stroke(new Path2D(`M${w / 2 - 42} 88v-8q0-6 14-6m-6-5 6 5-6 5`));
-  ctx.shadowColor = '#000'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2; ctx.fillStyle = '#fff'; put(ctx, app.name, w / 2, 122, sans, 22, w); put(ctx, app.time, w / 2, 148, sans, 22, w);
+  const known = app.app ?? app.name, { color } = pillowSpec(known); round(ctx, w / 2 - 46, 0, 92, 92, 12); ctx.fillStyle = color; ctx.fill(); ctx.strokeStyle = '#ffffffa6'; ctx.lineWidth = 3; ctx.stroke(); logo(ctx, known, w / 2, 46, 58); bevel(ctx, w / 2 - 50, 66, 30, 30, '#ffffff'); ctx.strokeStyle = '#17131f'; ctx.lineWidth = 3.5; ctx.stroke(new Path2D(`M${w / 2 - 42} 88v-8q0-6 14-6m-6-5 6 5-6 5`));
+  ctx.shadowColor = '#000'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2; ctx.fillStyle = '#fff'; put(ctx, app.name, w / 2, 122, sans, 22, w - 14); put(ctx, app.time, w / 2, 148, sans, 22, w - 14);
 });
 export const pointer = () => make(74, 108, (ctx) => { const p = new Path2D('M4 4v84l20-19 14 33 15-6-14-32h29z'); ctx.fillStyle = '#fff'; ctx.fill(p); ctx.strokeStyle = '#17131f'; ctx.lineWidth = 5; ctx.stroke(p); });
 export const taskbar = (skin, kit, w = 1080) => make(w, 88, (ctx) => {
