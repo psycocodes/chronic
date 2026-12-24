@@ -22,7 +22,7 @@ def picture(*names):
 # ---------- the sofa and what is on it ----------
 def sofa(w, seats, h=51):
     'Higher sofas get a higher back; the seat and the arms keep their size.'
-    a = Art(w, h); k = h - 51; arm = 13 + (k > 0) * 2; inner = w - 2 * arm
+    a = Art(w, h); k = h - 51; arm = 11; inner = w - 2 * arm
     a.put(a.round(arm - 4, 5, inner + 8, 38 + k, 4), 'B1')
     step = inner / seats
     for i in range(seats):  # back cushions
@@ -48,7 +48,7 @@ def sofa(w, seats, h=51):
     for side in (0, 1):  # arms, rolled at the front
         b = Art(w, h); y = 15 + k
         m = b.round(1, y, arm + 1, 32, (6, 6, 1, 1)); b.band(m, 'B1-4', .95 - (b.x - 1) / (arm + 2) - (b.y - y) / 70, .35)
-        cx = 7.5 + (arm - 13) / 2; roll = b.oval(cx, y + 6, 6, 6); b.put(roll, 'B3'); b.put(b.oval(cx - .5, y + 5, 4.6, 4.6), 'B4'); b.put(b.edge(b.oval(cx, y + 6, 3.4, 3.4)), 'B2'); b.put(b.oval(cx, y + 6, 1.2, 1.2), 'B1')
+        cx = 6.5; roll = b.oval(cx, y + 6, 6, 6); b.put(roll, 'B3'); b.put(b.oval(cx - .5, y + 5, 4.6, 4.6), 'B4'); b.put(b.edge(b.oval(cx, y + 6, 3.4, 3.4)), 'B2'); b.put(b.oval(cx, y + 6, 1.2, 1.2), 'B1')
         b.put(b.path([(4, y), (arm - 3, y)]), 'B5'); b.put(b.path([(3, y + 12), (3, y + 29)]), 'B4'); b.put(b.path([(arm - 2, y + 13), (arm - 2, y + 30)]), 'B1')
         b.put(b.box(1, y + 30, arm + 1, 2), 'B1')
         if side: b.flip()
@@ -84,35 +84,36 @@ def fur(a, m, seed, light, dark, share=.13):
             if 0 <= y < a.h and 0 <= x < a.w and m[y, x] and NAMES[a.a[y, x]] in c: a.a[y, x] = AT[c[NAMES[a.a[y, x]]]]
 
 
+# The cushions stand side by side on the seat, each with its own shadow.
 @picture('pillow-heart')
 def heart():
-    a = Art(25, 23); m = a.oval(8, 8, 6.4, 6) | a.oval(17, 8, 6.4, 6) | a.poly((2.2, 10), (22.8, 10), (12.5, 21.4)) | a.box(8, 6, 9, 8)
-    m = fluff(a, m, 4); a.band(m, 'P2-4', 1.06 - (a.x * .5 + a.y * 1.3 - 6) / 30 - .1 * ((a.y < 8) & (np.abs(a.x - 12.5) < 1.6)), .7)
-    fur(a, m, 5, {'P2': 'P3', 'P3': 'P4', 'P4': 'P5'}, {'P4': 'P3', 'P3': 'P2'}); a.outline(); return a
+    a = Art(21, 21); m = a.oval(6.6, 7, 5, 5) | a.oval(14.4, 7, 5, 5) | a.poly((1.9, 8.6), (19.1, 8.6), (10.5, 19)) | a.box(6, 5, 9, 7)
+    m = fluff(a, m, 4); a.band(m, 'P2-4', 1.06 - (a.x * .6 + a.y * 1.5 - 6) / 31 - .1 * ((a.y < 7) & (np.abs(a.x - 10.5) < 1.6)), .7)
+    fur(a, m, 5, {'P2': 'P3', 'P3': 'P4', 'P4': 'P5'}, {'P4': 'P3', 'P3': 'P2'}); a.outline(); a.shade(10.5, 19.5, 7, 1.4); return a
 
 
 @picture('pillow-dice')
 def dice():
-    a = Art(22, 22); m = fluff(a, a.round(2, 2, 18, 18, 5), 8); a.band(m, 'C1-3', 1.12 - (a.x + a.y * 1.4 - 8) / 52, .6)
+    a = Art(19, 20); m = fluff(a, a.round(2, 2, 15, 15, 4), 8); a.band(m, 'C1-3', 1.12 - (a.x + a.y * 1.4 - 7) / 45, .6)
     fur(a, m, 9, {'C1': 'C2', 'C2': 'C3'}, {'C3': 'C2', 'C2': 'C1'}, .1)
-    for x, y in ((6, 6), (13, 5), (7, 13), (14, 12)): a.put(a.round(x, y, 4, 4, 1), 'N0'); a.put(a.box(x + 1, y + 1, 1, 1), 'N1')
-    a.outline(); return a
+    for x, y in ((5, 5), (11, 4), (6, 11), (12, 10)): a.put(a.box(x, y, 3, 3), 'N0'); a.put(a.box(x + 1, y + 1, 1, 1), 'N1')
+    a.outline(); a.shade(9.5, 18.5, 9, 1.4); return a
 
 
 @picture('pillow-eight')
 def eight():
-    a = Art(23, 23); m = fluff(a, a.oval(11.5, 11.5, 9.4, 9.4), 12); a.put(m, 'N0')
-    a.band(m, ['N0', 'N1', 'E0'], .95 - np.hypot(a.x - 8, a.y - 6) / 17, .8); fur(a, m, 13, {'N0': 'N1', 'N1': 'E0'}, {'N1': 'N0'}, .12)
-    a.put(a.oval(10, 10, 5.4, 5.4), 'C2'); a.put(a.oval(9.7, 9.7, 4.7, 4.7), 'C3')
-    a.draw('.nn.\nn..n\n.nn.\nn..n\nn..n\n.nn.', 8, 7, n='N0'); a.outline(); a.a[a.on() & ~m] = AT['I0']; return a
+    a = Art(20, 21); m = fluff(a, a.oval(10, 10, 8, 8), 12); a.put(m, 'N0')
+    a.band(m, ['N0', 'N1', 'E0'], .95 - np.hypot(a.x - 7, a.y - 5) / 15, .8); fur(a, m, 13, {'N0': 'N1', 'N1': 'E0'}, {'N1': 'N0'}, .12)
+    a.put(a.oval(9, 9, 5, 5), 'C2'); a.put(a.oval(8.7, 8.7, 4.3, 4.3), 'C3')
+    a.draw('.nn.\nn..n\n.nn.\nn..n\nn..n\n.nn.', 7, 6, n='N0'); a.outline(); a.a[a.on() & ~m] = AT['I0']; a.shade(10, 19.5, 9, 1.4); return a
 
 
 @picture('pillow-check')
 def check():
-    a = Art(24, 24); m = a.round(3, 3, 18, 18, 2) & ~(a.box(8, 3, 8, 1) | a.box(8, 20, 8, 1) | a.box(3, 8, 1, 8) | a.box(20, 8, 1, 8)); core = m; m = fluff(a, m, 21)
-    dark = (((a.x - 3) // 3.6).astype(int) + ((a.y - 3) // 3.6).astype(int)) % 2 == 0
-    a.band(m, 'C1-3', 1.15 - (a.x + a.y * 1.3 - 8) / 56, .5); a.put(m & dark, 'N1'); a.put(m & dark & (a.x + a.y > 27), 'N0')
-    fur(a, m, 22, {'N1': 'E0', 'N0': 'N1', 'C2': 'C3'}, {'C3': 'C2', 'N1': 'N0'}, .1); a.outline(); a.a[a.on() & ~m] = AT['I0']; return a
+    a = Art(19, 20); m = a.round(2, 2, 15, 15, 2) & ~(a.box(7, 2, 5, 1) | a.box(7, 16, 5, 1) | a.box(2, 7, 1, 5) | a.box(16, 7, 1, 5)); m = fluff(a, m, 21)
+    dark = (((a.x - 2) // 3).astype(int) + ((a.y - 2) // 3).astype(int)) % 2 == 0
+    a.band(m, 'C1-3', 1.15 - (a.x + a.y * 1.3 - 7) / 47, .5); a.put(m & dark, 'N1'); a.put(m & dark & (a.x + a.y > 22), 'N0')
+    fur(a, m, 22, {'N1': 'E0', 'N0': 'N1', 'C2': 'C3'}, {'C3': 'C2', 'N1': 'N0'}, .1); a.outline(); a.a[a.on() & ~m] = AT['I0']; a.shade(9.5, 18.5, 9, 1.4); return a
 
 
 @picture('throw')
@@ -489,10 +490,10 @@ def clock_tail():
     'Five frames from left to right, hanging from the top.'
     f = []
     for k in (-2, -1, 0, 1, 2):
-        a = Art(27, 23)
-        for y in range(22):
-            x = 13.5 + k * 3.8 * (y / 21) ** 1.35 + math.sin(y / 21 * math.pi) * (1 - k * .4); r = 1.8 + .8 * (y / 21)
-            a.put((np.abs(a.x - x) < r) & (a.y > y) & (a.y < y + 1), 'N0'); a.put((a.x > x - r) & (a.x < x - r + 1.1) & (a.y > y) & (a.y < y + 1) & (y > 1) & (y < 17), 'E0')
+        a = Art(27, 18)
+        for y in range(17):
+            x = 13.5 + k * 2.2 * (y / 16) ** 1.35 + math.sin(y / 16 * math.pi) * (1 - k * .4); r = 1.8 + .8 * (y / 16)
+            a.put((np.abs(a.x - x) < r) & (a.y > y) & (a.y < y + 1), 'N0'); a.put((a.x > x - r) & (a.x < x - r + 1.1) & (a.y > y) & (a.y < y + 1) & (y > 1) & (y < 13), 'E0')
         a.outline(); f.append(a)
     return strip(f)
 
@@ -835,17 +836,7 @@ def cone():
     return light((.52 * room + .3 * halo + .28 * beam + .32 * pool) * np.clip((228 - y) / 62, 0, 1), 24)
 
 
-def ripple():
-    'What the water throws on the wall and the floor round the aquarium: flat spots of light, in four steps that run into each other.'
-    y, x = np.mgrid[0:130, 0:190] + .5; fall = np.clip(1 - np.hypot((x - 95) / 95, (y - 62) / 65), 0, 1) ** .6; out = Image.new('RGB', (760, 130))
-    fall[(np.abs(x - 92) < 31) & (y > 28) & (y < 78)] = 0  # not on the aquarium itself
-    for k in range(4):
-        t = k * math.pi / 2; spots = np.sin(x / 4.6 + 1.2 * np.sin(y / 9 + t)) * np.sin(y / 2.1 + 1.6 * np.sin(x / 13 - t))
-        out.paste(light(fall * np.clip(spots * 1.8 - .75, 0, 1), 4), (190 * k, 0))
-    return out
-
-
-picture('glow-water')(ripple); picture('glow-room')(cone); picture('glow-lamp')(lambda: glow(150, 150)); picture('glow-small')(lambda: glow(64, 64, 1.8))
+picture('glow-room')(cone); picture('glow-lamp')(lambda: glow(150, 150)); picture('glow-small')(lambda: glow(64, 64, 1.8))
 
 
 if __name__ == '__main__':

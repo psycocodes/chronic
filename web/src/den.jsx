@@ -81,16 +81,16 @@ export function Den() {
       <Clock />
       {light('ceiling', 'Ceiling lamp')}
       <Thing name="rug"><Pic name="rug" className="is-wide" /><Pic name="rug-small" className="is-small" /></Thing>
+      <Touch name="monstera" label="Touch the monstera" moves={{ '.den-monstera img': SWAY }} />
       <span className="den-thing den-sideboard"><Pic name="sideboard" /><Drawers /></span>
       <Thing name="miffy" /><Tip name="books" label="Tip the books" ms={420} moves={{ '.den-miffy img': BUMP }} /><Thing name="speaker" />
       <Thing name="tank"><Pic name="tank" />
         <span className="den-water">{[1, 3, 2, 4, 2].map((n, i) => <i key={i} className="den-fish" style={{ '--i': i }}><Pic name={`fish-${n}`} /></i>)}{[0, 1, 2].map((i) => <i key={i} className="den-bubble" style={{ '--i': i }} />)}</span></Thing>
-      <Touch name="monstera" label="Touch the monstera" moves={{ '.den-monstera img': SWAY }} />
       <Touch name="strelitzia" label="Touch the tall plant" moves={{ '.den-strelitzia img': SWAY }} />
       {light('tomato', 'Tomato lamp')}
       <Thing name="sofa"><Pic name="sofa" className="is-wide" /><Pic name="sofa-small" className="is-small" /></Thing>
       <Thing name="throw" />
-      <Thing name="pillow-dice" /><Thing name="pillow-heart" /><Thing name="pillow-check" /><Thing name="pillow-eight" />
+      <Thing name="pillow-dice" /><Thing name="pillow-heart" /><Thing name="pillow-eight" /><Thing name="pillow-check" />
       <div className="den-pals"><Pal id="hachiware" name="Hachiware" asleep={!lit.length} /><Pal id="usagi" name="Usagi" asleep={!lit.length} /></div>
       <Thing name="table" />
       {light('lamp', 'Cat lamp')}
@@ -98,7 +98,7 @@ export function Den() {
       <Touch name="mug-moth" label="Nudge the moth mug" ms={240} moves={{ '.den-mug-moth img:last-child': NUDGE }}><Steam /><Pic name="mug-moth" /></Touch>
       <Touch name="mug-wave" label="Nudge the blue mug" ms={240} moves={{ '.den-mug-wave img:last-child': NUDGE }}><Steam /><Pic name="mug-wave" /></Touch>
       <div className="den-dark" aria-hidden="true">{['stairs', 'tank', 'ceiling', 'portrait', 'lamp', 'tomato', 'shell'].map((id) => <i key={id} className={`den-glow is-${id}`} />)}</div>
-      {['tank', 'water', 'ceiling', 'lamp', 'tomato', 'shell'].map((id) => <i key={id} className={`den-halo is-${id}`} aria-hidden="true" />)}
+      {['ceiling', 'lamp', 'tomato', 'shell'].map((id) => <i key={id} className={`den-halo is-${id}`} aria-hidden="true" />)}
     </div>
     <i className="den-beam" aria-hidden="true" />
   </div>;
