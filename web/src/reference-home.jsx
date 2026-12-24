@@ -22,7 +22,7 @@ const lit = (offset, backgroundColor, glow) => ({ offset, backgroundColor, boxSh
 const LAMP = [{}, lit(.3, '#ffd34d', '26px 7px #ffb92eb3'), lit(.5, '#ffe48c', '16px 4px #ffb92e80'), lit(.7, '#ffd34d', '26px 7px #ffb92eb3'), {}];
 
 function CoffeeMenu() {
-  const [open, setOpen] = useState(() => location.pathname === '/coffee'); // The link in GitHub's sponsor box.
+  const [open, setOpen] = useState(false);
   const box = useRef(null);
   const sign = useRef(null);
   useEffect(() => {

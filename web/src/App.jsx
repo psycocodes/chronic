@@ -28,7 +28,7 @@ export default function App() {
   const room = path.match(/^\/r\/([A-Za-z2-9]{6})$/)?.[1]?.toUpperCase();
   if (room) return <Room key={room} code={room} />;
   if (path === '/debug' && Debug) return <Suspense><Debug /></Suspense>;
-  const pages = { '/': ReferenceHome, '/coffee': ReferenceHome, '/start': Start, '/connect/android': ConnectAndroid, '/connect/ios': ConnectIos, '/import': Import, '/me': Me, '/wrap': Wrap, '/done': Done, '/keepsake': Keepsake, '/downloads': ConnectAndroid, '/room': RoomDoor, '/pc': PhoneDoor, '/privacy': Privacy };
+  const pages = { '/': ReferenceHome, '/start': Start, '/connect/android': ConnectAndroid, '/connect/ios': ConnectIos, '/import': Import, '/me': Me, '/wrap': Wrap, '/done': Done, '/keepsake': Keepsake, '/downloads': ConnectAndroid, '/room': RoomDoor, '/pc': PhoneDoor, '/privacy': Privacy };
   const Page = pages[path] || NotFound;
   return <Page />;
 }
