@@ -48,7 +48,7 @@ export function ReferenceHome() {
     </div>
 
     <section className="how" aria-labelledby="how-heading">
-      <i className="how-burrows" aria-hidden="true" /><i className="how-turf" aria-hidden="true" />
+      <i className="how-burrows" aria-hidden="true" /><i className="how-eyes" aria-hidden="true" /><i className="how-turf" aria-hidden="true" />
       <h2 id="how-heading">Your phone knows.<br /><em>Make it talk.</em></h2>
       <ol>
         <li><Avatar name={myWrap ? avatarOf(myWrap) : 'lollipop-dog'} size={128} /><h3>Say who you are</h3><p>A name and a face. No account, no email.</p></li>
