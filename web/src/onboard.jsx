@@ -41,26 +41,24 @@ const Phone = ({ children, caption, className = '' }) => <li className="phone-fi
   <div className={`phone ${className}`} aria-hidden="true"><div className="ph-status"><span>9:41</span><i /></div>{children}</div><p><span>{caption}</span></p>
 </li>;
 /** The thing to press, with their avatar pointing at it. */
-const Tap = ({ children, className = '' }) => { const guide = useContext(Guide); return <span className={`tap ${className}`}>{children}<Avatar name={guide} size={34} /></span>; };
+const Tap = ({ children, className = '', style }) => { const guide = useContext(Guide); return <span className={`tap ${className}`} style={style}>{children}<Avatar name={guide} size={34} /></span>; };
 const Lines = ({ n = 2 }) => <span className="ph-lines">{Array.from({ length: n }, (_, i) => <i key={i} />)}</span>;
-const Back = ({ children, end }) => <><div className="ph-bar"><span>←</span>{end}</div><b className="ph-title">{children}</b></>;
-const Fish = () => <img className="ph-icon" src="/assets/reference/open-wrap-fish.png" alt="" />;
-const App = ({ name = 'Chronic', icon = <Fish />, small }) => <div className="ph-app">{icon}<span>{name}{small && <small>{small}</small>}</span></div>;
-const Switch = ({ children }) => <div className="ph-row"><span>{children}</span><Tap className="toggle"><i /></Tap></div>;
-const Other = () => <div className="ph-app is-other"><i className="ph-icon" /><Lines n={1} /></div>;
+
+/** A real screen, with private parts blurred. `at` is what to press: left, top, width and height in %. */
+const Shot = ({ src, at: [left, top, width, height], children }) => <Phone className="is-shot" caption={children}><div><img src={`/assets/guide/android-${src}.webp`} alt="" loading="lazy" />
+  <Tap className="spot" style={{ left: left + '%', top: top + '%', width: width + '%', height: height + '%' }} /></div></Phone>;
 
 export const AndroidScreens = {
-  Download: () => <Phone caption={<>Open <b>chronic.apk</b> when it lands, then tap <b>Settings</b>.</>}><div className="ph-page"><Lines n={4} /></div><div className="ph-dialog"><p>For your security, your phone currently isn’t allowed to install unknown apps from this source.</p><div><span>Cancel</span><Tap>Settings</Tap></div></div></Phone>,
-  AllowSource: () => <Phone caption={<>Turn on <b>Allow from this source</b>, then go back.</>}><Back>Install unknown apps</Back><App name="Chrome" icon={<i className="ph-icon ph-browser" />} small="or your browser" /><Switch>Allow from this source</Switch><Lines n={3} /></Phone>,
-  Install: () => <Phone caption={<>Tap <b>Install</b>, then <b>Open</b>.</>}><div className="ph-page"><Lines n={4} /></div><div className="ph-dialog is-low"><App /><p>Do you want to install this app?</p><div><span>Cancel</span><Tap>Install</Tap></div></div></Phone>,
-  Open: () => <Phone className="ph-chronic" caption={<>In Chronic, tap <b>Open Usage Access</b>.</>}><b className="ph-title">Chronic</b><div className="ph-hero"><b>Your phone has receipts.</b><Fish /></div><Tap className="wide">Open Usage Access</Tap><Lines n={3} /></Phone>,
-  List: () => <Phone caption={<>Find <b>Chronic</b> in the list.</>}><Back>Usage access</Back><Other /><Tap className="ph-pick"><App small="Not allowed" /></Tap><Other /><Other /></Phone>,
-  Usage: () => <Phone caption={<>Turn on <b>Permit usage access</b>.</>}><Back>Usage access</Back><App /><Switch>Permit usage access</Switch><Lines n={3} /></Phone>,
-  Denied: () => <Phone caption={<>Try the switch once and tap <b>OK</b>.</>}><Back>Usage access</Back><App /><div className="ph-dialog"><b>Restricted setting</b><p>For your security, this setting is currently unavailable.</p><div><span>Learn more</span><Tap>OK</Tap></div></div></Phone>,
-  Info: () => <Phone caption={<>In Chronic, tap <b>Open App info</b>. Then tap <b>⋮</b>.</>}><Back end={<Tap>⋮</Tap>}>App info</Back><App /><Lines n={5} /></Phone>,
-  Restricted: () => <Phone caption={<>Tap <b>Allow restricted settings</b>.</>}><Back>App info</Back><App /><div className="ph-menu"><Tap>Allow restricted settings</Tap><Lines n={1} /></div></Phone>,
-  Ready: ({ send }) => <Phone className="ph-chronic" caption={<>Tap <b>{send ? 'Send to my computer' : 'Open on this phone'}</b>.</>}><img className="ph-printer" src="/assets/reference/printer.webp" alt="" />
-    <div className="ph-receipt"><b>Ready to unwrap.</b><span>TOP APPS ▒▒▒▒</span><span>UNLOCKS ▒▒▒</span><span>LONGEST ▒▒▒▒▒</span></div><Tap className="wide">{send ? 'Send to my computer' : 'Open on this phone'}</Tap></Phone>,
+  Download: () => <Shot src="settings" at={[66, 78, 20, 5]}>Open <b>chronic.apk</b> when it lands, then tap <b>Settings</b>.</Shot>,
+  AllowSource: () => <Shot src="source" at={[82, 35, 13, 6]}>Turn on <b>Allow from this source</b>, then go back.</Shot>,
+  Install: () => <Shot src="install" at={[64.5, 71, 22.5, 7]}>Tap <b>Install</b>, then <b>Open</b>.</Shot>,
+  Open: () => <Shot src="open" at={[3.5, 36, 93, 8]}>In Chronic, tap <b>Open Usage Access</b>.</Shot>,
+  Usage: () => <Shot src="on" at={[82, 35, 13, 6]}>Turn the switch on. If you see a list of apps first, pick <b>Chronic</b>.</Shot>,
+  Locked: () => <Shot src="locked" at={[3, 33.5, 94, 12]}>Tap the greyed-out switch anyway.</Shot>,
+  Denied: () => <Shot src="denied" at={[70, 79.5, 18, 7]}>It says <b>App was denied access</b>. That’s what you want. Tap <b>Close</b>.</Shot>,
+  Restricted: () => <Shot src="restricted" at={[54, 10.5, 44, 5.5]}>In Chronic, tap <b>Open App info</b>. Then <b>⋮</b> at the top right, and <b>Allow restricted settings</b>.</Shot>,
+  Ready: ({ send }) => <Shot src="ready" at={send ? [3.5, 40.5, 93, 8] : [3.5, 32, 93, 8]}>Tap <b>{send ? 'Send to my computer' : 'Open on this phone'}</b>.</Shot>,
+  Code: () => <Shot src="code" at={[4.5, 54.5, 41, 6]}>If your phone shows a code, type it at the top of this page.</Shot>,
 };
 
 export const IosScreens = {

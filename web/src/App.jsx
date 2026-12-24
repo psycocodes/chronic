@@ -351,16 +351,16 @@ function ConnectAndroid() {
       phones: <><AndroidScreens.Download /><AndroidScreens.AllowSource /><AndroidScreens.Install /></>,
       stuck: <><details><summary>I don’t see that Settings button</summary><p>Open <b>Settings › Apps › Special app access › Install unknown apps</b>, choose your browser, and turn on <b>Allow from this source</b>. Then open <b>chronic.apk</b> from your Downloads.</p><Help id="9457058">Google’s page on installing apps from other sources</Help></details>
         <details><summary>It says the developer isn’t verified</summary><p>Some phones now ask for one more setting, and Google makes everyone wait 24 hours after turning it on. It’s under <b>Settings › System › Developer options › Allow apps from unverified developers</b>.</p><Help id="17588095">Google’s steps for unverified developers</Help></details>
-        <AskAi text={`I'm installing an Android app called Chronic from ${location.origin}. It isn't on Google Play, so I need to allow my browser to install unknown apps, install chronic.apk, and then turn on Usage Access for Chronic. If the Usage Access switch is greyed out, I need "Allow restricted settings" from the ⋮ menu on its App info page. Ask me which phone and Android version I have, then walk me through it one tap at a time, using the exact menu names on my phone.`} /></> },
+        <AskAi text={`I'm installing an Android app called Chronic from ${location.origin}. It isn't on Google Play, so I need to allow my browser to install unknown apps, install chronic.apk, and then turn on Usage Access for Chronic. If the Usage Access switch is greyed out, I need to tap the greyed-out switch once so Android shows "App was denied access", and only then does the ⋮ menu with "Allow restricted settings" appear on its App info page. Ask me which phone and Android version I have, then walk me through it one tap at a time, using the exact menu names on my phone.`} /></> },
     { title: 'Let it read your screen time', short: 'Allow', next: 'It’s on',
       body: <p>Android keeps your app history behind one switch, called Usage access. Chronic takes you to it.</p>,
-      action: openApp, phones: <><AndroidScreens.Open /><AndroidScreens.List /><AndroidScreens.Usage /></>,
-      stuck: <><details><summary>The switch is greyed out</summary><p>Android locks this switch for apps that didn’t come from Google Play. You can unlock it for Chronic.</p>
-        <Phones><AndroidScreens.Denied /><AndroidScreens.Info /><AndroidScreens.Restricted /></Phones><p>The switch works now. Go back and turn it on.</p><Help id="12623953">Google’s page on restricted settings</Help></details>
+      action: openApp, phones: <><AndroidScreens.Open /><AndroidScreens.Usage /></>,
+      stuck: <><details open><summary>Is the switch greyed out?</summary><p>Android locks it for apps that didn’t come from Google Play. You can unlock it in three taps.</p>
+        <Phones><AndroidScreens.Locked /><AndroidScreens.Denied /><AndroidScreens.Restricted /></Phones><p>Your phone says <b>Restricted settings allowed for Chronic</b>. Go back and turn the switch on.</p><p><b>No ⋮ at the top right?</b> It only shows up after your phone has said no once. Tap the greyed-out switch, close the message, then open App info again.</p><Help id="12623953">Google’s page on restricted settings</Help></details>
         <details><summary>I can’t find Usage access</summary><p>Open <b>Settings › Apps › Special app access › Usage access</b>. On Samsung phones, tap <b>⋮</b> at the top right of Apps to find Special access.</p></details></> },
     { title: 'Print the receipt, open your wrap', short: 'Print',
       body: <p>Go back to Chronic. Your receipt prints by itself. Tap {here ? <><b>Open on this phone</b>, or <b>Send to my computer</b> if you started there</> : <><b>Send to my computer</b>. Your wrap opens right here, or your phone shows a code to type at the top of this page</>}.</p>,
-      action: openApp, phones: <AndroidScreens.Ready send={!here} /> },
+      action: openApp, phones: <><AndroidScreens.Ready send={!here} />{!here && <AndroidScreens.Code />}</> },
   ];
   return <Shell step={1}>
     <ConnectHead phone="Android" other="/connect/ios" room={room} person={person} onChange={setPerson} />

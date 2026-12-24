@@ -138,11 +138,7 @@ html:has(.xp-max[aria-pressed='true']) { overflow: hidden; }
 @keyframes word { from { opacity: 0; transform: translateY(40px) rotate(-7deg) scale(.8); } }
 @keyframes online { 0%, 100% { opacity: 1; } 3% { opacity: .25; } 5% { opacity: 1; } 8% { opacity: .4; } 9% { opacity: 1; } }
 
-.card-back { display: block; aspect-ratio: 9 / 16; container-type: inline-size; padding: 0; color: #251b4b; background: var(--c); }
-.card-back > span { position: absolute; inset: 6cqw; display: grid; grid-template-rows: 1fr auto auto; justify-items: center; align-items: center; padding: 7cqw 5cqw 5cqw; text-align: center; border: 1.6cqw solid #251b4b; outline: 1cqw solid #fffbea; background: radial-gradient(#251b4b2e 22%, transparent 24%) 0 0 / 5.5cqw 5.5cqw, #fffbea80; }
-.card-back b { font: 400 17cqw/.88 var(--ref-display); letter-spacing: -.03em; text-wrap: balance; }
-.card-back img { grid-row: 2; width: 58cqw; }
-.card-back small { grid-row: 3; margin-top: 9cqw; font: 400 8cqw/1 var(--ref-display); }
+.card-back { display: block; width: 100%; aspect-ratio: 9 / 16; object-fit: cover; }
 
 .home h2 { font-size: clamp(42px, 6.8vw, 92px); line-height: .84; }
 .home h2 em, .ref-room h2 em, .site-page h1 em, .ref-room h1 em { color: #3041b6; font-style: normal; }
@@ -358,39 +354,27 @@ body:has(dialog[open]) .crt-bend { display: none; } /* A story covers the page, 
 .ph-bar { display: flex; align-items: center; justify-content: space-between; min-height: 24px; margin-top: 6px; font-size: 18px; }
 .ph-title { font-size: 22px; font-weight: 400; line-height: 1.15; }
 .ph-title.is-small { margin-top: 8px; font-size: 15px; font-weight: 700; text-align: center; }
-.ph-app { display: flex; align-items: center; gap: 11px; font-size: 15px; }
-.ph-app small { display: block; color: #5c5968; font-size: 12px; }
-.ph-icon { flex: none; width: 34px; height: 34px; object-fit: contain; border-radius: 50%; }
-.is-other .ph-icon { background: #dcd9e8; } .is-other { padding: 0 8px; }
-.ph-browser { background: radial-gradient(circle, #3f7be0 0 26%, #fff 27% 36%, #0000 37%), conic-gradient(from -60deg, #e2473b 0 33%, #f3c13a 0 66%, #3da65a 0); }
-.ph-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 13px; background: #e4e1f6; border-radius: 20px; font-size: 14px; }
 .ph-lines { display: grid; gap: 8px; width: 100%; }
 .ph-lines i { height: 7px; background: #dcd9e8; border-radius: 9px; } .ph-lines i:last-child:not(:first-child) { width: 62%; }
 .ph-page { flex: 1; padding: 14px 2px; }
 .ph-dialog { position: absolute; z-index: 1; inset: auto 12px; top: 50%; display: grid; gap: 12px; padding: 18px 16px 14px; background: #efedf8; border-radius: 24px; box-shadow: 0 0 0 400px #0f0d1a80; translate: 0 -50%; }
 .site-main .ph-dialog p { font-size: 13px; line-height: 1.38; }
 .ph-dialog b { font-size: 16px; line-height: 1.2; }
-.ph-dialog.is-low { inset: auto 8px 8px; translate: none; }
 .ph-dialog > div:last-child { display: flex; justify-content: flex-end; align-items: center; gap: 14px; color: #3f4bb0; font-weight: 700; }
-.ph-menu { position: absolute; top: 34px; right: 8px; display: grid; gap: 14px; width: 172px; padding: 12px 12px 16px; background: #f2f0fb; border-radius: 6px; box-shadow: 0 5px 16px #1c1a2640; }
 .tap { position: relative; padding: 6px 11px; color: #251b4b; background: #d9ff58; border-radius: 14px; font-weight: 700; animation: tap 1.5s ease-in-out infinite; }
 .tap > .avatar { position: absolute; z-index: 2; top: 62%; left: 70%; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 3px 7px #1c1a2666; animation: point 1.5s ease-in-out infinite; }
 .tap.wide { padding: 11px 8px; text-align: center; border-radius: 4px; }
-.tap.ph-pick { padding: 8px; }
-.tap.toggle { flex: none; width: 42px; height: 25px; padding: 0; border-radius: 20px; background: #3f4bb0; }
-.toggle > i { position: absolute; top: 4px; left: 21px; width: 17px; height: 17px; border-radius: 50%; background: #fff; animation: flip 3s ease-in-out infinite; }
-@keyframes flip { 0%, 22% { left: 4px; } 38%, 100% { left: 21px; } }
 @keyframes tap { 0%, 100% { box-shadow: 0 0 0 0 #d9ff58; } 55% { box-shadow: 0 0 0 7px #d9ff5800; } }
 @keyframes point { 0%, 100% { translate: 0 5px; } 50% { translate: -3px -2px; } }
+.phone-fig:has(.is-shot) { width: 248px; }
+.phone.is-shot { gap: 0; height: auto; padding: 0; color: #fff; background: #000; }
+.is-shot .ph-status { padding: 9px 17px 5px; } .is-shot .ph-status::before { background: #2a2838; }
+.is-shot > div:last-child { position: relative; }
+.is-shot img:not(.avatar, .avatar img) { display: block; width: 100%; height: auto; aspect-ratio: 580 / 938; }
+.spot > .avatar { top: calc(100% - 7px); left: max(0px, 70% - 24px); }
+.tap.spot { position: absolute; padding: 0; background: none; border: 2.5px solid #d9ff58; border-radius: 10px; }
 .phone.ph-chronic { color: #251b4b; background: #f7f0cf var(--ref-grid); background-size: auto, 17px 17px; }
 .ph-chronic > .ph-title { font: 400 25px/1 var(--ref-display); color: #3041b6; }
-.ph-hero { display: flex; align-items: center; gap: 6px; padding: 13px 11px; background: #ffdcec; border: 1.5px solid #251b4b; }
-.ph-hero b { font: 400 25px/.95 var(--ref-display); } .ph-hero img { width: 52px; height: auto; border-radius: 0; }
-.ph-printer { position: relative; z-index: 1; width: 138px; margin: 12px auto 0; }
-.ph-receipt { display: grid; gap: 6px; width: 106px; margin: -26px auto auto; padding: 16px 9px 14px; color: #302733; background: #fffdf4; font: 10px/1.2 var(--ref-mono); transform-origin: top; animation: print 3.4s steps(9) infinite; }
-.ph-receipt ~ .tap { margin-bottom: 16px; }
-.ph-receipt b { font: 400 16px/1 var(--ref-display); }
-@keyframes print { 0% { clip-path: inset(0 0 94%); } 45%, 100% { clip-path: inset(0); } }
 .phone.is-ios:not(.ph-chronic) { background: #f2f2f7; }
 .is-ios { border-radius: 40px; }
 .is-ios .ph-status::before { top: 8px; width: 54px; height: 16px; margin-left: -27px; }
@@ -466,13 +450,13 @@ body:has(dialog[open]) .crt-bend { display: none; } /* A story covers the page, 
 .room-join h2 { font-size: clamp(34px, 5vw, 58px); line-height: .9; }
 .room-join p { max-width: 54ch; margin: 12px 0 18px; font-size: 19px; line-height: 1.4; }
 .room-slides { padding: 20px 0 60px; overflow-x: clip; }
-/* The deck waits face down; playing it opens the same story as the wrap. */
-.ref-site .blend-cover { position: relative; display: block; width: min(56vw, 290px); aspect-ratio: 9 / 16; margin: 0 auto; padding: 0; perspective: 1500px; background: none; border: 0; cursor: pointer; }
-.blend-card { position: absolute; inset: 0; z-index: calc(3 - var(--far)); overflow: hidden; box-shadow: 0 18px 40px #251b4b59; transform: translateX(calc(var(--step) * 78%)) translateZ(calc(var(--far) * -190px)) rotateY(calc(var(--step) * -19deg)); transition: transform 300ms var(--ref-ease); }
-.blend-card::after { content: ''; position: absolute; inset: 0; background: #f7f0cf; opacity: calc(var(--far) * .22); }
-.blend-card .card-back { width: 100%; height: 100%; }
-.blend-cover:hover .blend-card { transform: translateX(calc(var(--step) * 84%)) translateZ(calc(var(--far) * -170px)) rotateY(calc(var(--step) * -19deg)); }
-.blend-cover .btn { position: absolute; z-index: 5; left: 50%; top: 50%; translate: -50% -50%; white-space: nowrap; }
+/* The deck waits face down. Playing it opens the same story as the wrap, and after that it stays face up. */
+.room-slides { text-align: center; }
+.blend-deck { position: relative; width: min(60vw, 300px, calc((100svh - 330px) * 9 / 16)); min-width: 200px; aspect-ratio: 9 / 16; margin: 0 auto 38px; perspective: 1500px; }
+.ref-site .blend-card { position: absolute; inset: 0; z-index: calc(3 - var(--far)); padding: 0; overflow: hidden; text-align: left; background: none; border: 0; border-radius: 10px; box-shadow: 0 18px 40px #251b4b59; cursor: pointer; opacity: clamp(0, 3 - var(--far), 1); transform: translateX(calc(var(--step) * 78%)) translateZ(calc(var(--far) * -190px)) rotateY(calc(var(--step) * -19deg)); transition: transform 460ms var(--ref-ease), opacity 300ms; }
+.blend-card[aria-hidden='true'][tabindex='-1']:has(.ref-art) { pointer-events: none; }
+.blend-card::after { content: ''; position: absolute; inset: 0; background: #f7f0cf; opacity: calc(var(--far) * .22); pointer-events: none; }
+.blend-card:focus-visible { outline: 3px solid #3041b6; outline-offset: 3px; }
 
 .room-awards, .room-board { padding: clamp(60px, 8vw, 110px) 0 0; }
 .room-main > section > h2, .room-end h2 { font-size: clamp(46px, 7.4vw, 100px); line-height: .82; }

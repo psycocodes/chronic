@@ -29,6 +29,9 @@ export const store = {
   setDraft: (d) => localStorage.setItem('chronic.draft', JSON.stringify(d)),
   rooms: () => JSON.parse(localStorage.getItem('chronic.rooms') || '{}'),
   setRoom: (code, memberId, publicId) => localStorage.setItem('chronic.rooms', JSON.stringify({ ...store.rooms(), [code]: { memberId, publicId } })),
+  // Blends this browser has played to the end: their cards stay face up.
+  blends: () => JSON.parse(localStorage.getItem('chronic.blends') || '[]'),
+  setBlend: (id) => localStorage.setItem('chronic.blends', JSON.stringify([...new Set([...store.blends(), id])].slice(-200))),
   forgetRoom: (code) => { const { [code]: _, ...rest } = store.rooms(); localStorage.setItem('chronic.rooms', JSON.stringify(rest)); },
   pending: () => sessionStorage.getItem('chronic.pending') || localStorage.getItem('chronic.pending'),
   // The computer whose QR code this phone scanned. Old scans are ignored: that page is long closed.
@@ -96,7 +99,4 @@ export function TitleBar({ children, onClose }) {
 export const Hand = ({ id, className = '', style }) => <span className={`hand ${className}`} style={style} aria-hidden="true">{NOTES[id]}</span>;
 
 // The face-down side of a card, so nothing is given away early.
-const backs = ['#ff9fd0', '#d9ff58', '#9db0ff', '#ffb873', '#a5e8d4', '#d3bcff'];
-export const CardBack = ({ n = 0, children, className = '', style }) => <span className={`card-back ${className}`} style={{ '--c': backs[n % backs.length], ...style }}>
-  <span>{children && <b>{children}</b>}<img src={`/assets/room/avatar-${n % 2 ? 'red-fish' : 'goldfish'}.webp`} alt="" /><small>Chronic✳</small></span>
-</span>;
+export const CardBack = ({ n = 0 }) => <img className="card-back" src={`/assets/backs/${n % 6}.webp`} alt="" draggable="false" />;

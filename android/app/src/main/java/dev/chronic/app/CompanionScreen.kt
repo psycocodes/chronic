@@ -301,7 +301,7 @@ internal class CompanionScreen(
             addView(panel().apply {
                 addView(text("3-STEP SETUP · LOCKED BY ANDROID", 10.5f, mono, palette.accent).apply { letterSpacing = 0.08f })
                 addView(stepRow("1", "Tap Open Usage Access and pick Chronic."), spaced(top = 8))
-                addView(stepRow("2", "Turn on Permit usage access (locked until you allow it)."), spaced(top = 6))
+                addView(stepRow("2", "Turn the switch on. If it’s greyed out, use the fix below."), spaced(top = 6))
                 addView(stepRow("3", "Return here — your manifest prints automatically."), spaced(top = 6))
             })
 
@@ -309,12 +309,12 @@ internal class CompanionScreen(
                 val details = column().apply {
                     visibility = if (autoExpandRestricted) View.VISIBLE else View.GONE
                     addView(text(
-                        "Android hides Allow restricted settings until you FIRST try toggling Usage Access ON and tap OK on the warning. It won't appear for Play Store/ADB installs or during an active call.",
+                        "Android locks the switch for apps from outside Google Play. The ⋮ menu that unlocks it only appears after Android has denied access once, so step 1 matters. It stays hidden during a call.",
                         12.5f, dmSans, palette.warnText,
                     ), spaced(top = 6))
-                    addView(stepRow("1", "Try toggling Chronic ON in Usage Access → tap OK."), spaced(top = 6))
-                    addView(stepRow("2", "Tap Open App info below → ⋮ (top right)."), spaced(top = 5))
-                    addView(stepRow("3", "Tap Allow restricted settings & confirm PIN."), spaced(top = 5))
+                    addView(stepRow("1", "Tap Open Usage Access, then tap the greyed-out switch. Android says “App was denied access”. Tap Close."), spaced(top = 6))
+                    addView(stepRow("2", "Come back here and tap Open App info, then ⋮ at the top right. No ⋮? Do step 1 again."), spaced(top = 5))
+                    addView(stepRow("3", "Tap Allow restricted settings, then go back and turn the switch on."), spaced(top = 5))
                     addView(button("Open App info") {
                         sounds.playTap()
                         openAppInfo()
@@ -593,7 +593,7 @@ internal class CompanionScreen(
                     infoSection("COLLECTED", "• Last 7 complete days of UsageEvents (sessions, screen on/off, unlocks, quick checks, notification and share counts, longest binge).\n• Rolling yearly & monthly OS buckets (uninstalled apps are wiped by Android).\n• Yearly unlock counts via queryEventStats (API 28+).\n• Mobile and Wi-Fi data totals, and which app used the most mobile data. Amounts only, never what was sent.\n• App names, OS categories & your oldest app’s install date via PackageManager.")
                     infoSection("NEVER READ", "Messages, photos, contacts, URLs, passwords, location, call audio, or keystrokes.")
                     infoSection("INTERNET", "The app goes online for one thing: Send to my computer. It locks your wrap on this phone first, and only the code you type or scanned can unlock it. That code never reaches us, and the locked copy is deleted on arrival or after 30 minutes. Open on this phone passes data to your browser in a URL #fragment, which never reaches a server. Joining a room uploads a summary. Cloud backup is off.")
-                    infoSection("RESTRICTED SETTINGS", "Android 13+ hides App info → ⋮ → Allow restricted settings until you FIRST try toggling Usage Access ON and tap OK on the warning. Android 15+ ECM also skips it for Play Store/ADB installs and can block changes during calls.")
+                    infoSection("RESTRICTED SETTINGS", "Android 13+ hides App info → ⋮ → Allow restricted settings until you tap the greyed-out Usage Access switch once and Android says “App was denied access”. Android 15+ ECM also skips it for Play Store/ADB installs and can block changes during calls.")
                 })
             }, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = px(8) })
         }

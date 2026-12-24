@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Avatar, CardBack, Hand, Icon, Link, QR, TitleBar, store } from './ui.jsx';
 import { CreateRoom, Window } from './App.jsx';
 import { FooterNav, ReferenceNav } from './reference-home.jsx';
+import { ReferenceArt } from './reference-art.jsx';
 import { ReferenceDialog, ReferenceStory } from './reference-player.jsx';
 import { Portrait, roomScenes } from './room-art.jsx';
 import { ShareCard } from './gallery.jsx';
@@ -120,7 +121,7 @@ export default function Room({ code }) {
           : <div><h2>First, your numbers.</h2><p>Connect your phone, watch your own wrap, and you’ll land right back here.</p><Link className="btn" to={`/start?room=${code}`}>Make my wrap<Icon name="next" /></Link></div>}
       </Window>}
 
-      {compare && <Together members={members} myId={myId} />}
+      {compare && <Together code={code} members={members} myId={myId} />}
       {mine && me && <div className="room-end"><h2>New numbers?</h2><p>Your card here is a snapshot. Connect your phone again whenever you like, then update it.</p>
           <p className="room-links"><button className="btn" onClick={join} disabled={joining}>{joining ? 'Updating…' : 'Update my card'}<Icon name="retry" /></button><CreateRoom p={me} label="Start another room" className="link" /></p></div>}
     </main>
@@ -133,25 +134,29 @@ export default function Room({ code }) {
   </div>;
 }
 
-function Together({ members, myId }) {
+function Together({ code, members, myId }) {
   // Closest match first.
   const others = useMemo(() => group(members).pairs.filter(({ a, b }) => a.id === myId || b.id === myId).map(({ a, b }) => (a.id === myId ? b : a)), [members, myId]);
   const [pick, setPick] = useState(null);
   const [playing, setPlaying] = useState(false);
+  const [front, setFront] = useState(null);
   const me = members.find((m) => m.id === myId), friend = others.find((m) => m.id === pick) ?? others[0];
   const cards = useMemo(() => duoDeck(me, friend).map((card) => ({ ...card, Scene: roomScenes[card.id] })), [me, friend]);
   const people = useMemo(() => yearbook(members), [members]);
   const whole = useMemo(() => ({ ...groupCard(members), Scene: roomScenes.class }), [members]);
   const board = useMemo(() => leaderboard(members), [members]);
   const inView = useReveal();
-  const toAwards = () => { setPlaying(false); document.getElementById('awards').scrollIntoView(); };
+  // Face down until it has been played once.
+  const blend = `${code}:${friend.id}`, played = store.blends().includes(blend);
+  const at = Math.min(front ?? Math.floor(cards.length / 2), cards.length - 1);
+  const toAwards = () => { store.setBlend(blend); setPlaying(false); document.getElementById('awards').scrollIntoView(); };
   return <>
     <section id="slides" className="room-slides" aria-label="Your blend">
       <fieldset className="blend-pick"><legend>{others.length > 1 ? 'Blend me with' : `You and ${friend.name}`}</legend>
-        {others.length > 1 && <div>{others.map((m) => <button key={m.id} type="button" aria-pressed={m === friend} onClick={() => setPick(m.id)}><Avatar name={avatarOf(m)} size={58} />{m.name}</button>)}</div>}</fieldset>
-      <button type="button" className="blend-cover" aria-label={`Play your blend with ${friend.name}`} onClick={() => setPlaying(true)}>
-        {[-2, -1, 0, 1, 2].map((step) => <span key={step} className="blend-card" style={{ '--step': step, '--far': Math.abs(step) }}><CardBack n={step + 2} /></span>)}
-        <span className="btn big">Play our blend<Icon name="play" /></span></button>
+        {others.length > 1 && <div>{others.map((m) => <button key={m.id} type="button" aria-pressed={m === friend} onClick={() => { setPick(m.id); setFront(null); }}><Avatar name={avatarOf(m)} size={58} />{m.name}</button>)}</div>}</fieldset>
+      <div className="blend-deck">{cards.map((card, i) => { const step = i - at, far = Math.abs(step); return <button key={card.id} type="button" className="blend-card" style={{ '--step': step, '--far': far }}
+        tabIndex={played && far < 3 ? undefined : -1} aria-hidden={!played || far > 2} aria-label={card.label} onClick={() => (played && step ? setFront(i) : setPlaying(true))}>{played ? <ReferenceArt card={card} /> : <CardBack n={i} />}</button>; })}</div>
+      <button type="button" className="btn big" onClick={() => setPlaying(true)}>{played ? 'Play it again' : 'Play our blend'}<Icon name={played ? 'retry' : 'play'} /></button>
     </section>
     {playing && <ReferenceStory key={friend.id} title={`Your blend with ${friend.name}`} cards={cards} name={`chronic-${me.name}-${friend.name}`} onClose={() => setPlaying(false)} onEnd={toAwards}
       exit={<button type="button" className="btn" onClick={toAwards}>On to the yearbook<Icon name="trophy" /></button>} />}
