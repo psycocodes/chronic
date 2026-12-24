@@ -309,20 +309,11 @@ function usePending() {
   return room;
 }
 
-/** Whose guide this is: picked on the first page, sent along in the QR code, or asked for here. */
-function usePerson() {
-  const [person, setPerson] = useState(() => { const known = store.draft() || store.me(); return { name: known?.name && known.name !== 'you' ? known.name : '', avatar: known ? avatarOf(known) : randomAvatar(), known: Boolean(known) }; });
-  const change = (patch) => { const next = { ...person, ...patch }; setPerson(next); store.setDraft({ name: next.name.trim(), avatar: next.avatar }); };
-  return [person, change];
-}
-
-function ConnectHead({ phone, other, room, person, onChange }) {
+function ConnectHead({ phone, other, room }) {
+  const [name] = useState(() => { const known = (store.draft() || store.me())?.name?.trim(); return known === 'you' ? '' : known; });
   return <div className="connect-head">
-    <h1>{person.name.trim() ? <>{person.name}, hand<br />over the <em>{phone}</em>.</> : <>Hand over<br />the <em>{phone}</em>.</>}</h1>
+    <h1>{name ? <>{name}, hand<br />over the <em>{phone}</em>.</> : <>Hand over<br />the <em>{phone}</em>.</>}</h1>
     <p>{room && <>You’ll land in room <b>{room}</b> when you’re done. </>}Not on {phone}? <Link to={other}>Switch to {phone === 'iPhone' ? 'Android' : 'iPhone'}</Link></p>
-    {!person.known && <Window title="your_guide.exe" className="guide-who"><Avatar key={person.avatar} name={person.avatar} size={74} />
-      <label className="field">Who’s this guide for?<input maxLength={24} value={person.name} placeholder="Your name" onChange={(e) => onChange({ name: e.target.value })} /></label>
-      <NameIdea onClick={() => onChange({ name: randomName(person.name), avatar: randomAvatar(person.avatar) })}>Shuffle</NameIdea></Window>}
   </div>;
 }
 
@@ -341,7 +332,6 @@ function ConnectAndroid() {
   const here = platform() === 'android';
   const pair = usePair(!here);
   const [me] = useState(store.me);
-  const [person, setPerson] = usePerson();
   const openApp = here && <a className="btn" href={androidConnect(room, store.computer())}>Open Chronic<Icon name="open" /></a>;
   const steps = [
     { title: 'Get the Chronic app', short: 'Install', next: 'It’s installed',
@@ -363,10 +353,10 @@ function ConnectAndroid() {
       action: openApp, phones: <><AndroidScreens.Ready send={!here} />{!here && <AndroidScreens.Code />}</> },
   ];
   return <Shell step={1}>
-    <ConnectHead phone="Android" other="/connect/ios" room={room} person={person} onChange={setPerson} />
+    <ConnectHead phone="Android" other="/connect/ios" room={room} />
     {missing && <p className="notice">Chronic isn’t on this phone yet. Install it first, then tap Open Chronic.</p>}
     {here ? me && store.computer() && <AlreadyWrapped p={me} /> : <Waiting>Got the Chronic app already?</Waiting>}
-    <Stepper steps={steps} label="Connect Android" guide={person.avatar} />
+    <Stepper steps={steps} label="Connect Android" />
   </Shell>;
 }
 
@@ -377,7 +367,6 @@ function ConnectIos() {
   const here = platform() === 'ios';
   const pair = usePair(!here);
   const [me] = useState(store.me);
-  const [person, setPerson] = usePerson();
   const recipe = <ol className="sc-list">
     <Action icon="＋" title={<>New shortcut, named <code>{SHORTCUT_NAME}</code></>}>Tap ⓘ. Under Receive choose <b>Text</b>, and set “If there’s no input” to <b>Continue</b>.</Action>
     <Action icon="⏳" title="Get App & Website Data">Range <b>Last 7 Days</b>, type <b>Apps</b>.</Action>
@@ -410,9 +399,9 @@ function ConnectIos() {
       phones: <><IosScreens.Library name={SHORTCUT_NAME} /><IosScreens.Allow name={SHORTCUT_NAME} /><IosScreens.Ready /></> },
   ];
   return <Shell step={1}>
-    <ConnectHead phone="iPhone" other="/connect/android" room={room} person={person} onChange={setPerson} />
+    <ConnectHead phone="iPhone" other="/connect/android" room={room} />
     {here ? me && store.computer() && <AlreadyWrapped p={me} /> : <Waiting>Wrap open on your iPhone?</Waiting>}
-    <Stepper steps={steps} label="Connect iPhone" guide={person.avatar} />
+    <Stepper steps={steps} label="Connect iPhone" />
   </Shell>;
 }
 

@@ -1,14 +1,12 @@
-// A small stepper, and drawings of the exact screens people will see on their phone. Their own avatar does the pointing.
-import { createContext, useContext, useState } from 'react';
-import { Avatar, Icon, TitleBar } from './ui.jsx';
+// A small stepper, and the exact screens people will see on their phone.
+import { useState } from 'react';
+import { Icon, TitleBar } from './ui.jsx';
 
-const Guide = createContext(null);
-
-export function Stepper({ steps, label, guide }) {
+export function Stepper({ steps, label }) {
   const [{ index: i, back }, setStep] = useState({ index: 0, back: false });
   const setI = (index) => setStep({ index, back: index < i });
   const s = steps[i];
-  return <Guide value={guide}><section className="win stepper" aria-label={label}>
+  return <section className="win stepper" aria-label={label}>
     <TitleBar>setup.exe</TitleBar>
     <ol className="step-tabs">{steps.map((st, j) => <li key={st.title}><button onClick={() => setI(j)} aria-current={j === i ? 'step' : undefined}><b>{j < i ? '✓' : j + 1}</b>{st.short}</button></li>)}</ol>
     <div className="step-body" key={i} style={{ '--step-enter': back ? '-18px' : '18px' }}>
@@ -24,7 +22,7 @@ export function Stepper({ steps, label, guide }) {
       <Phones>{s.phones}</Phones>
       {s.stuck && <div className="step-stuck">{s.stuck}</div>}
     </div>
-  </section></Guide>;
+  </section>;
 }
 
 /** Screens in order. The captions say what to do, so the drawings themselves stay out of screen readers. */
@@ -40,8 +38,8 @@ export function CopyText({ text, label }) {
 const Phone = ({ children, caption, className = '' }) => <li className="phone-fig">
   <div className={`phone ${className}`} aria-hidden="true"><div className="ph-status"><span>9:41</span><i /></div>{children}</div><p><span>{caption}</span></p>
 </li>;
-/** The thing to press, with their avatar pointing at it. */
-const Tap = ({ children, className = '', style }) => { const guide = useContext(Guide); return <span className={`tap ${className}`} style={style}>{children}<Avatar name={guide} size={34} /></span>; };
+/** The thing to press, with an arrow on it. */
+const Tap = ({ children, className = '', style }) => <span className={`tap ${className}`} style={style}>{children}</span>;
 const Lines = ({ n = 2 }) => <span className="ph-lines">{Array.from({ length: n }, (_, i) => <i key={i} />)}</span>;
 
 /** A real screen, with private parts blurred. `at` is what to press: left, top, width and height in %. */
