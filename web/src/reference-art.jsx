@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useReducer, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Hand } from './ui.jsx';
 import { noteFor } from './lib/hand.js';
@@ -7,7 +7,7 @@ import { clock, number } from './lib/reference-deck.js';
 import { Calendar, Claw, Keys, Puzzle } from './deck/scenes.jsx';
 import { calendarPaper, inks, settled } from './deck/calendar.js';
 import { mountCat } from './cat-stage.js';
-import { TYPES, catKey } from './lib/cats.js';
+import { catKey } from './lib/cats.js';
 import { drawGlobe } from './reference-globe.js';
 
 export const reference = (name) => '/assets/reference/' + name;
@@ -294,16 +294,20 @@ function QuickChecks({ data }) {
 function Personality({ data, animate, onReady }) {
   const canvas = useRef(null);
   const [flat, setFlat] = useState(false);
-  const name = catKey(data.type), [l, r, nose] = TYPES[data.type].face;
+  const [round, again] = useReducer((n) => n + 1, 0); // A phone may throw the drawing away while the app is in the background.
+  const name = catKey(data.type);
   const words = data.type.split(' '), lines = words.length > 2 ? [words.slice(0, 2).join(' '), words[2]] : words; // “Group Chat” stays on one line.
   useEffect(() => {
     let stop, alive = true;
-    mountCat(canvas.current, { src: `/assets/room/cat-${name}.webp`, ufoSrc: '/assets/room/ufo.webp', bumps: [[...nose, (r[0] - l[0]) * .4, .07]], stage: true, animate })
+    const node = canvas.current, keep = (event) => event.preventDefault();
+    node.addEventListener('webglcontextlost', keep);
+    node.addEventListener('webglcontextrestored', again);
+    mountCat(node, { name, ufoSrc: '/assets/room/ufo.webp', stage: true, animate })
       .then((end) => { if (alive) stop = end; else end(); })
       .catch((error) => { console.warn('Showing the flat cat instead.', error); if (alive) setFlat(true); })
       .finally(() => { if (alive) onReady?.(); });
-    return () => { alive = false; stop?.(); };
-  }, [animate]);
+    return () => { alive = false; stop?.(); node.removeEventListener('webglcontextlost', keep); node.removeEventListener('webglcontextrestored', again); };
+  }, [animate, round]);
   return <>
     <canvas ref={canvas} className="ref-full" />
     {flat && <Plate className={'ref-cat ' + name} src={`/assets/room/cat-${name}.webp`} />}
