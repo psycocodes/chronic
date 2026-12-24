@@ -126,3 +126,10 @@ export function Boil() {
 
 // The face-down side of a card, so nothing is given away early.
 export const CardBack = ({ n = 0 }) => <img className="card-back" src={`/assets/backs/${n % 6}.webp`} alt="" draggable="false" />;
+
+/** Back and forward through pages; nothing when there's only one. */
+export const Pager = ({ page, count, onTurn, label }) => count > 1 && <nav className="pager" aria-label={label}>
+  <button type="button" className="btn quiet" aria-label="Previous page" disabled={!page} onClick={() => onTurn(page - 1)}><Icon name="back" /></button>
+  <span aria-live="polite">Page {page + 1} of {count}</span>
+  <button type="button" className="btn quiet" aria-label="Next page" disabled={page === count - 1} onClick={() => onTurn(page + 1)}><Icon name="next" /></button>
+</nav>;

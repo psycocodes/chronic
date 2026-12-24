@@ -1,6 +1,7 @@
 import { CATS } from './categories.js';
 import { avatarOf } from './avatars.js';
 import { blend, group, nightShare } from './compare.js';
+import { short } from './fit-name.js';
 import { fmt } from './payload.js';
 
 const sum = (values) => values.reduce((total, value) => total + value, 0);
@@ -15,7 +16,7 @@ export function duoDeck(a, b) {
   const pair = [a, b], total = a.dailySecs + b.dailySecs;
   const byTime = [...pair].sort((x, y) => y.dailySecs - x.dailySecs);
   const cards = [];
-  const add = (id, label, color, alt, data) => cards.push({ id, label, color, alt, data: { ...data, period: `${a.name} × ${b.name} · daily averages` } });
+  const add = (id, label, color, alt, data) => cards.push({ id, label, color, alt, data: { ...data, period: `${short(a.name, 14)} × ${short(b.name, 14)} · daily averages` } });
   const list = (rows, text) => rows.map(text).join('; ');
 
   if (total > 0) {
@@ -25,7 +26,7 @@ export function duoDeck(a, b) {
 
   const flavours = byTime.filter(topCat).map((m) => {
     const [cat, secs] = topCat(m);
-    return { ...person(m), cat, label: CATS[cat].label, color: CATS[cat].color, time: fmt(secs) };
+    return { ...person(m), cat, label: CATS[cat].label, time: fmt(secs) };
   });
   if (flavours.length) {
     const mix = {};
@@ -47,8 +48,8 @@ export function duoDeck(a, b) {
   if (scoops.length) add('spill', 'Guilty flavours', '#4b4a46', list(scoops, (s) => `${s.name}: ${s.app}, ${s.time} a day`), { scoops });
 
   const { score, verdict, shared: [both] } = blend(a, b);
-  const pieces = pair.map((m, i) => ({ ...person(m), time: fmt(both ? both[i ? 'b' : 'a'] : m.dailySecs), what: both ? `on ${both.name}` : 'a day' }));
-  add('plate', 'Shared plate', '#a9470f', `${a.name} and ${b.name} are ${score}% alike: ${verdict}. ${both ? `You both use ${both.name}` : 'Not one app in common'}`, { score, verdict, pieces, both: both?.name });
+  const pieces = pair.map((m, i) => ({ ...person(m), time: fmt(both ? both[i ? 'b' : 'a'] : m.dailySecs), what: both ? `on ${short(both.name, 30)}` : 'a day' }));
+  add('blend', 'Your blend', '#d7d7d2', `${a.name} and ${b.name} are ${score}% alike: ${verdict}. ${both ? `You both use ${both.name}` : 'Not one app in common'}`, { score, verdict, pieces, both: both?.name });
   return cards;
 }
 
@@ -66,7 +67,7 @@ export function roomAwards(members) {
   const lowest = [...members].sort((a, b) => a.dailySecs - b.dailySecs)[0];
   rank('grass', 'Touches grass', 'Least screen time in the room.', (m) => (m === lowest ? 1 : 0), (m) => `${fmt(m.dailySecs)} a day`);
   rank('loyal', 'One-app wonder', 'Biggest share of the day in a single app.',
-    (m) => (topApp(m) && m.dailySecs ? topApp(m).daily / m.dailySecs : null), (m) => `${Math.min(100, Math.round(100 * topApp(m).daily / m.dailySecs))}% ${topApp(m).name}`);
+    (m) => (topApp(m) && m.dailySecs ? topApp(m).daily / m.dailySecs : null), (m) => `${Math.min(100, Math.round(100 * topApp(m).daily / m.dailySecs))}% ${short(topApp(m).name, 20)}`);
   rank('tabs', 'App collector', 'Most apps opened for more than five minutes a day.',
     (m) => m.apps.filter((a) => a.daily >= 300).length, (m) => `${m.apps.filter((a) => a.daily >= 300).length} apps`);
   rank('unlocks', 'Just checking', 'Most unlocks per day.', (m) => m.unlocks ?? null, (m) => `${m.unlocks} unlocks`);
@@ -81,15 +82,23 @@ export function yearbook(members) {
   return leaderboard(members).map((m) => ({
     ...m, awards: awards.filter(({ who }) => who.id === m.id),
     leads: champions.filter(({ cat, who }) => cat !== 'other' && who.id === m.id).map(({ cat, secs }) => `${CATS[cat].label}, ${fmt(secs)}`),
-    likely: m.app ? `Most likely to be on ${m.app}` : 'Most likely to say nothing',
+    likely: m.app ? `Most likely to be on ${short(m.app, 24)}` : 'Most likely to say nothing',
   }));
 }
 
-/** The whole group on one picture. */
-export function groupCard(members) {
-  const people = yearbook(members), shown = people.slice(0, people.length > 12 ? 11 : 12), total = fmt(sum(members.map((m) => m.dailySecs)));
-  return { id: 'class', label: 'The group', color: '#f7f5ee', alt: `Together: ${total} a day. ${people.map((m, i) => `${i + 1}. ${m.name}, ${m.time}`).join('; ')}`,
-    data: { people: shown, more: people.length - shown.length, total } };
+/** Splits a long list into pages of about the same length, so nobody ends up alone on the last one. */
+export function pagesOf(list, most) {
+  const count = Math.ceil(list.length / most), size = Math.ceil(list.length / count);
+  return Array.from({ length: count }, (_, i) => list.slice(i * size, (i + 1) * size));
+}
+
+/** The whole group, nine people to a picture. */
+export function groupCards(members) {
+  const total = fmt(sum(members.map((m) => m.dailySecs)));
+  return pagesOf(yearbook(members).map((m, i) => ({ ...m, place: i + 1 })), 9).map((people, i, { length }) => ({
+    id: 'class', label: 'The group', color: '#f7f5ee', alt: `Together: ${total} a day. ${people.map((m) => `${m.place}. ${m.name}, ${m.time}`).join('; ')}`,
+    data: { people, total, page: length > 1 ? `${i + 1} of ${length}` : null },
+  }));
 }
 
 export function leaderboard(members) {

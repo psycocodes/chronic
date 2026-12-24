@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { demoRoom, sampleProfile } from './demo.js';
-import { duoDeck, groupCard, leaderboard, roomAwards, yearbook } from './room-deck.js';
+import { duoDeck, groupCards, leaderboard, pagesOf, roomAwards, yearbook } from './room-deck.js';
 import { keepsakeData, referenceDeck } from './reference-deck.js';
 import { redact } from './payload.js';
 import { sanitizeMember } from './sanitize.js';
@@ -15,11 +15,11 @@ const room = demoRoom();
 test('a blend is five slides for two people, and its cake adds up', () => {
   for (const other of room.slice(1)) {
     const deck = duoDeck(room[0], other);
-    assert.deepEqual(deck.map((card) => card.id), ['cake', 'gumball', 'signpost', 'spill', 'plate']);
+    assert.deepEqual(deck.map((card) => card.id), ['cake', 'gumball', 'signpost', 'spill', 'blend']);
     assert.ok(Math.abs(deck[0].data.slices.reduce((sum, slice) => sum + slice.share, 0) - 1) < 1e-9);
   }
   const empty = { id: 'x', name: 'Nobody', dailySecs: 0, apps: [], cats: {} };
-  assert.deepEqual(duoDeck(empty, { ...empty, id: 'y' }).map((card) => card.id), ['plate']);
+  assert.deepEqual(duoDeck(empty, { ...empty, id: 'y' }).map((card) => card.id), ['blend']);
 });
 
 test('everyone is in the yearbook once and every award lands on somebody', () => {
@@ -27,8 +27,15 @@ test('everyone is in the yearbook once and every award lands on somebody', () =>
   assert.deepEqual(people.map((m) => m.id).sort(), room.map((m) => m.id).sort());
   assert.equal(people.flatMap((m) => m.awards).length, roomAwards(room).length);
   const crowd = Array.from({ length: 30 }, (_, i) => ({ ...room[i % 4], id: 'm' + i }));
-  const { data } = groupCard(crowd);
-  assert.equal(data.people.length + data.more, 30);
+  assert.deepEqual(groupCards(crowd).flatMap((card) => card.data.people.map((m) => m.id)).sort(), crowd.map((m) => m.id).sort());
+});
+
+test('pages hold everyone in order, never too many, and nobody alone on the last one', () => {
+  for (let n = 2; n <= 30; n++) for (const most of [8, 9]) {
+    const list = Array.from({ length: n }, (_, i) => i), pages = pagesOf(list, most);
+    assert.deepEqual(pages.flat(), list);
+    assert.ok(pages.every((page) => page.length > 1 && page.length <= most), `${n} people, ${pages.map((page) => page.length)}`);
+  }
 });
 
 test('awards only rank phones that report the number, and need two of them', () => {

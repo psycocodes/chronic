@@ -1,6 +1,6 @@
 // After the last slide: keep the slides, the film, or go and make a keepsake.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CardBack, Icon, Link, TitleBar, saveFile } from './ui.jsx';
+import { CardBack, Icon, Link, Pager, TitleBar, saveFile } from './ui.jsx';
 import { ReferenceDialog, liveCard, pictureOf } from './reference-player.jsx';
 import { FILM_H, FILM_W, canFilm, film, isAlive } from './lib/film.js';
 import { Share } from './share.jsx';
@@ -106,18 +106,21 @@ export function Gallery({ cards, name, friends }) {
   </>;
 }
 
-const ShareDialog = ({ card, files, onClose }) => <ReferenceDialog title={card.label} className="ref-site share-dialog" onClose={onClose}>
-  {({ requestClose }) => <section className="win"><TitleBar onClose={requestClose}>{card.label}</TitleBar><div className="win-body">{files ? <img src={files.url} alt={card.alt} /> : <CardBack />}<Share files={files} /></div></section>}
+const ShareDialog = ({ card, files, pager, onClose }) => <ReferenceDialog title={card.label} className="ref-site share-dialog" onClose={onClose}>
+  {({ requestClose }) => <section className="win"><TitleBar onClose={requestClose}>{card.label}</TitleBar><div className="win-body"><div>{files ? <img src={files.url} alt={card.alt} /> : <CardBack />}{pager}</div><Share files={files} /></div></section>}
 </ReferenceDialog>;
 
-/** A button that turns one card into a picture and offers the places to post it. */
-export function ShareCard({ card, name, children }) {
-  const [open, setOpen] = useState(false), [files, setFiles] = useState(null), [failed, setFailed] = useState(false);
-  const start = async () => {
-    setOpen(true); setFiles(null); setFailed(false);
-    try { setFiles(await makeFiles(card, name)); } catch { setOpen(false); setFailed(true); }
+/** A button that turns cards into pictures, one page at a time, and offers the places to post them. */
+export function ShareCard({ cards, name, children }) {
+  const [page, setPage] = useState(null), [files, setFiles] = useState([]), [failed, setFailed] = useState(false);
+  const turn = async (to) => {
+    setPage(to); setFailed(false);
+    if (files[to]) return;
+    try { const made = await makeFiles(cards[to], cards.length > 1 ? `${name}-${to + 1}` : name); setFiles((all) => Object.assign([...all], { [to]: made })); }
+    catch { setPage(null); setFailed(true); }
   };
-  return <><button type="button" className="btn" onClick={start}>{children}<Icon name="open" /></button>
+  return <><button type="button" className="btn" onClick={() => turn(0)}>{children}<Icon name="open" /></button>
     {failed && <p role="alert" className="form-error">The picture didn’t come out. Try again.</p>}
-    {open && <ShareDialog card={card} files={files} onClose={() => setOpen(false)} />}</>;
+    {cards[page] && <ShareDialog card={cards[page]} files={files[page]} onClose={() => { setPage(null); setFiles([]); }}
+      pager={<Pager page={page} count={cards.length} onTurn={turn} label="Pictures of the group" />} />}</>;
 }
