@@ -212,6 +212,8 @@ export function DeckPlayer({ cards, name, closing = false, onClose, exit, onEnd,
       event.preventDefault();
       if (event.key === 'ArrowRight') forward(); else gestureMove(visitRef.current.index - 1);
     }
+    // A focused button keeps its own Space.
+    if (event.key === ' ' && !event.target.closest('button, a')) { event.preventDefault(); if (!reduce) pause(); }
   };
   // Press and hold stops the clock; letting go carries on without changing slide.
   const hold = () => {
