@@ -31,19 +31,19 @@ function star(ctx, x, y, r, a) {
 }
 /** Lines on an endless floor above our heads, rolling towards the vanishing point behind the pieces. */
 function grid(ctx, ms) {
-  const vx = 600, vy = 1092;
-  ctx.lineWidth = 1.6;
-  const fade = ctx.createRadialGradient(vx, vy, 40, vx, vy, 1200);
-  fade.addColorStop(0, 'rgba(255,255,255,0)'); fade.addColorStop(.3, 'rgba(255,255,255,.45)'); fade.addColorStop(1, 'rgba(255,255,255,.8)');
-  ctx.strokeStyle = fade;
-  ctx.beginPath();
-  for (let k = -14; k <= 14; k++) { ctx.moveTo(vx, vy); ctx.lineTo(vx + (k * 262 - 78) * 1.1, vy - 1092 * 1.1); }
+  const vx = 600, vy = 1092, across = .24, deep = 5600;
+  // Both sets of lines fade by the same rule: how far they are above the horizon.
+  const strength = (d) => .5 * smooth((d - 120) / 460);
+  const fade = ctx.createLinearGradient(0, 0, 0, vy);
+  for (let i = 0; i <= 12; i++) fade.addColorStop(i / 12, `rgba(255,255,255,${strength(vy * (1 - i / 12))})`);
+  ctx.lineWidth = 1.6; ctx.strokeStyle = fade; ctx.beginPath();
+  for (let k = -36; k <= 36; k++) { ctx.moveTo(vx, vy); ctx.lineTo(vx + (k - .3) * across * vy, 0); }
   ctx.stroke();
   const roll = (ms / 2600) % 1;
-  for (let n = 6; n < 34; n++) {
-    const d = 5600 / (n + roll), y = vy - d;
+  for (let n = 5; n < 46; n++) {
+    const d = deep / (n + roll), y = vy - d;
     if (y < 0) continue;
-    ctx.strokeStyle = `rgba(255,255,255,${.42 * smooth((900 - d) / 260) * smooth(d / 240)})`;
+    ctx.strokeStyle = `rgba(255,255,255,${strength(d)})`;
     ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
   }
 }

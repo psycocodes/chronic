@@ -135,7 +135,8 @@ html:has(.xp-max[aria-pressed='true']) { overflow: hidden; }
 .ref-site.home .hero-go .btn.big:focus-visible { outline: 2px solid #251b4b; outline-offset: 3px; }
 @media (max-width: 620px) { .ref-site.home .hero-go .btn.big { min-width: 250px; } }
 .beside { position: static; display: inline-block; margin-left: .45em; font-size: .46em; letter-spacing: 0; vertical-align: .22em; color: #d31f74; animation: ref-write 620ms 700ms steps(18) both; }
-.hero-go .beside { position: absolute; left: 100%; bottom: -6px; margin-left: 20px; font-size: 38px; white-space: nowrap; }
+.hero h1 { position: relative; }
+.hero h1 .beside { position: absolute; right: 0; bottom: 100%; margin: 0 0 .1em; font-size: .4em; color: #3041b6; }
 .ask-dialog { width: min(480px, 100vw - 32px); min-height: 0; padding: 0; background: none; border: 0; box-shadow: none; }
 .ask-dialog .win-body { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 18px 20px; padding: 24px 22px 20px; }
 .ask-dialog h2 { font-size: 34px; line-height: .95; overflow-wrap: anywhere; }
@@ -240,7 +241,6 @@ body:has(dialog[open]) .crt-bend { display: none; } /* A story covers the page, 
 @media (min-width: 2300px) { .home { --c: 6px; --p: 10px; } }
 @media (min-width: 900px) and (max-width: 1239px) { .home { --c: 3px; --p: 5px; } }
 @media (max-width: 899px) {
-  .hero-go .beside { position: static; flex-basis: 100%; margin: 6px 0 0; text-align: center; }
   .how { height: calc(424 * var(--c)); }
   .how-burrows { background-image: url(/assets/home/burrows-tall.webp); background-size: calc(92 * var(--c)) auto; }
   .how h2 { top: calc(42 * var(--c)); font-size: calc(11.4 * var(--c)); }

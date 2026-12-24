@@ -41,9 +41,9 @@ export function ReferenceHome() {
       <Scenery clouds />
       <ReferenceNav />
       <main className="hero-body">
-        <h1 aria-label="How chronically online are you?"><span aria-hidden="true">{['How', 'chronically'].map((word, i) => <i key={word} style={{ '--i': i }}>{word} </i>)}<br /><i style={{ '--i': 2 }}><em>online</em> </i><i style={{ '--i': 3 }}>are </i><i style={{ '--i': 4 }}>you?</i></span></h1>
+        <h1 aria-label="How chronically online are you?"><span aria-hidden="true">{['How', 'chronically'].map((word, i) => <i key={word} style={{ '--i': i }}>{word} </i>)}<br /><i style={{ '--i': 2 }}><em>online</em> </i><i style={{ '--i': 3 }}>are </i><i style={{ '--i': 4 }}>you?</i></span><Hand id="home" className="beside" /></h1>
         <div className="hero-go"><Link to={myWrap ? '/wrap' : '/start'} className="btn big"><span>{myWrap ? 'Play my wrap' : 'Make my wrap'}</span><Icon name={myWrap ? 'play' : 'next'} /></Link>
-          <Link to="/room" className="btn big alt"><span>{Object.keys(store.rooms()).length ? 'My rooms' : 'Join a room'}</span><Icon name="join" /></Link><Hand id="home" className="beside" /></div>
+          <Link to="/room" className="btn big alt"><span>{Object.keys(store.rooms()).length ? 'My rooms' : 'Join a room'}</span><Icon name="join" /></Link></div>
       </main>
     </div>
 
