@@ -31,7 +31,7 @@ export function mount(host,data={}){
  report.append(defs,ink);drawer.append(img('drawer.webp','shell'),report);opening.append(drawer);
  const foot=img('footer.webp','footer'),customFoot=sv('svg',{viewBox:'0 0 768 78',class:'footer','aria-hidden':'true'});
  if(info.guides!==false)customFoot.append(sv('path',{d:'M26 10H742',fill:'none',stroke:'#faf7ee','stroke-width':2,'stroke-dasharray':'7 5'}));
- const footText=txt('',26,44,{fill:'#faf7ee','font-size':19,'font-family':'DM Sans,system-ui',lengthAdjust:'spacingAndGlyphs'});customFoot.append(footText);
+ const footText=txt('',26,44,{fill:'#20242a','font-size':19,'font-family':'DM Sans,system-ui',lengthAdjust:'spacingAndGlyphs'});customFoot.append(footText);
  const desktop=img('top.webp','desktop');
  art.append(img('floor.webp','ground'),opening,desktop);
  art.append(foot,customFoot);
