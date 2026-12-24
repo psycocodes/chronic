@@ -40,12 +40,14 @@ function lines(text) {
 function typing(rows) {
   const out = [[80, 'ratchet'], [330, 'ratchet']];
   let at = 760;
-  rows.forEach((row, i) => {
-    const step = i === 1 ? 110 : Math.max(25, Math.min(56, 860 / Math.max(1, row.length)));
-    [...row].forEach((letter, j) => { if (letter !== ' ') out.push([at + j * step, 'typebar']); });
-    at += Math.max(0, row.length - 1) * step;
-    if (i === 3) out.push([at + 60, 'bell']);
-    at += i === 3 ? 260 : 320;
+  rows.filter(Boolean).forEach((row, i, all) => {
+    const step = row === rows[1] ? 140 : Math.max(40, Math.min(72, 1250 / row.length));
+    [...row].forEach((letter, j) => out.push([at + j * step, letter === ' ' ? 'key' : 'typebar']));
+    at += (row.length - 1) * step;
+    // The bell at the end of the line, the lever, and the carriage running back. The last page is rolled up instead.
+    out.push([at + 60, 'bell'], [at + 130, 'ratchet']);
+    if (i === all.length - 1) out.push([at + 360, 'ratchet']); else out.push([at + 360, 'clunk']);
+    at += 430;
   });
   return out;
 }
