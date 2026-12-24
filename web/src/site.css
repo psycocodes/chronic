@@ -231,7 +231,10 @@ body:has(dialog[open]) .crt-bend { display: none; } /* A story covers the page, 
 
 /* Fish and bubbles belong to the scene at the top; everything below covers them. */
 .home :is(.how, .home-footer) { z-index: 2; }
-.home-footer { position: relative; text-align: center; background: #ffdfe9; padding-bottom: 34px; }
+/* The floor of the room sinks into the dark earth, and the credits stand on that part of it. */
+.home-footer { position: relative; text-align: center; color: #fbeed6; background: #1d120e; }
+.home-credits { position: relative; padding-bottom: 34px; }
+.home-footer .footer-nav { padding-bottom: 0; }
 @media (min-width: 1800px) { .home { --c: 5px; --p: 8px; } }
 @media (min-width: 2300px) { .home { --c: 6px; --p: 10px; } }
 @media (min-width: 900px) and (max-width: 1239px) { .home { --c: 3px; --p: 5px; } }
@@ -257,13 +260,14 @@ body:has(dialog[open]) .crt-bend { display: none; } /* A story covers the page, 
 @keyframes pal-hop { 0%, 83% { translate: 0 0; } 84% { translate: 0 calc(-1 * var(--p)); } 85% { translate: 0 calc(-2 * var(--p)); } 86% { translate: 0 calc(-3 * var(--p)); } 89% { translate: 0 calc(-2 * var(--p)); } 90% { translate: 0 calc(-1 * var(--p)); } 91%, 100% { translate: 0 0; } }
 @keyframes pal-pat { 0% { background-position-x: 75%; } 22% { background-position-x: 87.5%; } 36% { background-position-x: 100%; } 64% { background-position-x: 87.5%; } 80%, 100% { background-position-x: 75%; } }
 @keyframes heart { from { opacity: 0; transform: none; } 18% { opacity: 1; } 70% { opacity: 1; } to { opacity: 0; transform: translate(var(--drift), -76px); } }
-.home-footer p, .footer-makers > span { font: 400 clamp(24px, 3vw, 32px)/1 var(--ref-display); }
-.footer-makers { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px clamp(18px, 3vw, 36px); margin: 14px 0 34px; }
-.footer-makers > div { display: grid; justify-items: center; }
-.footer-makers b { margin-bottom: 8px; font: 400 clamp(38px, 5vw, 62px)/.95 var(--ref-display); color: #3041b6; }
-.footer-makers > span { align-self: start; padding-top: clamp(10px, 1.4vw, 22px); }
-.footer-makers a { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; font-size: 18px; }
-.footer-makers .icon { width: 24px; height: 24px; }
+.home-footer p, .footer-makers > span { font: 400 clamp(22px, 2.4vw, 30px)/1 var(--ref-display); }
+.footer-makers { display: grid; grid-template-columns: 1fr auto 1fr; gap: 0 clamp(8px, 2.4vw, 34px); max-width: 860px; margin: 8px auto 12px; padding: 0 16px; }
+.footer-makers > div { display: grid; grid-template-columns: auto auto; justify-content: center; justify-items: center; gap: 0 18px; }
+.footer-makers b { grid-column: 1 / -1; font: 400 clamp(20px, 6.1vw, 50px)/1 var(--ref-display); color: #ffd34d; }
+.footer-makers > span { padding-top: clamp(1px, 1.2vw, 16px); }
+.footer-makers a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 16px; }
+.footer-makers .icon { width: 22px; height: 22px; }
+@media (max-width: 699px) { .footer-makers > div { grid-template-columns: auto; } .footer-makers a { gap: 6px; font-size: clamp(13px, 3.9vw, 16px); } .home-footer .footer-nav { gap: 0 22px; } }
 
 .privacy section { display: grid; grid-template-columns: 48px 1fr; gap: 18px; padding: 8px 0 20px; }
 .privacy section + section { padding-top: 26px; border-top: 1px solid #aca899; }

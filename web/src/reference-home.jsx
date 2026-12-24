@@ -52,13 +52,13 @@ export function ReferenceHome() {
 
     <footer className="home-footer">
       <Den />
-      <p>Made with love from</p>
+      <div className="home-credits"><p>Made with love from</p>
       <div className="footer-makers">{makers.map(({ name, twitter }, i) => <Fragment key={name}>{i > 0 && <span>and</span>}<div>
         <b>@{name}</b>
         <a href={`https://github.com/${name}`} aria-label={`${name} on GitHub`}><Icon name="github" />{name}</a>
         <a href={`https://x.com/${twitter}`} aria-label={`${twitter} on Twitter`}><Icon name="twitter" />{twitter}</a>
       </div></Fragment>)}</div>
-      <FooterNav />
+      <FooterNav /></div>
     </footer>
   </div><LensBubble /></>;
 }
