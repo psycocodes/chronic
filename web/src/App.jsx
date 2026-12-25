@@ -8,9 +8,10 @@ import { isPhoto } from './lib/photo.js';
 import { AvatarPicker, ChangeFace } from './face.jsx';
 import { MAX_MEMBERS, MEMBER_RE, ROOM_RE, newMemberId } from './lib/sanitize.js';
 import { memberOf, referenceDeck } from './lib/reference-deck.js';
+import { renameInRooms } from './lib/rename.js';
 import { FooterNav, ReferenceHome, ReferenceNav } from './reference-home.jsx';
 import { SITE, titleOf } from './lib/pages.js';
-import { ReferenceStory, useWarmDeck } from './reference-player.jsx';
+import { ReferenceDialog, ReferenceStory, useWarmDeck } from './reference-player.jsx';
 import Room from './Room.jsx';
 import { CodeScreen } from './crt.jsx';
 import { Gallery } from './gallery.jsx';
@@ -64,8 +65,8 @@ function RoomDoor() {
   </Shell>;
 }
 
-/** Every room this browser made or joined, newest first. The codes are kept here; who's in them comes from the server. */
-function MyRooms({ start }) {
+/** Every room this browser made or joined, newest first. The codes are kept here; who's in them comes from the server. `faces` are my own, by code, where I've just changed it. */
+function MyRooms({ start, faces }) {
   const [rooms, setRooms] = useState(() => Object.entries(store.rooms()).reverse().map(([code, { publicId }]) => ({ code, publicId })));
   useEffect(() => {
     let alive = true;
@@ -83,7 +84,7 @@ function MyRooms({ start }) {
     {rooms.length > 0 && <ul>{rooms.map(({ code, publicId, members, gone, failed }) => {
       const mine = members?.find((m) => m.id === publicId), out = gone || (members && !mine);
       return <li key={code}><Link to={`/r/${code}`}><b>{code}</b>
-        <span>{members?.slice(0, 6).map((m) => <Avatar key={m.id} name={avatarOf(m)} size={40} />)}</span>
+        <span>{members?.slice(0, 6).map((m) => <Avatar key={m.id} name={(m.id === publicId && faces?.[code]) || avatarOf(m)} size={40} />)}</span>
         <small>{gone ? 'This room is gone.' : failed ? 'Couldn’t check who’s in it.' : !members ? 'Looking…' : !mine ? 'You’re not in this one any more.' : `${members.length === 1 ? 'Just you' : `${members.length} people`}${mine.host ? ' · You’re the host' : ''}`}</small></Link>
         {out && <button type="button" className="link" onClick={() => forget(code)}><Icon name="close" />Take off the list</button>}</li>;
     })}</ul>}
@@ -458,11 +459,61 @@ function Locked({ room, rooms }) {
     <div className="win-body"><span className={`locked-art is-${title.split('.')[0]}`} aria-hidden="true">{art}<b><Icon name="lock" /></b></span><strong>{name}</strong></div></li>)}</ul>;
 }
 
+/** Who the page is about, and the way to change that. */
+function NameTag({ p, named, onSave, onRooms }) {
+  const [open, setOpen] = useState(false);
+  return <div className="me-row"><button type="button" className="me-tag" aria-label={named ? `${p.name}. Change my name or face` : undefined} onClick={() => setOpen(true)}>
+    <Avatar name={avatarOf(p)} size={40} /><b>{named ? p.name : 'Add your name and face'}</b><Icon name="edit" /></button>
+    {open && <NameDialog p={p} named={named} onSave={onSave} onRooms={onRooms} onClose={() => setOpen(false)} />}</div>;
+}
+
+/** Nothing changes until Save. The rooms get only the name and face, never newer numbers. */
+function NameDialog({ p, named, onSave, onRooms, onClose }) {
+  const [name, setName] = useState(named ? p.name : ''), [avatar, setAvatar] = useState(() => avatarOf(p));
+  const [rooms] = useState(() => Object.entries(store.rooms()));
+  // A card joined on another device can only be changed there.
+  const mine = rooms.filter(([, { memberId }]) => memberId), elsewhere = rooms.filter(([, { memberId }]) => !memberId).map(([code]) => code);
+  const [also, setAlso] = useState(true), [cropping, setCropping] = useState(false), [busy, setBusy] = useState(false), [failed, setFailed] = useState([]);
+  const here = useRef(false);
+  useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
+  const send = async (list, done) => {
+    setBusy(true);
+    const left = await renameInRooms(Object.fromEntries(list), { name: name.trim(), avatar });
+    onRooms(list.map(([code]) => code).filter((code) => !left.includes(code)), avatar);
+    if (!here.current) return;
+    setBusy(false); setFailed(left);
+    if (!left.length) done();
+  };
+  const save = (event, done) => {
+    event.preventDefault();
+    onSave({ name: name.trim(), avatar });
+    if (also && mine.length) send(mine, done); else done();
+  };
+  return <ReferenceDialog title="Change my name or face" className="ref-site name-dialog" onClose={onClose}>
+    {({ requestClose }) => <section className="win"><TitleBar onClose={requestClose}>name_and_face</TitleBar>
+      {failed.length > 0 ? <div className="win-body">
+        <p role="alert">Your name and face are changed here, but not in {failed.length > 1 ? 'rooms' : 'room'} <b>{failed.join(', ')}</b>. Check your connection and try again.</p>
+        <div className="name-go"><button type="button" className="btn" autoFocus disabled={busy} onClick={() => send(mine.filter(([code]) => failed.includes(code)), requestClose)}>{busy ? 'Trying again…' : 'Try again'}<Icon name="retry" /></button>
+          <button type="button" className="btn quiet" onClick={requestClose}>Close<Icon name="close" /></button></div>
+      </div> : <form className="win-body" onSubmit={(event) => save(event, requestClose)}>
+        <div className="name-top"><Avatar name={avatar} size={76} /><div className="name-field"><label className="field">Your name<input required maxLength={24} autoComplete="given-name" value={name} onChange={(event) => setName(event.target.value)} pattern=".*\S.*" title="Type a name" placeholder="What your friends call you" /></label>
+          <NameIdea onClick={() => { setName(randomName(name, p)); setAvatar(randomAvatar(avatar, p)); }}>Shuffle both</NameIdea></div></div>
+        <AvatarPicker value={avatar} onChange={setAvatar} onCrop={setCropping} note={!rooms.length} />
+        {mine.length > 0 && <label className="name-rooms"><input type="checkbox" checked={also} onChange={(event) => setAlso(event.target.checked)} />Change it in my rooms too</label>}
+        {elsewhere.length > 0 && <p>You joined {elsewhere.length > 1 ? 'rooms' : 'room'} <b>{elsewhere.join(', ')}</b> on another device. Change it there.</p>}
+        {/* Out of the way while a photo is being cut out: that has its own two buttons, and saving then would lose it. */}
+        <div className="name-go" hidden={cropping}><button type="submit" className="btn" disabled={busy || cropping}>{busy ? 'Saving…' : 'Save'}<Icon name="keep" /></button>
+          <button type="button" className="btn quiet" onClick={requestClose}>Cancel<Icon name="close" /></button></div>
+      </form>}</section>}
+  </ReferenceDialog>;
+}
+
 /** Somebody's own page. The next thing to do is on top: play the wrap, then make a keepsake, then compare with friends. */
 function Me() {
   const [p, setP] = useState(store.me);
   // Read once, so no window moves while somebody is using it.
   const [stage] = useState(store.stage), [left] = useState(store.at);
+  const [faces, setFaces] = useState({});
   const still = useSettled(p), shown = useMemo(() => (still ? referenceDeck(redact(still)) : []), [still]);
   const cards = useMemo(() => (p ? referenceDeck(redact(p)) : []), [p]);
   const ready = useWarmDeck(cards);
@@ -487,15 +538,13 @@ function Me() {
   }
   const onPhone = platform() !== 'desktop';
   const named = p.name.trim() && p.name !== 'you';
-  const face = <details open={!named}><summary>Change my name or face</summary>
-    <div className="me-edit"><div className="name-field"><label className="field">Your name<input maxLength={24} value={p.name === 'you' ? '' : p.name} placeholder="What your friends call you" onChange={(e) => update({ name: e.target.value || 'you' })} /></label><NameIdea onClick={() => update({ name: randomName(p.name, p), avatar: randomAvatar(avatarOf(p), p) })}>Shuffle both</NameIdea></div>
-      <AvatarPicker value={avatarOf(p)} onChange={(avatar) => update({ avatar })} /></div>
-  </details>;
+  const tag = <NameTag p={p} named={named} onSave={update} onRooms={(codes, avatar) => setFaces((all) => ({ ...all, ...Object.fromEntries(codes.map((code) => [code, avatar])) }))} />;
   const old = p.src === 'android' && p.sharesTotal == null && <p className="old-app"><b>Some of your slides are missing.</b> The Chronic app on your phone is an old version that doesn’t send everything. <Link to="/connect/android">Get the new one</Link> and make your wrap again.</p>;
   if (stage === 'play') {
     const rooms = Object.keys(store.rooms()).length > 0, play = left ? 'Keep watching' : onPhone ? 'Open on this phone' : 'Play my wrap';
     return <Shell step={2}>
       <h1>{named ? <><Who name={p.name} />, it’s<br /><em>wrapped</em>.</> : <>It’s all<br /><em>wrapped</em>.</>}<Hand id="ready" className="beside" /></h1>
+      <div className="rewatch">{tag}</div>
       <Window title="your_wrap.exe" className="ready-window">
         <div className="ready">
           <Link to="/wrap" className="player" aria-label={left ? play : 'Play my wrap'}>
@@ -511,20 +560,20 @@ function Me() {
             <div className="ready-actions"><Link to="/wrap" className="btn">{play}<Icon name="play" /></Link>{onPhone && <SendToComputer p={p} />}</div>
           </div>
         </div>
-        {old}{face}
+        {old}
       </Window>
       <Locked room={store.pending()} rooms={rooms} />
-      {rooms && <MyRooms />}
+      {rooms && <MyRooms faces={faces} />}
     </Shell>;
   }
   const keepsake = <Suspense key="keepsake" fallback={<section className="win kept" />}><Kept me={still} /></Suspense>;
-  const rooms = <MyRooms key="rooms" start={<Friends label="Start a room" />} />;
+  const rooms = <MyRooms key="rooms" faces={faces} start={<Friends label="Start a room" />} />;
   return <Shell step={stage === 'friends' ? 3 : 2}>
     <h1>That was<br /><em>your {p.year ? 'year' : `${p.days} days`}</em>.</h1>
-    <div className="rewatch"><Link to="/wrap" className="btn quiet">Rewatch my wrap<Icon name="retry" /></Link>{onPhone && <SendToComputer p={p} />}</div>
+    <div className="rewatch">{tag}<Link to="/wrap" className="btn quiet">Rewatch my wrap<Icon name="retry" /></Link>{onPhone && <SendToComputer p={p} />}</div>
     {stage === 'friends' ? [rooms, keepsake] : [keepsake, rooms]}
     <Gallery cards={shown} name={`chronic-${still.name}`} fresh={<Link to={`/connect/${p.src === 'ios' ? 'ios' : 'android'}`} className="btn quiet">Get new numbers from my phone<Icon name="turn" /></Link>}>
-      {old}{face}
+      {old}
       <details><summary>Choose what your cards say</summary>
         <p>Show an app’s name, swap it for its category, or hide it. Hidden time still counts in your total. Dating and money apps start as a category.</p>
         <ul className="app-list">{rows.map((a) => <li key={a.name}><i style={{ background: CATS[a.cat].color }} /><b>{a.name}</b><span>{a.daily == null ? '' : `${fmt(a.daily)} a day`}</span>

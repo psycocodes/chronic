@@ -2,6 +2,7 @@ import { strict as assert } from 'node:assert';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import { demoRoom } from './demo.js';
+import { renameInRooms } from './rename.js';
 import { newMemberId, publicIdOf } from './sanitize.js';
 
 // The blob store, in memory.
@@ -80,4 +81,25 @@ test('the host can lock, name and close the room, and nobody else can', async ()
   assert.equal((await send(DELETE, { code, memberId: host.memberId, all: true })).status, 200);
   assert.equal([...globalThis.blobs.keys()].filter((path) => path.includes(code)).length, 0);
   assert.equal((await send(POST, { code, member: cy })).status, 404);
+});
+
+test('a new name and face reach my rooms, and nothing else there changes', async () => {
+  const [ana, bo] = demoRoom(), face = { name: 'Ana B', avatar: 'wolf' }, posts = [];
+  const host = await (await send(POST, { member: ana })).json();
+  const guest = await (await send(POST, { member: bo })).json(), mine = await (await send(POST, { code: guest.code, member: ana })).json();
+  const out = await (await send(POST, { member: bo })).json(), before = await look(host.code);
+  const rooms = { [host.code]: host, [guest.code]: mine, [out.code]: mine, GONE22: mine, DOWN22: mine };
+  const ask = async (url, init) => {
+    if (url.includes('DOWN22')) throw new TypeError('offline');
+    if (init.method === 'POST') posts.push(JSON.parse(init.body));
+    return (init.method === 'POST' ? POST : GET)(new Request('https://x.test' + url, init));
+  };
+  assert.deepEqual(await renameInRooms(rooms, face, ask), ['DOWN22']);
+  const still = ({ joinedAt: _, ...card }) => card;
+  assert.deepEqual((await look(host.code)).map(still), before.map((card) => still({ ...card, ...face })));
+  assert.deepEqual((await look(guest.code)).map((m) => m.name).sort(), [bo.name, 'Ana B'].sort());
+  // Never put back into a room we're not in, and nothing but the card is sent.
+  assert.deepEqual((await look(out.code)).map((m) => m.id), [out.publicId]);
+  assert.deepEqual(posts.map((post) => post.code).sort(), [host.code, guest.code].sort());
+  assert.ok(posts.every(({ member }) => !('id' in member || 'joinedAt' in member || 'host' in member)));
 });

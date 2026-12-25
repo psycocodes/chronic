@@ -4,6 +4,7 @@ import { AVATARS, AVATAR_NAMES, avatarOf, randomAvatar } from './lib/avatars.js'
 import { cropBox, isPhoto, savePhoto } from './lib/photo.js';
 
 const middle = { x: .5, y: .5, zoom: 1 };
+const hasFile = (event) => event.dataTransfer.types.includes('Files');
 const nudges = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
 /** Drag the picture under the circle, zoom, done. It never leaves the browser from here. */
@@ -40,21 +41,38 @@ function Crop({ file, onDone, onCancel }) {
   </div>;
 }
 
-export function AvatarPicker({ value, onChange }) {
-  const [file, setFile] = useState(null);
+/** `onCrop` hears when a photo is being cut out and when that's over. */
+export function AvatarPicker({ value, onChange, onCrop, note = true }) {
+  const [file, setFile] = useState(null), [over, setOver] = useState(false), [wrong, setWrong] = useState(false);
   // Stays on offer after another face is picked, until it's removed or the page closes.
   const [mine, setMine] = useState(isPhoto(value) ? value : null);
   const picker = useRef(null);
   const choose = () => picker.current.click();
-  return <fieldset className="avatar-picker"><legend>Pick your face</legend>
-    <input ref={picker} type="file" accept="image/*" hidden onChange={(event) => { const [one] = event.target.files; event.target.value = ''; if (one) setFile(one); }} />
-    {file ? <Crop file={file} onCancel={() => setFile(null)} onDone={(photo) => { setMine(photo); setFile(null); onChange(photo); }} />
+  const open = (one) => { setFile(one); setWrong(false); onCrop?.(Boolean(one)); };
+  // A file let go beside the picker would make the browser leave the page and open it.
+  useEffect(() => {
+    const hold = (event) => { if (event.defaultPrevented || !hasFile(event)) return; event.preventDefault(); event.dataTransfer.dropEffect = 'none'; };
+    window.addEventListener('dragover', hold); window.addEventListener('drop', hold);
+    return () => { window.removeEventListener('dragover', hold); window.removeEventListener('drop', hold); };
+  }, []);
+  const drop = (event) => {
+    if (!hasFile(event)) return;
+    event.preventDefault(); setOver(false);
+    const [one] = event.dataTransfer.files;
+    if (one?.type.startsWith('image/')) open(one); else setWrong(true);
+  };
+  return <fieldset className={`avatar-picker${over ? ' is-over' : ''}`}
+    onDrop={drop} onDragOver={(event) => { if (hasFile(event)) { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; setOver(true); } }}
+    onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOver(false); }}>
+    <legend>Pick your face</legend>
+    <input ref={picker} type="file" accept="image/*" hidden onChange={(event) => { const [one] = event.target.files; event.target.value = ''; if (one) open(one); }} />
+    {file ? <Crop file={file} onCancel={() => open(null)} onDone={(photo) => { setMine(photo); open(null); onChange(photo); }} />
       : <div className="face-list">
         {mine ? <button type="button" aria-pressed={value === mine} aria-label="Your photo" title="Your photo" onClick={() => onChange(mine)}><Avatar name={mine} /></button>
           : <button type="button" className="face-add" onClick={choose}><Icon name="photo" />Use my photo</button>}
         {AVATARS.map((name) => <button key={name} type="button" aria-pressed={value === name} aria-label={AVATAR_NAMES[name]} title={AVATAR_NAMES[name]} onClick={() => onChange(name)}><Avatar name={name} sprite /></button>)}</div>}
     {mine && !file && <div className="face-mine"><button type="button" className="link" onClick={choose}><Icon name="photo" />Change photo</button><button type="button" className="link" onClick={() => { setMine(null); if (value === mine) onChange(randomAvatar()); }}><Icon name="bin" />Remove photo</button></div>}
-    <p className="face-note">People in your rooms will see it.</p>
+    {wrong ? <p role="alert" className="face-note form-error">That isn’t a picture. Try a JPG or PNG.</p> : note && <p className="face-note">People in your rooms will see it.</p>}
   </fieldset>;
 }
 

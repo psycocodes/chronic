@@ -139,7 +139,17 @@ html:has(.xp-max[aria-pressed='true']) { overflow: hidden; }
 .beside { position: static; display: inline-block; margin-left: .45em; font-size: .46em; letter-spacing: 0; vertical-align: .22em; color: #d31f74; animation: ref-write 620ms 700ms steps(18) both; }
 .hero h1 { position: relative; }
 .hero h1 .beside { position: absolute; right: 0; bottom: 100%; margin: 0 0 .1em; font-size: .4em; color: #3041b6; }
-.ask-dialog { width: min(480px, 100vw - 32px); min-height: 0; padding: 0; background: none; border: 0; box-shadow: none; }
+.ask-dialog, .name-dialog { width: min(480px, 100vw - 32px); min-height: 0; padding: 0; background: none; border: 0; box-shadow: none; }
+.name-dialog { width: min(640px, 100vw - 18px); } .name-dialog p { margin: 0; font-size: 17px; line-height: 1.35; }
+.name-top { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 18px; }
+.name-go { display: flex; flex-wrap: wrap; gap: 10px 12px; } .name-go[hidden] { display: none; }
+.name-rooms { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 17px; }
+.name-rooms input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: #1b4fc4; }
+/* The person's face and name by the heading of their page. A row of its own, so a longer name moves nothing. */
+.me-row { flex: 1 0 100%; min-width: 0; }
+.me-tag { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; min-height: 50px; padding: 4px 12px 4px 5px; color: #251b4b; background: #fffbea; border: 1.5px solid #251b4b; }
+.me-tag:hover { background: #e6ecff; } .me-tag .icon { flex: none; width: 22px; height: 22px; color: #1b4fc4; }
+.me-tag b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 25px/1.2 var(--ref-display); }
 .ask-dialog .win-body { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 18px 20px; padding: 24px 22px 20px; }
 .who { --room: 100vw - 40px; font-size: min(1em, calc((var(--room)) * 2.8 / var(--n))); }
 .ask-dialog .who { --room: min(480px, 100vw - 32px) - 160px; }
@@ -332,6 +342,7 @@ body:has(dialog[open]) .crt-glass.is-flat { visibility: visible; }
 @keyframes face { from { transform: rotateY(110deg) scale(.8); } }
 .start-fields { display: grid; gap: 22px; min-width: 0; }
 .avatar-picker { min-width: 0; padding: 0; border: 0; }
+.avatar-picker.is-over { outline: 2px dashed #3041b6; outline-offset: 8px; } .is-over .face-add { background: #e6ecff; }
 .avatar-picker legend { padding: 0; margin-bottom: 9px; font: 700 17px/1.2 var(--ref-body); }
 .name-field { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; }
 .face-list { display: flex; flex-wrap: wrap; gap: 9px; max-height: 214px; padding: 7px; margin: 0 -7px; overflow-y: auto; }
@@ -466,7 +477,6 @@ body:has(dialog[open]) .crt-glass.is-flat { visibility: visible; }
 .player-bar { display: flex; align-items: center; gap: 14px; } .player-bar .xp-progress { flex: 1; } .player-bar span { flex: none; font-size: 16px; }
 .ready-copy { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; gap: 18px clamp(18px, 4vw, 44px); padding-top: 6px; }
 .site-main .ready-copy p { font-size: 21px; }
-.me-edit { display: grid; gap: 18px; padding-bottom: 8px; }
 .app-list { margin: 14px 0 0; padding: 0; list-style: none; }
 .app-list li { display: grid; grid-template-columns: 13px minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px dashed #251b4b4d; }
 .app-list i { width: 13px; height: 13px; border: 1px solid #251b4b; }
