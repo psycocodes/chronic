@@ -286,7 +286,7 @@ body:has(dialog[open]) .crt-glass.is-flat { visibility: visible; }
 
 /* Fish and bubbles belong to the scene at the top; everything below covers them. */
 .home :is(.how, .home-footer) { z-index: 2; }
-.home-footer { position: relative; text-align: center; color: #fbeed6; background: #1d120e; }
+.home-footer { position: relative; text-align: center; color: #fbeed6; background: #1d120e; box-shadow: 0 240px #1d120e; } /* Some in-app browsers leave room under the page. */
 .home-credits { position: relative; padding-bottom: 34px; }
 .home-footer .footer-nav { padding-bottom: 0; }
 @media (min-width: 1800px) { .home { --c: 5px; --p: 8px; } }
