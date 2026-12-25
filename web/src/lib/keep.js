@@ -17,3 +17,10 @@ const run = async (mode, act) => {
 };
 export const recall = (key) => run('readonly', (kept) => kept.get(key));
 export const keep = (key, value) => run('readwrite', (kept) => kept.put(value, key));
+/** Somebody changed their name, and their keepsakes are kept under it. Whatever the new name already has stays. */
+export async function carry(from, to) {
+  for (const part of ['designs', 'photos']) {
+    const was = await recall(`${from}:${part}`);
+    if (was && !await recall(`${to}:${part}`)) await keep(`${to}:${part}`, was);
+  }
+}

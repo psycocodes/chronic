@@ -49,11 +49,11 @@ function grid(ctx, ms) {
 
 export function puzzleScene({ total, daily, words }, [sheet]) {
   const back = sky(), all = total == null ? order : [...order, FREE];
-  const letter = (ctx, value, caption, x, y, most) => {
+  const letter = (ctx, value, caption, x, y, most, size = 78) => {
     ctx.fillStyle = '#10212b'; ctx.textAlign = 'center';
-    ctx.font = '78px Pixelta'; const w = ctx.measureText(value).width;
-    ctx.font = `${Math.min(78, 78 * most / w)}px Pixelta`; ctx.fillText(value, x, y);
-    ctx.font = "700 25px 'DM Sans'"; caption.forEach((line, i) => ctx.fillText(line, x, y + 34 + i * 27));
+    ctx.font = `${size}px Pixelta`; const w = ctx.measureText(value).width;
+    ctx.font = `${Math.min(size, size * most / w)}px Pixelta`; ctx.fillText(value, x, y);
+    ctx.font = "700 25px 'DM Sans'"; caption.forEach((line, i) => ctx.fillText(line, x, y + size * .44 + i * 27));
   };
   // The last piece has a soft shadow while it is in the air, drawn once.
   const [fx, fy, fw, fh] = PIECES[FREE], shade = Object.assign(document.createElement('canvas'), { width: fw + 120, height: fh + 120 }), sc = shade.getContext('2d');
@@ -64,7 +64,7 @@ export function puzzleScene({ total, daily, words }, [sheet]) {
     if (high > .01) { ctx.globalAlpha = .75 * Math.min(1, high * 3); ctx.drawImage(shade, -w / 2 - 60 + 40 * high, -h / 2 - 60 + 70 * high); ctx.globalAlpha = 1; }
     ctx.drawImage(sheet, sx, sy, w, h, -w / 2, -h / 2, w, h);
     if (glow > .01) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = glow * .34; ctx.drawImage(sheet, sx, sy, w, h, -w / 2, -h / 2, w, h); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
-    if (i === DAILY) letter(ctx, daily, ['a day'], -1, 26, 200);
+    if (i === DAILY) letter(ctx, daily, ['a day'], 0, 12, 200, 62);
     if (i === FREE) letter(ctx, total, [words], -8, 8, 164);
     ctx.restore();
   };

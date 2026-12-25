@@ -142,13 +142,13 @@ export async function liveCard(card) {
 // Seconds on screen: the motion, then time to read. Slides not listed get 7.
 const seconds = { 2: 9, 3: 8.5, 8: 11, 9: 8.5, 14: 9.5, 15: 8.5, blend: 9 };
 
-export function DeckPlayer({ cards, name, closing = false, onClose, exit, onEnd, debug = false }) {
-  const [visit, setVisit] = useState({ index: 0, run: true, key: 0, wipe: null });
+export function DeckPlayer({ cards, name, closing = false, onClose, exit, onEnd, start = 0, onSlide, debug = false }) {
+  const [visit, setVisit] = useState(() => ({ index: Math.min(start, cards.length - 1), run: true, key: 0, wipe: null }));
   const [paused, setPaused] = useState(false);
   const [held, setHeld] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const visited = useRef(new Set([cards[0].id]));
+  const visited = useRef(new Set([cards[visit.index].id]));
   const visitRef = useRef(visit);
   const press = useRef({ timer: 0, held: false });
   const reduce = useReduced();
@@ -161,6 +161,7 @@ export function DeckPlayer({ cards, name, closing = false, onClose, exit, onEnd,
   const animate = visit.run && !paused && !reduce && !closing;
   const auto = !debug && !reduce;
   useLayoutEffect(() => { visitRef.current = visit; }, [visit]);
+  useEffect(() => { onSlide?.(visit.index); }, [onSlide, visit.index]);
 
   const move = (index) => {
     const from = visitRef.current;

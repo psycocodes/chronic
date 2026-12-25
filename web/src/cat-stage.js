@@ -183,7 +183,7 @@ export async function mountCat(canvas, { name, stage = false, animate = false, u
   const reach = Math.max(...model.parts.filter((part) => !/^note/.test(part.name)).flatMap((part) => part.at.filter((_, i) => i % 3 === 0)));
   const poses = gl.getUniformLocation(cat.program, 'pose');
   const pose = (t) => {
-    const moves = poseOf(name, t), body = bend([0, 0, 0], moves.all), all = [];
+    const moves = poseOf(name, t, !stage), body = bend([0, 0, 0], moves.all), all = [];
     // A parent always comes before its children.
     model.parts.forEach((part, i) => { all[i] = times(part.parent ? all[index.get(part.parent)] : body, bend(part.pivot, moves[part.name])); });
     return new Float32Array(all.flat());

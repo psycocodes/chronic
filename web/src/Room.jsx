@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Avatar, CardBack, Hand, Icon, Link, Pager, QR, TitleBar, go, store, Who } from './ui.jsx';
-import { CreateRoom, Window } from './App.jsx';
+import { CreateRoom, PlayFirst, Window } from './App.jsx';
 import { FooterNav, ReferenceNav } from './reference-home.jsx';
 import { ReferenceArt } from './reference-art.jsx';
 import { ReferenceDialog, ReferenceStory } from './reference-player.jsx';
@@ -42,6 +42,8 @@ export default function Room({ code }) {
   const { publicId: myId, memberId: myKey } = store.rooms()[code] || {};
   const me = store.me();
   const link = `${location.origin}/r/${code}`;
+  // Invited before playing their own wrap: it's waiting for them on their page.
+  useEffect(() => { if (store.me() && !store.seen() && !store.rooms()[code]) store.setPending(code); }, [code]);
 
   // Every look reads everyone's card, and the store allows a limited number of reads a month. So the room is only loaded
   // when it's opened, refreshed or changed from here, and when someone comes back to it after a minute or more.
@@ -176,6 +178,7 @@ export default function Room({ code }) {
           <p><b>{twin.name}</b> is already in this room with almost the same numbers as yours.</p>
           <p className="room-links"><button className="btn" onClick={() => { store.setRoom(code, undefined, twin.id); store.setPending(null); setState((s) => ({ ...s })); }}>Yes, that’s me<Icon name="join" /></button><button className="btn quiet" onClick={() => setNotMe(true)}>No, that’s someone else<Icon name="next" /></button></p></div></>
           : state.locked ? <div><h2>This room is locked.</h2><p>The host isn’t letting anyone new in. Ask them to unlock it, then refresh.</p></div>
+          : me && !store.seen() ? <><Avatar name={avatarOf(me)} size={110} /><div><h2>First, your wrap, <Who name={me.name} />.</h2><p>Then you can jump in.</p><PlayFirst /></div></>
           : me ? <><Avatar name={avatarOf(me)} size={110} /><div><h2>{myId ? 'You’re not in this room any more.' : <>Jump in, <Who name={me.name} />.</>}</h2>
           <p>The room will see your daily average ({fmt(me.dailySecs)}), your categories, and the app names you chose to show. <Link to="/me">Change what’s shown</Link></p>
           <ChangeFace onChange={() => setState((s) => ({ ...s }))} />
@@ -186,7 +189,7 @@ export default function Room({ code }) {
       {compare && <Together code={code} members={members} myId={myId} whole={whole} />}
       {mine && me && <div className="room-end"><h2>New numbers?</h2><p>{myKey ? 'Your card here is a snapshot. Connect your phone again or change your face whenever you like, then update it.' : 'Your card here is a snapshot. You can update it on the device you joined with.'}</p>
           {myKey && <ChangeFace />}
-          <p className="room-links">{myKey && <button className="btn" onClick={join} disabled={joining}>{joining ? 'Updating…' : 'Update my card'}<Icon name="retry" /></button>}<CreateRoom label="Start another room" className="link" /></p></div>}
+          <p className="room-links">{myKey && store.seen() && <button className="btn" onClick={join} disabled={joining}>{joining ? 'Updating…' : 'Update my card'}<Icon name="retry" /></button>}<CreateRoom label="Start another room" className="link" /></p></div>}
     </main>
     <FooterNav />
     {asking && <ReferenceDialog title={asking === 'close' ? 'Close the room' : `Remove ${asking.name}`} className="ref-site ask-dialog" onClose={() => setAsking(null)}>

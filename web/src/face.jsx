@@ -52,7 +52,7 @@ export function AvatarPicker({ value, onChange }) {
       : <div className="face-list">
         {mine ? <button type="button" aria-pressed={value === mine} aria-label="Your photo" title="Your photo" onClick={() => onChange(mine)}><Avatar name={mine} /></button>
           : <button type="button" className="face-add" onClick={choose}><Icon name="photo" />Use my photo</button>}
-        {AVATARS.map((name) => <button key={name} type="button" aria-pressed={value === name} aria-label={AVATAR_NAMES[name]} title={AVATAR_NAMES[name]} onClick={() => onChange(name)}><Avatar name={name} /></button>)}</div>}
+        {AVATARS.map((name) => <button key={name} type="button" aria-pressed={value === name} aria-label={AVATAR_NAMES[name]} title={AVATAR_NAMES[name]} onClick={() => onChange(name)}><Avatar name={name} sprite /></button>)}</div>}
     {mine && !file && <div className="face-mine"><button type="button" className="link" onClick={choose}><Icon name="photo" />Change photo</button><button type="button" className="link" onClick={() => { setMine(null); if (value === mine) onChange(randomAvatar()); }}><Icon name="bin" />Remove photo</button></div>}
     <p className="face-note">People in your rooms will see it.</p>
   </fieldset>;

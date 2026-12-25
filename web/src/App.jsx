@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, QR, go, usePath, store, Avatar, Hand, Icon, TitleBar, APK, androidConnect, iosRun, platform, SHORTCUT_ICLOUD, SHORTCUT_NAME, Who } from './ui.jsx';
+import { CardBack, Link, QR, go, usePath, store, Avatar, Hand, Icon, TitleBar, APK, androidConnect, iosRun, platform, SHORTCUT_ICLOUD, SHORTCUT_NAME, Who } from './ui.jsx';
 import { rawFromHash, parseHash, normalize, redact, fmt, textToB64url, b64ToText } from './lib/payload.js';
 import { newPairCode, newTypedCode, fromTyped, isPairCode, sendWrap, receiveWrap, forgetWrap } from './lib/pair.js';
 import { SENSITIVE, CATS } from './lib/categories.js';
@@ -9,17 +9,19 @@ import { AvatarPicker, ChangeFace } from './face.jsx';
 import { MAX_MEMBERS, MEMBER_RE, ROOM_RE, newMemberId } from './lib/sanitize.js';
 import { memberOf, referenceDeck } from './lib/reference-deck.js';
 import { FooterNav, ReferenceHome, ReferenceNav } from './reference-home.jsx';
-import { titleOf } from './lib/pages.js';
+import { SITE, titleOf } from './lib/pages.js';
 import { ReferenceStory, useWarmDeck } from './reference-player.jsx';
 import Room from './Room.jsx';
 import { CodeScreen } from './crt.jsx';
 import { Gallery } from './gallery.jsx';
+import { sameWrap } from './lib/stage.js';
 import { finaleCard } from './lib/finale.js';
 import { placeOf, sound } from './sound.js';
 import { Scenery } from './scenery.jsx';
 import { Stepper, Phones, CopyText, AndroidScreens, IosScreens } from './onboard.jsx';
 
 const Studio = lazy(() => import('./keepsake.jsx'));
+const Kept = lazy(() => import('./keepsake.jsx').then((module) => ({ default: module.Kept })));
 const Debug = import.meta.env.DEV ? lazy(() => import('./debug.jsx')) : null;
 
 export default function App() {
@@ -28,7 +30,7 @@ export default function App() {
   const room = path.match(/^\/r\/([A-Za-z2-9]{6})$/)?.[1]?.toUpperCase();
   if (room) return <Room key={room} code={room} />;
   if (path === '/debug' && Debug) return <Suspense><Debug /></Suspense>;
-  const pages = { '/': ReferenceHome, '/start': Start, '/connect/android': ConnectAndroid, '/connect/ios': ConnectIos, '/import': Import, '/me': Me, '/wrap': Wrap, '/done': Done, '/keepsake': Keepsake, '/downloads': ConnectAndroid, '/room': RoomDoor, '/pc': PhoneDoor, '/privacy': Privacy };
+  const pages = { '/': ReferenceHome, '/start': Start, '/connect/android': ConnectAndroid, '/connect/ios': ConnectIos, '/import': Import, '/me': Me, '/wrap': Wrap, '/done': Me, '/keepsake': Keepsake, '/downloads': ConnectAndroid, '/room': RoomDoor, '/pc': PhoneDoor, '/privacy': Privacy };
   const Page = pages[path] || NotFound;
   return <Page />;
 }
@@ -63,7 +65,7 @@ function RoomDoor() {
 }
 
 /** Every room this browser made or joined, newest first. The codes are kept here; who's in them comes from the server. */
-function MyRooms() {
+function MyRooms({ start }) {
   const [rooms, setRooms] = useState(() => Object.entries(store.rooms()).reverse().map(([code, { publicId }]) => ({ code, publicId })));
   useEffect(() => {
     let alive = true;
@@ -74,18 +76,19 @@ function MyRooms() {
     return () => { alive = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the rooms known when the page opened
   }, []);
-  if (!rooms.length) return null;
+  if (!rooms.length && !start) return null;
   const forget = (code) => { store.forgetRoom(code); setRooms((all) => all.filter((room) => room.code !== code)); };
   return <Window title="my_rooms" className="my-rooms">
     <h2>Your rooms</h2>
-    <ul>{rooms.map(({ code, publicId, members, gone, failed }) => {
+    {rooms.length > 0 && <ul>{rooms.map(({ code, publicId, members, gone, failed }) => {
       const mine = members?.find((m) => m.id === publicId), out = gone || (members && !mine);
       return <li key={code}><Link to={`/r/${code}`}><b>{code}</b>
         <span>{members?.slice(0, 6).map((m) => <Avatar key={m.id} name={avatarOf(m)} size={40} />)}</span>
         <small>{gone ? 'This room is gone.' : failed ? 'Couldn’t check who’s in it.' : !members ? 'Looking…' : !mine ? 'You’re not in this one any more.' : `${members.length === 1 ? 'Just you' : `${members.length} people`}${mine.host ? ' · You’re the host' : ''}`}</small></Link>
         {out && <button type="button" className="link" onClick={() => forget(code)}><Icon name="close" />Take off the list</button>}</li>;
-    })}</ul>
-    <p>Rooms you made or joined in this browser.</p>
+    })}</ul>}
+    <p>{rooms.length ? 'Rooms you made or joined in this browser.' : 'You’re not in a room yet. Start one and send the link, and you’ll get a blend with each friend, awards and a leaderboard.'}</p>
+    {start && <div className="rooms-go">{start}<Link to="/room" className="btn quiet">Join with a code<Icon name="join" /></Link></div>}
   </Window>;
 }
 
@@ -177,13 +180,13 @@ function Start() {
     if (ROOM_RE.test(room || '')) store.setPending(room);
     go(`/connect/${phone}`);
   };
-  const phones = [['android', 'Android', 'android-phone.png'], ['ios', 'iPhone', 'iphone.webp']];
+  const phones = [['android', 'Android', 'android-phone.webp'], ['ios', 'iPhone', 'iphone.webp']];
   if (device === 'ios') phones.reverse();
   return <Shell step={0}>
     <h1>Who’s been<br /><em>online</em>?<Hand id="start" className="beside" /></h1>
     <Window title="hello.exe" className="start-window">
       <form className="start-form" onSubmit={next}>
-        <div className="start-face"><Avatar key={avatar} name={avatar} size={148} /><button type="button" className="link" onClick={() => setAvatar(randomAvatar(avatar, saved))}><Icon name="shuffle" />Shuffle</button></div>
+        <div className="start-face"><Avatar key={avatar} name={avatar} size={148} preview /><button type="button" className="link" onClick={() => setAvatar(randomAvatar(avatar, saved))}><Icon name="shuffle" />Shuffle</button></div>
         <div className="start-fields">
           <div className="name-field"><label className="field">Your name<input required maxLength={24} autoComplete="given-name" autoFocus={device === 'desktop'} value={name} onChange={(e) => setName(e.target.value)} pattern=".*\S.*" title="Type a name" placeholder="What your friends call you" /></label><NameIdea onClick={() => setName(randomName(name, saved))} /></div>
           <AvatarPicker value={avatar} onChange={setAvatar} />
@@ -215,7 +218,7 @@ function useHandoff() {
 }
 
 /** A wrap has reached this computer: keep it, clear it off the server and open it. */
-function arrive({ who, ...sent }, code) {
+function arrive({ who, seen, ...sent }, code) {
   // The app sends bare numbers, and a phone that never asked for a name sends "you". Either way, the name typed here is the right one.
   const known = store.draft() || store.me();
   const p = typeof sent.name !== 'string' ? profileOf(sent) : sent.name === 'you' && known ? { ...sent, name: known.name, avatar: avatarOf(known) } : sent;
@@ -224,6 +227,7 @@ function arrive({ who, ...sent }, code) {
   store.setMe(p);
   // An older app sends no id. A new one is safer than keeping the id of whoever's wrap was here before.
   store.setWho(MEMBER_RE.test(who) ? who : newMemberId());
+  store.setSeen(seen === true);
   store.setDraft({ name: p.name, avatar: avatarOf(p) });
   forgetWrap(code);
   go('/me', true);
@@ -279,7 +283,7 @@ function SendToComputer({ p }) {
     setState('busy');
     try {
       const fresh = code ? null : newTypedCode();
-      await sendWrap(code || await fromTyped(fresh), { ...p, who: store.who() });
+      await sendWrap(code || await fromTyped(fresh), { ...p, who: store.who(), seen: store.seen() });
       setTyped(fresh);
       setState('sent');
     } catch { setState('failed'); }
@@ -403,7 +407,9 @@ function profileOf(raw) {
 }
 
 function finishImport(raw, room, send) {
-  store.setMe(profileOf(raw));
+  const next = profileOf(raw);
+  if (!sameWrap(store.me(), store.who(), next, raw.who)) store.setSeen(false);
+  store.setMe(next);
   if (MEMBER_RE.test(raw.who)) store.setWho(raw.who);
   if (ROOM_RE.test(room)) store.setPending(room);
   sendOnArrival = send;
@@ -413,7 +419,11 @@ function finishImport(raw, room, send) {
 function Import() {
   const [err, setErr] = useState(null);
   const [hash] = useState(() => location.hash);
+  // Apps before 0.6.4 only know the old address. A phone that has nothing there belongs on the new one, where its name and rooms are.
+  const [moved] = useState(() => location.host === 'chronicallyonline.vercel.app' && !store.draft() && !store.me() && !parseHash(hash).me);
+  useHandoff();
   useEffect(() => {
+    if (moved) return location.replace(`${SITE}/import${hash}`);
     try {
       history.replaceState(null, '', '/import');
       const r = rawFromHash(hash);
@@ -423,14 +433,37 @@ function Import() {
       if (isPairCode(pc)) store.setComputer(pc);
       finishImport(r.raw, r.room, to === 'pc');
     } catch (e) { setErr(e instanceof SyntaxError || e.name === 'InvalidCharacterError' ? 'This link was cut short. Open it again from your phone.' : e.message); }
-  }, [hash]);
+  }, [hash, moved]);
   return <Shell step={1}>{err ? <Window title="oops.exe"><h1>That didn’t open.</h1><p>{err}</p><Link className="btn" to="/start">Start again<Icon name="retry" /></Link></Window> : <h1>Reading your receipt…</h1>}</Shell>;
 }
 
 const MODES = { show: 'Show', cat: 'Category', hide: 'Hide' };
 
+/** A value once it has stopped changing, so typing a name doesn't redraw every picture on the page at each letter. */
+function useSettled(value) {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => { const timer = setTimeout(() => setSettled(value), 700); return () => clearTimeout(timer); }, [value]);
+  return settled;
+}
+
+/** What opens once the wrap has been played: shown, but shut. */
+function Locked({ room, rooms }) {
+  const tiles = [
+    ['keepsake.exe', 'Keepsake', <i key="card" />],
+    ['slides', 'Slides', [4, 1, 2].map((n) => <CardBack key={n} n={n} />)],
+    !rooms && ['my_rooms', room ? `Room ${room}` : 'Rooms', [0, 1, 2].map((n) => <i key={n} />)],
+  ];
+  return <ul className="locked" aria-label="Locked until you’ve played your wrap">{tiles.filter(Boolean).map(([title, name, art]) => <li key={title} className="win">
+    <header aria-hidden="true"><img src="/assets/reference/folder-closed.png" alt="" /><span>{title}</span></header>
+    <div className="win-body"><span className={`locked-art is-${title.split('.')[0]}`} aria-hidden="true">{art}<b><Icon name="lock" /></b></span><strong>{name}</strong></div></li>)}</ul>;
+}
+
+/** Somebody's own page. The next thing to do is on top: play the wrap, then make a keepsake, then compare with friends. */
 function Me() {
   const [p, setP] = useState(store.me);
+  // Read once, so no window moves while somebody is using it.
+  const [stage] = useState(store.stage), [left] = useState(store.at);
+  const still = useSettled(p), shown = useMemo(() => (still ? referenceDeck(redact(still)) : []), [still]);
   const cards = useMemo(() => (p ? referenceDeck(redact(p)) : []), [p]);
   const ready = useWarmDeck(cards);
   useEffect(() => { if (!p) go('/start', true); }, [p]);
@@ -454,37 +487,60 @@ function Me() {
   }
   const onPhone = platform() !== 'desktop';
   const named = p.name.trim() && p.name !== 'you';
-  return <Shell step={2}>
-    <h1>{named ? <><Who name={p.name} />, it’s<br /><em>wrapped</em>.</> : <>It’s all<br /><em>wrapped</em>.</>}<Hand id="ready" className="beside" /></h1>
-    <Window title="your_wrap.exe" className="ready-window">
-      <div className="ready">
-        <Link to="/wrap" className="ready-play" aria-label="Play my wrap"><img className="ready-closed" src="/assets/reference/folder-closed.png" alt="" /><img className="ready-open" src="/assets/reference/open-wrap-fish.png" alt="" /><span>{ready < cards.length ? `loading ${ready}/${cards.length}` : `${cards.length} slides`}</span></Link>
-        <div className="ready-copy">
-          <p>{onPhone ? 'Your numbers are in. Where do you want to see what they add up to?' : 'Your numbers are in. Ready to see what they add up to?'}</p>
-          <div className="ready-actions"><Link to="/wrap" className="btn">{onPhone ? 'Open on this phone' : 'Play my wrap'}<Icon name="play" /></Link>{onPhone && <SendToComputer p={p} />}</div>
+  const face = <details open={!named}><summary>Change my name or face</summary>
+    <div className="me-edit"><div className="name-field"><label className="field">Your name<input maxLength={24} value={p.name === 'you' ? '' : p.name} placeholder="What your friends call you" onChange={(e) => update({ name: e.target.value || 'you' })} /></label><NameIdea onClick={() => update({ name: randomName(p.name, p), avatar: randomAvatar(avatarOf(p), p) })}>Shuffle both</NameIdea></div>
+      <AvatarPicker value={avatarOf(p)} onChange={(avatar) => update({ avatar })} /></div>
+  </details>;
+  const old = p.src === 'android' && p.sharesTotal == null && <p className="old-app"><b>Some of your slides are missing.</b> The Chronic app on your phone is an old version that doesn’t send everything. <Link to="/connect/android">Get the new one</Link> and make your wrap again.</p>;
+  if (stage === 'play') {
+    const rooms = Object.keys(store.rooms()).length > 0, play = left ? 'Keep watching' : onPhone ? 'Open on this phone' : 'Play my wrap';
+    return <Shell step={2}>
+      <h1>{named ? <><Who name={p.name} />, it’s<br /><em>wrapped</em>.</> : <>It’s all<br /><em>wrapped</em>.</>}<Hand id="ready" className="beside" /></h1>
+      <Window title="your_wrap.exe" className="ready-window">
+        <div className="ready">
+          <Link to="/wrap" className="player" aria-label={left ? play : 'Play my wrap'}>
+            <img className="player-wall" src="/assets/reference/carton-wall.jpeg" alt="" />
+            <span className="player-fan" aria-hidden="true">{[-3, -2, -1, 0, 1, 2, 3].map((i) => <i key={i} style={{ '--i': i }}><CardBack n={i + 3} /></i>)}</span>
+            <span className="player-go"><Icon name="play" /></span>
+            <span className="player-who"><Avatar name={avatarOf(p)} size={46} /><b>{named ? p.name : 'You'}</b></span>
+          </Link>
+          <div className="player-bar"><div className="xp-progress" role="progressbar" aria-label="Loading your slides" aria-valuemin={0} aria-valuemax={cards.length} aria-valuenow={ready}><i style={{ width: `${ready / cards.length * 100}%` }} /></div>
+            <span>{ready < cards.length ? `Loading ${ready} of ${cards.length}` : `${cards.length} slides, ${cards.length > 11 ? 'two minutes' : 'one minute'}`}</span></div>
+          <div className="ready-copy">
+            <p>{onPhone ? 'Your numbers are in. Where do you want to see what they add up to?' : 'Your numbers are in. Ready to see what they add up to?'}</p>
+            <div className="ready-actions"><Link to="/wrap" className="btn">{play}<Icon name="play" /></Link>{onPhone && <SendToComputer p={p} />}</div>
+          </div>
         </div>
-      </div>
-      {p.src === 'android' && p.sharesTotal == null && <p className="old-app"><b>Some of your slides are missing.</b> The Chronic app on your phone is an old version that doesn’t send everything. <Link to="/connect/android">Get the new one</Link> and make your wrap again.</p>}
-      <details open={!named}><summary>Change my name or face</summary>
-        <div className="me-edit"><div className="name-field"><label className="field">Your name<input maxLength={24} value={p.name === 'you' ? '' : p.name} placeholder="What your friends call you" onChange={(e) => update({ name: e.target.value || 'you' })} /></label><NameIdea onClick={() => update({ name: randomName(p.name, p), avatar: randomAvatar(avatarOf(p), p) })}>Shuffle both</NameIdea></div>
-          <AvatarPicker value={avatarOf(p)} onChange={(avatar) => update({ avatar })} /></div>
-      </details>
+        {old}{face}
+      </Window>
+      <Locked room={store.pending()} rooms={rooms} />
+      {rooms && <MyRooms />}
+    </Shell>;
+  }
+  const keepsake = <Suspense key="keepsake" fallback={<section className="win kept" />}><Kept me={still} /></Suspense>;
+  const rooms = <MyRooms key="rooms" start={<Friends label="Start a room" />} />;
+  return <Shell step={stage === 'friends' ? 3 : 2}>
+    <h1>That was<br /><em>your {p.year ? 'year' : `${p.days} days`}</em>.</h1>
+    <div className="rewatch"><Link to="/wrap" className="btn quiet">Rewatch my wrap<Icon name="retry" /></Link>{onPhone && <SendToComputer p={p} />}</div>
+    {stage === 'friends' ? [rooms, keepsake] : [keepsake, rooms]}
+    <Gallery cards={shown} name={`chronic-${still.name}`} fresh={<Link to={`/connect/${p.src === 'ios' ? 'ios' : 'android'}`} className="btn quiet">Get new numbers from my phone<Icon name="turn" /></Link>}>
+      {old}{face}
       <details><summary>Choose what your cards say</summary>
         <p>Show an app’s name, swap it for its category, or hide it. Hidden time still counts in your total. Dating and money apps start as a category.</p>
         <ul className="app-list">{rows.map((a) => <li key={a.name}><i style={{ background: CATS[a.cat].color }} /><b>{a.name}</b><span>{a.daily == null ? '' : `${fmt(a.daily)} a day`}</span>
           <div role="group" aria-label={a.name}>{Object.entries(MODES).map(([mode, label]) => <button key={mode} aria-pressed={a.mode === mode} onClick={() => setMode(a.name, mode)}>{label}</button>)}</div></li>)}</ul>
       </details>
-    </Window>
-    <div className="after-wrap"><h2>Then compare with friends.</h2>
-      <div className="after-wrap-actions"><Friends label="Start a room" /><Link to="/room" className="btn quiet">My rooms<Icon name="join" /></Link></div></div>
-    <p className="have-code">Seen it already? <Link to="/done">Save your slides or make the video</Link>.</p>
+    </Gallery>
   </Shell>;
 }
+
+export const PlayFirst = ({ className = 'btn' }) => <Link to="/wrap" className={className}>Play my wrap first<Icon name="play" /></Link>;
 
 /** Uses the wrap as it is when the button is pressed, so a face changed a moment ago counts. */
 export function CreateRoom({ label = 'Start a room', className = 'btn alt' }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
+  if (!store.seen()) return <PlayFirst className={className} />;
   const create = async () => {
     setBusy(true); setErr(null);
     try {
@@ -499,31 +555,25 @@ export function CreateRoom({ label = 'Start a room', className = 'btn alt' }) {
 }
 
 function Wrap() {
-  const [p] = useState(store.me);
+  const [p] = useState(store.me), [seen] = useState(store.seen), [start] = useState(() => (seen ? 0 : store.at()));
   const cards = useMemo(() => { const deck = p ? referenceDeck(redact(p)) : []; return p ? [...deck, finaleCard(deck.at(-1).data.type)] : deck; }, [p]);
   useEffect(() => { if (!p) go('/start', true); }, [p]);
   if (!p) return null;
-  return <div className="ref-site site-page"><Scenery clouds /><ReferenceStory cards={cards} name={`chronic-${p.name}`} onClose={() => go('/me')} onEnd={() => go('/done')} /></div>;
-}
-
-function Done() {
-  const [p] = useState(store.me);
-  const cards = useMemo(() => (p ? referenceDeck(redact(p)) : []), [p]);
-  useEffect(() => { if (p) sound.play('boot'); else go('/start', true); }, [p]);
-  if (!p) return null;
-  return <Shell step={2}><h1>That was<br /><em>your {p.year ? 'year' : `${p.days} days`}</em>.</h1><p className="rewatch"><Link to="/wrap" className="btn quiet">Rewatch my wrap<Icon name="retry" /></Link></p><Gallery cards={cards} name={`chronic-${p.name}`} friends={<Friends label="Start a room" />} /></Shell>;
+  return <div className="ref-site site-page"><Scenery clouds /><ReferenceStory cards={cards} name={`chronic-${p.name}`} start={start} onSlide={seen ? undefined : store.setAt} onClose={() => go('/me')} onEnd={() => { store.setSeen(true); sound.play('boot'); go('/me'); }} /></div>;
 }
 
 function Friends({ label = 'Compare with friends' }) {
   const pending = store.pending();
-  return pending ? <Link to={`/r/${pending}`} className="btn alt">Join room {pending}<Icon name="join" /></Link> : <CreateRoom label={label} />;
+  return pending && store.seen() ? <Link to={`/r/${pending}`} className="btn alt">Join room {pending}<Icon name="join" /></Link> : <CreateRoom label={label} />;
 }
 
 function Keepsake() {
-  const [p] = useState(store.me);
+  const [p] = useState(store.me), [shut] = useState(() => Boolean(store.me()) && !store.seen());
+  useEffect(() => { if (shut) go('/me', true); }, [shut]);
+  if (shut) return null;
   return <Shell step={2}>
     <h1>Make it<br /><em>yours</em>.</h1>
-    <Window title="keepsake.exe" className="studio-window"><Suspense fallback={<p>Opening the studio…</p>}><Studio exit={p && <Friends />} /></Suspense></Window>
+    <Window title="keepsake.exe" className="studio-window"><Suspense fallback={<p>Opening the studio…</p>}><Studio exit={p && <><Link to="/me" className="btn quiet">Back to my wrap<Icon name="back" /></Link><Friends /></>} /></Suspense></Window>
   </Shell>;
 }
 

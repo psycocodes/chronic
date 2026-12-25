@@ -1,6 +1,6 @@
-// After the last slide: keep the slides, the film, or go and make a keepsake.
+// The slides once they've been played: every one as a picture, and all of them as a film.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CardBack, Icon, Link, TitleBar, saveFile } from './ui.jsx';
+import { CardBack, Icon, TitleBar, saveFile } from './ui.jsx';
 import { ReferenceDialog, liveCard, pictureOf } from './reference-player.jsx';
 import { FILM_H, FILM_W, canFilm, film, isAlive } from './lib/film.js';
 import { Share } from './share.jsx';
@@ -21,10 +21,11 @@ async function asThumb(file) {
   return new Promise((resolve) => out.toBlob(resolve, 'image/jpeg', .9));
 }
 
-/** Turns the slides into pictures one after another, so saving and sharing are instant later. */
-function useSlides(cards, name) {
-  const [, refresh] = useState(0), [failed, setFailed] = useState(false);
+/** Turns the slides into pictures one after another, so saving and sharing are instant later. Nothing happens until `on`. */
+function useSlides(cards, name, on) {
+  const [, refresh] = useState(0), [failed, setFailed] = useState(false), [round, setRound] = useState(0);
   useEffect(() => {
+    if (!on) return undefined;
     let alive = true;
     (async () => {
       for (const card of cards) {
@@ -38,8 +39,12 @@ function useSlides(cards, name) {
       }
     })();
     return () => { alive = false; };
-  }, [cards, name]);
-  return [cards.map((card) => made.get(keyOf(card))), failed];
+  }, [cards, name, on, round]);
+  const again = () => {
+    for (const card of cards) { const old = made.get(keyOf(card)); if (old) { URL.revokeObjectURL(old.url); URL.revokeObjectURL(old.thumb); made.delete(keyOf(card)); } }
+    setFailed(false); setRound((n) => n + 1);
+  };
+  return [cards.map((card) => made.get(keyOf(card))), failed, again];
 }
 
 /** A slide on a 4:5 post, on its own colours. */
@@ -100,24 +105,28 @@ function Flip({ src, alt, n }) {
   return <span className={up ? 'flip is-up' : 'flip'}><CardBack n={n} />{src && <img src={src} alt={alt} onLoad={ready} />}</span>;
 }
 
-export function Gallery({ cards, name, friends }) {
-  const [slides, failed] = useSlides(cards, name);
+export function Gallery({ cards, name, fresh, children }) {
+  const box = useRef(null), [near, setNear] = useState(false);
+  const [slides, failed, again] = useSlides(cards, name, near);
   const [open, setOpen] = useState(null);
+  // Fifteen pictures are a lot of work for a phone, so it waits until someone is about to look at them.
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) { setNear(true); observer.disconnect(); } }, { rootMargin: '300px' });
+    observer.observe(box.current);
+    return () => observer.disconnect();
+  }, []);
   const count = slides.filter(Boolean).length;
   const saveAll = async () => { for (const slide of slides) { if (slide) { saveFile(slide.story, true); await new Promise((resolve) => setTimeout(resolve, 350)); } } };
   return <>
-    <section className="win keep-door"><TitleBar>keepsake.exe</TitleBar><div className="win-body">
-      <img src="/assets/keepsake/shelf.webp" alt="" />
-      <div><h2>Make a keepsake</h2><p>Your numbers on a photo, a desk, a lunchbox. Pick one and move everything around.</p><Link to="/keepsake" className="btn big">Make my keepsake<Icon name="keep" /></Link></div>
-    </div></section>
-    <Film cards={cards} slides={slides} name={name} />
-    <section className="win slides-window"><TitleBar>slides</TitleBar><div className="win-body">
+    <section className="win slides-window" ref={box}><TitleBar>slides</TitleBar><div className="win-body">
       <div className="slides-head"><h2>Every slide</h2><p role="status">{count < cards.length ? `Developing ${count} of ${cards.length}…` : 'Pick one to save or share.'}</p>
         <button type="button" className="btn quiet" disabled={count < cards.length} onClick={saveAll}>Save all {cards.length}<Icon name="download" /></button></div>
-      {failed && <p role="alert" className="form-error">Some slides didn’t come out. Reload the page to try them again.</p>}
+      {failed && <p role="alert" className="form-error">Some slides didn’t come out. Make them again.</p>}
       <ul className="slides-grid">{cards.map((card, i) => <li key={card.id}><button type="button" disabled={!slides[i]} onClick={() => setOpen(i)}><Flip src={slides[i]?.thumb} alt={card.alt} n={i} /><span>{card.label}</span></button></li>)}</ul>
+      <div className="slides-again"><button type="button" className="btn quiet" disabled={count < cards.length && !failed} onClick={again}>Make them again<Icon name="retry" /></button>{fresh}</div>
+      {children}
     </div></section>
-    <div className="after-wrap"><h2>Then compare with friends.</h2>{friends}</div>
+    <Film cards={cards} slides={slides} name={name} />
     {open != null && <ShareDialog card={cards[open]} files={slides[open]} onClose={() => setOpen(null)} />}
   </>;
 }

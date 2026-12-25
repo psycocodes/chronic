@@ -14,11 +14,11 @@ const places = {
 const canSheet = (file) => platform() !== 'desktop' && Boolean(navigator.canShare?.({ files: [file] }));
 
 /** `files` is { story, post, main }, ready before the tap: a phone only opens its share sheet straight after one. `main` is the shape the person picked, when that isn't a story. */
-export function Share({ files }) {
+export function Share({ files, onSent }) {
   const [note, setNote] = useState('');
   const ready = Boolean(files), main = files?.main ?? files?.story;
   const sheet = async (file, extra) => {
-    try { await navigator.share({ files: [file], ...extra }); setNote(''); }
+    try { await navigator.share({ files: [file], ...extra }); setNote(''); onSent?.(); }
     catch (error) { if (error.name !== 'AbortError') setNote('Your phone didn’t open the share menu. Save it instead, then add it to your post.'); }
   };
   const send = async (to) => {
@@ -28,6 +28,7 @@ export function Share({ files }) {
     let copied = false;
     if (file.type === 'image/png') try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': file })]); copied = true; } catch { /* Not every browser can copy a picture. */ }
     if (!copied) saveFile(file);
+    onSent?.();
     open(to === 'x' ? `${site}?text=${encodeURIComponent(text)}` : site, '_blank', 'noopener');
     setNote(copied ? `Copied. Paste it into ${name === 'X' ? 'your post' : name}.` : `It’s in your downloads. Add it to ${name === 'X' ? 'your post' : name}.`);
   };
@@ -36,7 +37,7 @@ export function Share({ files }) {
       {Object.entries(places).map(([to, [name, icon]]) => <button key={to} type="button" className="share-icon" disabled={!ready} onClick={() => send(to)}>
         <svg viewBox="0 0 24 24" aria-hidden="true" style={{ '--brand': APP_ICONS[icon][0] }}><path d={APP_ICONS[icon][1]} fill="currentColor" /></svg>{name}</button>)}
       {ready && canSheet(main) && <button type="button" className="share-icon" onClick={() => sheet(main)}><span><Icon name="open" /></span>More apps</button>}
-      <button type="button" className="share-icon" disabled={!ready} onClick={() => saveFile(main)}><span><Icon name="download" /></span>Save</button>
+      <button type="button" className="share-icon" disabled={!ready} onClick={() => { saveFile(main); onSent?.(); }}><span><Icon name="download" /></span>Save</button>
     </div>
     <p role="status" className="share-note">{ready ? note : 'Getting it ready…'}</p>
   </div>;

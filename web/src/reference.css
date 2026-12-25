@@ -382,13 +382,13 @@ img.ref-full { object-fit: cover; }
 .finale-win header .xp-close::before { background: linear-gradient(45deg, transparent 42%, #fff 42% 58%, transparent 58%), linear-gradient(-45deg, transparent 42%, #fff 42% 58%, transparent 58%); }
 .finale-chat { inset: 15.5% 4.5% auto; color: #1f2f5c; font-family: var(--ref-body); }
 .finale-menu { display: flex; gap: 3.2cqw; padding: 1.5cqw 2.6cqw; font-size: 3.2cqw; line-height: 1.2; color: #1b1b1b; background: linear-gradient(90deg, #ece9d8, #f7f6ef); border-bottom: .25cqw solid #aca899; }
-.finale-talk { display: grid; grid-template-columns: minmax(0, 1fr) 33cqw; gap: 2.2cqw; padding: 2.6cqw; background: linear-gradient(#eaf1fd, #bcd0f3 70%, #a9c1ec); }
+.finale-talk { display: grid; grid-template-columns: minmax(0, 1fr) 38cqw; gap: 2.2cqw; padding: 2.6cqw; background: linear-gradient(#eaf1fd, #bcd0f3 70%, #a9c1ec); }
 .finale-pane, .finale-face, .finale-type { background: #fff; border: .3cqw solid #7e9bd1; border-radius: 1.4cqw; }
 .finale-pane { height: 48cqw; padding: 2.6cqw 3cqw; }
 .finale-pane small { display: block; color: #6e7894; font-size: 3.4cqw; line-height: 1.2; }
-.finale-pane p { margin: 1.8cqw 0 0; padding-left: 2.6cqw; color: #251b4b; font-size: 5cqw; line-height: 1.18; }
-.finale-face { box-sizing: border-box; display: grid; place-items: end center; align-self: end; height: 40cqw; padding: 1.4cqw; background: #fff linear-gradient(#fff, #dbe7fb) content-box; box-shadow: .3cqw .6cqw 1.4cqw #24408a40; }
-.finale-face { overflow: hidden; } .finale-face .live-cat { width: 47cqw; height: 47cqw; margin: -10cqw -8cqw -4.4cqw; }
+.finale-pane p { margin: 1.5cqw 0 0; padding-left: 2.2cqw; color: #251b4b; font-size: 4.7cqw; line-height: 1.18; }
+.finale-face { box-sizing: border-box; display: grid; place-items: end center; align-self: end; height: 38cqw; padding: .6cqw; background: #fff linear-gradient(#fff, #dbe7fb) content-box; box-shadow: .3cqw .6cqw 1.4cqw #24408a40; }
+.finale-face { overflow: hidden; } .finale-face .live-cat { width: 100%; height: 100%; } /* All of the square it moves in, so nothing it throws or wears is cut off. */
 .finale-face img { width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; object-position: 50% 100%; }
 .finale-type { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; height: 10.5cqw; padding: 0 1.4cqw 0 3cqw; }
 .finale-type i { width: .4cqw; height: 5.4cqw; background: #251b4b; animation: finale-caret 1s steps(1) infinite; }

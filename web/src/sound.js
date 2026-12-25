@@ -79,7 +79,7 @@ export const sound = {
 export const useSound = () => useSyncExternalStore((notify) => { subs.add(notify); return () => subs.delete(notify); }, () => on);
 
 /** What a page sounds like while no slide is playing. */
-export const placeOf = (path) => (path.startsWith('/r/') || path === '/room' || path === '/keepsake' || path === '/done' ? 'den' : path === '/debug' ? null : 'meadow');
+export const placeOf = (path) => (path.startsWith('/r/') || path === '/room' || path === '/keepsake' || ((path === '/me' || path === '/done') && localStorage.getItem('chronic.seen') !== '0') ? 'den' : path === '/debug' ? null : 'meadow');
 
 if (browser) {
   for (const type of ['pointerdown', 'keydown']) addEventListener(type, (event) => {

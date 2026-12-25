@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { stageOf } from './lib/stage.js';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import QRCode from 'qrcode';
 import { AVATARS } from './lib/avatars.js';
 import { isPhoto } from './lib/photo.js';
@@ -34,6 +35,14 @@ export const store = {
   setWho: (id) => localStorage.setItem('chronic.who', id),
   rooms: () => JSON.parse(localStorage.getItem('chronic.rooms') || '{}'),
   setRoom: (code, memberId, publicId) => localStorage.setItem('chronic.rooms', JSON.stringify({ ...store.rooms(), [code]: { memberId, publicId } })),
+  // How far the wrap here has got: played to the end or not, the slide it was left on, and whether its keepsake has been saved or
+  // shared. New numbers start over. A wrap from before this was kept counts as played.
+  seen: () => store.stage() !== 'play',
+  setSeen: (seen) => { localStorage.setItem('chronic.seen', seen ? '1' : '0'); localStorage.removeItem('chronic.at'); if (!seen) localStorage.removeItem('chronic.kept'); },
+  at: () => Number(localStorage.getItem('chronic.at')) || 0,
+  setAt: (slide) => localStorage.setItem('chronic.at', slide),
+  setKept: () => localStorage.setItem('chronic.kept', '1'),
+  stage: () => stageOf(localStorage.getItem('chronic.seen'), localStorage.getItem('chronic.kept')),
   // Blends this browser has played to the end: their cards stay face up.
   blends: () => JSON.parse(localStorage.getItem('chronic.blends') || '[]'),
   setBlend: (id) => localStorage.setItem('chronic.blends', JSON.stringify([...new Set([...store.blends(), id])].slice(-200))),
@@ -65,7 +74,8 @@ export const SHORTCUT_NAME = 'Chronic Wrap';
 export const SHORTCUT_ICLOUD = 'https://www.icloud.com/shortcuts/9ac03280aad3499f8c5c5b6f2b13a951';
 export const APK = { app: '/downloads/chronic.apk' };
 export const androidConnect = (room, computer) => {
-  const q = room || computer ? `?${[room && `room=${room}`, computer && `pc=${computer}`].filter(Boolean).join('&')}` : '';
+  // The site's name goes along, so the app comes back to the address this browser keeps its name and rooms under.
+  const q = `?${[`site=${location.host}`, room && `room=${room}`, computer && `pc=${computer}`].filter(Boolean).join('&')}`;
   const fallback = encodeURIComponent(`${location.origin}/connect/android?missing=1${room ? `&room=${room}` : ''}`);
   return `intent://connect${q}#Intent;scheme=chronic;package=dev.chronic.app;S.browser_fallback_url=${fallback};end`;
 };
@@ -88,9 +98,21 @@ export function QR({ text, label, dark = '#251b4b' }) {
 const discs = ['#f8ed9e', '#c7d3ff', '#efc0ec', '#ffcf9f', '#bfe6d0', '#ffb3b8', '#bfe9f5', '#dfe99a'];
 /** A person's name in a headline. One long word shrinks to fit instead of breaking in the middle. */
 export const Who = ({ name }) => <span className="who" style={{ '--n': Math.max(...name.split(' ').map((word) => word.length)) }}>{name}</span>;
-export function Avatar({ name, size }) {
-  return <span className="avatar is-round" style={{ '--avatar': discs[AVATARS.indexOf(name) % discs.length], ...(size ? { '--size': `${size}px` } : {}) }}>
-    <img src={isPhoto(name) ? name : `/assets/room/avatar-${name}.webp`} alt="" draggable="false" />
+export function Avatar({ name, size, sprite = false, preview = false }) {
+  const photo = isPhoto(name);
+  const index = photo ? -1 : AVATARS.indexOf(name);
+  const showSlice = (sprite || preview) && index >= 0;
+  const src = sprite && index >= 0 ? null : photo ? name : `/assets/room/avatar-${name}.webp`;
+  const img = useRef(null);
+  const [loadedSrc, setLoadedSrc] = useState(null);
+  useLayoutEffect(() => {
+    if (src && img.current?.complete && img.current.naturalWidth) setLoadedSrc(src);
+  }, [src]);
+  const loading = Boolean(src) && !showSlice && loadedSrc !== src;
+  const sliceStyle = showSlice ? { backgroundPosition: `${(index % 5) * 25}% ${Math.floor(index / 5) * 25}%` } : undefined;
+  return <span className={`avatar is-round${loading ? ' is-loading' : ''}`} style={{ '--avatar': discs[index % discs.length], ...(size ? { '--size': `${size}px` } : {}) }}>
+    {showSlice && <span className="avatar-slice" aria-hidden="true" style={sliceStyle} />}
+    {src && <img ref={img} src={src} alt="" draggable="false" decoding="async" onLoad={() => setLoadedSrc(src)} onError={() => setLoadedSrc(src)} />}
   </span>;
 }
 

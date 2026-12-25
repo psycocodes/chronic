@@ -73,15 +73,15 @@ export const FooterNav = () => <nav className="footer-nav" aria-label="Footer"><
   <a href="https://github.com/psycocodes/chronic"><Icon name="github" />Repository</a></nav>;
 
 export function ReferenceHome() {
-  const myWrap = store.me();
+  const myWrap = store.me(), seen = store.seen();
   return <><div className="ref-site home">
     <div className="hero">
-      <img className="hero-wall" src={reference('carton-wall.jpeg')} alt="" onLoad={(event) => event.currentTarget.classList.add('is-in')} />
+      <img className="hero-wall" src={reference('carton-wall.jpeg')} alt="" onLoad={(event) => { event.currentTarget.classList.add('is-in'); new Image().src = '/assets/room/avatars-sheet.webp'; /* the faces on the next page */ }} />
       <Scenery clouds />
       <ReferenceNav />
       <main className="hero-body">
         <h1 aria-label="How chronically online are you?"><span aria-hidden="true">{['How', 'chronically'].map((word, i) => <i key={word} style={{ '--i': i }}>{word} </i>)}<br /><i style={{ '--i': 2 }}><em>online</em> </i><i style={{ '--i': 3 }}>are </i><i style={{ '--i': 4 }}>you?</i></span><Hand id="home" className="beside" /></h1>
-        <div className="hero-go"><Link to={myWrap ? '/wrap' : '/start'} className="btn big"><span>{myWrap ? 'Play my wrap' : 'Make my wrap'}</span><Icon name={myWrap ? 'play' : 'next'} /></Link>
+        <div className="hero-go"><Link to={!myWrap ? '/start' : seen ? '/me' : '/wrap'} className="btn big"><span>{!myWrap ? 'Make my wrap' : seen ? 'My wrap' : 'Play my wrap'}</span><Icon name={myWrap && !seen ? 'play' : 'next'} /></Link>
           <Link to="/room" className="btn big alt"><span>{Object.keys(store.rooms()).length ? 'My rooms' : 'Join a room'}</span><Icon name="join" /></Link></div>
       </main>
     </div>
@@ -91,7 +91,7 @@ export function ReferenceHome() {
       <h2 id="how-heading">Your phone knows.<br /><em>Make it talk.</em></h2>
       <ol>
         <li><Avatar name={myWrap ? avatarOf(myWrap) : 'lollipop-dog'} size={128} /><h3>Say who you are</h3><p>A name and a face. No account, no email.</p></li>
-        <li><span className="how-phones"><img src={reference('android-phone.png')} alt="" /><img src={reference('iphone.webp')} alt="" /></span><h3>Connect your phone</h3><p>A tiny app on Android, a Shortcut on iPhone.</p></li>
+        <li><span className="how-phones"><img src={reference('android-phone.webp')} alt="" /><img src={reference('iphone.webp')} alt="" /></span><h3>Connect your phone</h3><p>A tiny app on Android, a Shortcut on iPhone.</p></li>
         <li><img className="how-folder" src={reference('open-wrap-fish.png')} alt="" /><h3>Press play</h3><p>Your hours, apps and habits, one scene at a time.</p></li>
       </ol>
     </section>

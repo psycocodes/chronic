@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Icon, TitleBar, go, saveFile, store } from './ui.jsx';
+import { Icon, Link, TitleBar, go, saveFile, store } from './ui.jsx';
 import { redact } from './lib/payload.js';
 import { KEEPSAKE_NAME, keepsakeData, referenceDeck } from './lib/reference-deck.js';
 import { FORMATS, LOOKS, TINTS, W, asFile, canvas, findPerson, loadImage } from './lib/keepsake.js';
@@ -11,7 +11,7 @@ import { fetchArt, kitArt, makeKit } from './lib/keepsake-kit.js';
 import { CUT, SHEET } from './lib/keepsake-stickers.js';
 import { STICKERS, readable, stickerSize } from './lib/keepsake-common.js';
 import { BOARDS, arranged, defaults, drawBoard, layOut, refit } from './lib/keepsake-boards.js';
-import { keep as keepHere, recall } from './lib/keep.js';
+import { carry, keep as keepHere, recall } from './lib/keep.js';
 import { Stage, Thumb } from './keepsake-stage.jsx';
 import { ReferenceDialog } from './reference-player.jsx';
 import { Share } from './share.jsx';
@@ -54,6 +54,23 @@ async function render(person, design, format) {
   drawBoard(out.getContext('2d'), scene.back, arranged(scene.layers, shaped.edits));
   return asFile(out, `chronic-${design.id}${format === 'story' ? '' : `-${format}`}.png`);
 }
+
+// ---------- whose keepsake it is ----------
+function dataOf(me) {
+  const deck = referenceDeck(redact(me));
+  return { ...keepsakeData(me, deck), name: me.name || 'Me', apps: (deck.find((card) => card.id === 3)?.data.rows ?? []).filter((app) => !app.masked).map(({ name, time }) => ({ app: name, name: short(name, KEEPSAKE_NAME), time })) };
+}
+const openSitter = (data) => Promise.all([loadImage(`/assets/room/cat-${catKey(data.type)}.webp`), ...FONTS.map((font) => document.fonts.load(font))]).then(([cat]) => cat);
+async function openKept(key) {
+  const [saved, shots] = await Promise.all([recall(`${key}:designs`), recall(`${key}:photos`)]);
+  return { saved: saved && { ...saved, version: saved.version in BOARDS ? saved.version : FIRST }, photos: await Promise.all((shots ?? []).map(async ({ blob, mask, ...rest }) => ({ ...rest, photo: await openPhoto(blob), mask: mask && await openPhoto(mask), blob, maskBlob: mask }))) };
+}
+/** Each keepsake frames the photos its own way. Until someone moves one, it sits where the person in it was found. */
+const cropped = (photos, own) => photos.map((shot) => (own[shot.id] ? { ...shot, crop: { ...shot.crop, ...own[shot.id] } } : shot));
+const allShapes = async (person, design) => {
+  const story = await render(person, design, 'story'), post = await render(person, design, design.format === 'story' ? 'post' : design.format);
+  return { story, post, ...(design.format !== 'story' && { main: post }) };
+};
 
 // ---------- the ways to choose ----------
 function Choice({ label, options, value, onChange }) {
@@ -157,16 +174,66 @@ function Send({ make }) {
   const views = useMemo(() => files && [files.story, files.main ?? files.post].map((file) => URL.createObjectURL(file)), [files]);
   useEffect(() => () => views?.forEach((url) => URL.revokeObjectURL(url)), [views]);
   return <div className="win-body"><div className="studio-views">{views ? views.map((url, i) => <img key={url} src={url} alt={i ? 'Your keepsake as a post' : 'Your keepsake as a story'} />) : <p role="status">{failed ? '' : 'Getting it ready…'}</p>}</div>
-    {failed ? <p role="alert" className="form-error">The pictures didn’t come out. Close this and try again.</p> : <Share files={files} />}</div>;
+    {failed ? <p role="alert" className="form-error">The pictures didn’t come out. Close this and try again.</p> : <Share files={files} onSent={store.setKept} />}</div>;
+}
+
+const SendDialog = ({ make, onClose }) => <ReferenceDialog title="Share your keepsake" className="ref-site share-dialog" onClose={onClose}>
+  {({ requestClose }) => <section className="win"><TitleBar onClose={requestClose}>share_keepsake</TitleBar><Send make={make} /></section>}
+</ReferenceDialog>;
+
+/** The keepsake as it was left, on the person's own page: look at it, roll another one, send it, or open the studio. */
+export function Kept({ me }) {
+  const key = me.name || 'me', data = useMemo(() => dataOf(me), [me]), owner = useRef(key);
+  const [kit, setKit] = useState(null), [desk, setDesk] = useState(null), [past, setPast] = useState([]);
+  const [picture, setPicture] = useState(null), [failed, setFailed] = useState(false), [sending, setSending] = useState(false);
+  useEffect(() => {
+    let live = true;
+    const from = owner.current; owner.current = key;
+    const kept = (from === key ? Promise.resolve() : carry(from, key)).then(() => openKept(key)).catch(() => ({ photos: [] }));
+    Promise.all([openSitter(data), kept]).then(([sitter, { saved, photos }]) => {
+      if (!live) return;
+      setDesk(saved ?? { designs: {}, off: [], version: FIRST }); setKit({ key, data, sitter, photos, none: !saved }); setFailed(false);
+    }, () => live && setFailed(true));
+    return () => { live = false; };
+  }, [data, key]);
+  const design = useMemo(() => desk && { ...mend(desk.version, desk.designs[desk.version]), id: desk.version }, [desk]);
+  const person = useMemo(() => kit && design && { data: kit.data, apps: kit.data.apps, name: kit.data.name, sitter: kit.sitter, photos: cropped(kit.photos, design.crops), off: desk.off }, [kit, design, desk]);
+  useEffect(() => {
+    if (!person || kit.none) return undefined;
+    let live = true, url;
+    render(person, design, design.format).then((file) => { if (live) { url = URL.createObjectURL(file); setPicture({ url, design }); setFailed(false); } }, () => live && setFailed(true));
+    return () => { live = false; if (url) setTimeout(() => URL.revokeObjectURL(url), 4000); };
+  }, [person, design, kit]);
+  const change = (next) => { sound.play('page'); setDesk(next); keepHere(`${kit.key}:designs`, next).catch(() => {}); };
+  const roll = (next) => { setPast((all) => [...all.slice(-19), desk]); change(next); };
+  // A new arrangement keeps the words, colours and anything added, as the studio's own Shuffle does.
+  const shuffle = () => roll({ ...desk, designs: { ...desk.designs, [desk.version]: { ...design, seed: design.seed + 1, edits: Object.fromEntries(Object.entries(design.edits).filter(([id]) => id.startsWith('extra-'))) } } });
+  const another = () => { const all = Object.keys(BOARDS); roll({ ...desk, version: all[(all.indexOf(desk.version) + 1) % all.length] }); };
+  const make = useCallback(() => allShapes(person, design), [person, design]);
+  const busy = !failed && picture?.design !== design;
+  if (kit?.none) return <section className="win keep-door"><TitleBar>keepsake.exe</TitleBar><div className="win-body">
+    <img src="/assets/keepsake/shelf.webp" alt="" />
+    <div><h2>Make a keepsake</h2><p>Your numbers on a photo, a desk, a lunchbox. Pick one and move everything around.</p><Link to="/keepsake" className="btn big">Make my keepsake<Icon name="keep" /></Link></div>
+  </div></section>;
+  return <section className="win kept"><TitleBar>keepsake.exe</TitleBar><div className="win-body">
+    <div className="kept-picture" aria-busy={busy}>{picture ? <img src={picture.url} alt={`Your ${BOARDS[picture.design.id].name.toLowerCase()} keepsake: ${data.amount} ${data.line}`} /> : <p role="status">{failed ? '' : 'Getting the craft box out…'}</p>}</div>
+    <div className="kept-copy"><h2>Your keepsake</h2>
+      <p>{desk && <><b>{BOARDS[desk.version].name}</b>, one of {Object.keys(BOARDS).length} styles. </>}Shuffle it, try the next style, or open the studio to add photos and move everything around.</p>
+      {failed && <p role="alert" className="form-error">The picture didn’t come out. Check your connection and shuffle again.</p>}
+      <div className="kept-go">
+        <Link to="/keepsake" className="btn">Edit it<Icon name="keep" /></Link>
+        <button type="button" className="btn" disabled={!picture} onClick={() => setSending(true)}>Share or save<Icon name="open" /></button>
+        <button type="button" className="btn quiet" disabled={!kit || busy} onClick={shuffle}>Shuffle<Icon name="shuffle" /></button>
+        <button type="button" className="btn quiet" disabled={!kit || busy} onClick={another}>Next style<Icon name="next" /></button>
+        {past.length > 0 && <button type="button" className="btn quiet" disabled={busy} onClick={() => { change(past.at(-1)); setPast((all) => all.slice(0, -1)); }}>Undo<Icon name="undo" /></button>}
+      </div></div>
+    {sending && <SendDialog make={make} onClose={() => setSending(false)} />}
+  </div></section>;
 }
 
 export default function Studio({ exit }) {
   const [me] = useState(store.me);
-  const data = useMemo(() => {
-    if (!me) return null;
-    const deck = referenceDeck(redact(me));
-    return { ...keepsakeData(me, deck), name: me.name || 'Me', apps: (deck.find((card) => card.id === 3)?.data.rows ?? []).filter((app) => !app.masked).map(({ name, time }) => ({ app: name, name: short(name, KEEPSAKE_NAME), time })) };
-  }, [me]);
+  const data = useMemo(() => me && dataOf(me), [me]);
   const [version, setVersion] = useState(FIRST), [designs, setDesigns] = useState({}), [off, setOff] = useState([]), [photos, setPhotos] = useState([]);
   const [sitter, setSitter] = useState(null), [opened, setOpened] = useState(false), [scene, setScene] = useState(null);
   const [tab, setTab] = useState('photos'), [chosen, setChosen] = useState(null), [line, setLine] = useState('');
@@ -177,13 +244,11 @@ export default function Studio({ exit }) {
   useEffect(() => {
     if (!data) { go('/start', true); return undefined; }
     let live = true;
-    Promise.all([loadImage(`/assets/room/cat-${catKey(data.type)}.webp`), ...FONTS.map((font) => document.fonts.load(font))])
-      .then(([cat]) => live && setSitter(cat), () => live && setError('The studio didn’t load. Check your connection and open it again.'));
+    openSitter(data).then((cat) => live && setSitter(cat), () => live && setError('The studio didn’t load. Check your connection and open it again.'));
     // A private window may refuse storage. The studio still works; it just won't remember.
-    Promise.all([recall(`${key}:designs`), recall(`${key}:photos`)]).then(async ([saved, shots]) => {
-      const back = await Promise.all((shots ?? []).map(async ({ blob, mask, ...rest }) => ({ ...rest, photo: await openPhoto(blob), mask: mask && await openPhoto(mask), blob, maskBlob: mask })));
+    openKept(key).then(({ saved, photos: back }) => {
       if (!live) return;
-      if (saved) { setDesigns(saved.designs); setOff(saved.off); setVersion(saved.version in BOARDS ? saved.version : FIRST); }
+      if (saved) { setDesigns(saved.designs); setOff(saved.off); setVersion(saved.version); }
       setPhotos((now) => (now.length ? now : back));
     }).catch(() => {}).finally(() => live && setOpened(true));
     return () => { live = false; };
@@ -191,8 +256,7 @@ export default function Studio({ exit }) {
   useEffect(() => { if (!opened) return undefined; const timer = setTimeout(() => keepHere(`${key}:designs`, { designs, off, version }).catch(() => {}), 400); return () => clearTimeout(timer); }, [opened, key, designs, off, version]);
   useEffect(() => { if (!opened) return undefined; const timer = setTimeout(() => keepHere(`${key}:photos`, photos.map(({ id, crop, blob, maskBlob }) => ({ id, crop, blob, mask: maskBlob }))).catch(() => {}), 400); return () => clearTimeout(timer); }, [opened, key, photos]);
 
-  // Each keepsake frames the photos its own way. Until someone moves one, it sits where the person in it was found.
-  const crops = JSON.stringify(design.crops), shots = useMemo(() => { const own = JSON.parse(crops); return photos.map((shot) => (own[shot.id] ? { ...shot, crop: { ...shot.crop, ...own[shot.id] } } : shot)); }, [photos, crops]);
+  const crops = JSON.stringify(design.crops), shots = useMemo(() => cropped(photos, JSON.parse(crops)), [photos, crops]);
   useEffect(() => {
     const on = (event) => { pressed.current = event.type === 'pointerdown'; }, kinds = ['pointerdown', 'pointerup', 'pointercancel'];
     kinds.forEach((kind) => addEventListener(kind, on, true));
@@ -264,14 +328,11 @@ export default function Studio({ exit }) {
   };
   const save = async () => {
     setBusy(true); setError('');
-    try { await saveFile(await render(person, design, design.format)); sound.play('shutter'); }
+    try { await saveFile(await render(person, design, design.format)); store.setKept(); sound.play('shutter'); }
     catch { setError('The picture couldn’t be saved. Try again.'); }
     finally { setBusy(false); }
   };
-  const makeAll = useCallback(async () => {
-    const story = await render(person, design, 'story'), post = await render(person, design, design.format === 'story' ? 'post' : design.format);
-    return { story, post, ...(design.format !== 'story' && { main: post }) };
-  }, [person, design]);
+  const makeAll = useCallback(() => allShapes(person, design), [person, design]);
 
   if (!data) return null;
   const pickVersion = (to) => { sound.play('page'); setChosen(null); setVersion(to); };
@@ -315,8 +376,6 @@ export default function Studio({ exit }) {
       </div>
     </div>}
     <div className="studio-exit">{exit}</div>
-    {sending && <ReferenceDialog title="Share your keepsake" className="ref-site share-dialog" onClose={() => setSending(false)}>
-      {({ requestClose }) => <section className="win"><TitleBar onClose={requestClose}>share_keepsake</TitleBar><Send make={makeAll} /></section>}
-    </ReferenceDialog>}
+    {sending && <SendDialog make={makeAll} onClose={() => setSending(false)} />}
   </>;
 }

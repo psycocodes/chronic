@@ -13,13 +13,14 @@ const gone = [0, 0, 0, 0, 0, 0, 0];
 // One ear, then the other: paw up, grab, throw, and a moment later they are back.
 const THROW = 5.2;
 // `side` is how far the paw has to pull it across.
-function thrown(p, at, side) {
+// In a small picture the ear shrinks before it reaches the edge; on the slide there's room to watch it go.
+function thrown(p, at, side, small) {
   const fly = clamp((p - at) / 1.05), back = p - (at < 1.5 ? 3.75 : 3.95);
   if (back > 0) return [0, 0, 0, 0, 0, 0, 1 - exp(-back * 9) * Math.cos(back * 17)];
   if (p < at - .22) return [0, 0, 0, 0, 0, 0, 1];
   if (p < at) { const pull = span(p, at - .22, at); return [0, 0, .4 * pull, side * pull, .02 * pull, .1 * pull, 1]; }
   if (fly >= 1) return gone;
-  return [fly * 5, fly * 3, .4 + fly * 9, side - fly * 1.25, .02 + fly * 1.15 - fly * fly * .62, .1 + fly * .2, 1 - span(fly, .75, 1)];
+  return [fly * 5, fly * 3, .4 + fly * 9, side - fly * 1.25, .02 + fly * 1.15 - fly * fly * .62, .1 + fly * .2, 1 - (small ? span(fly, .05, .4) : span(fly, .75, 1))];
 }
 
 // The paper the Deep Scroller prints: down from its paws, round the bend and out over the floor. Height and depth of each corner, as in tools/cats.
@@ -77,11 +78,11 @@ const moves = {
     const p = every(t, 3), ring = bell(p, .7, 1.9) ** .3, blink = sin(t * 60);
     return { head: [-.05, sin(t * .5) * .1 + .14 * ring, .06 * sin(t) - .05 * ring], tongue: [.2 * sin(t * 6), 0, .12 * sin(t * 4)], clock: [0, 0, ring * blink * .06, 0, ring * abs(sin(t * 31)) * .02, 0], minute: [0, 0, -2 * PI * span(p, 0, .7)], hammer: [0, 0, ring * blink * .5], 'arm-left': [0, 0, -.9 * ring + ring * blink * .08], 'arm-right': [0, 0, .5 * ring - ring * blink * .08] };
   },
-  'light-sleeper'(t) {
+  'light-sleeper'(t, small) {
     const p = every(t, THROW), swing = (at) => span(p, at - .75, at - .25) * (1 - span(p, at - .02, at + .13)), up = max(swing(1.1), swing(2.35)), after = max(bell(p, 1.08, 1.75), bell(p, 2.33, 3));
     return {
       head: [-.05 * after, sin(t * .9) * .06, .14 * up - .1 * after], body: [0, 0, .03 * up - .03 * after], arm: [0, 0, -1.2 * up + .25 * after, .05 * up, .03 * up, .12 * up, 1 + .5 * up], 'arm-right': [0, 0, .06 * sin(t * 2)],
-      'ear-left': thrown(p, 1.1, -.09), 'ear-right': thrown(p, 2.35, -.36), pillow: [0, 0, sin(t * 1.3) * .02, 0, 0, 0, 1 + .03 * after], star: [0, sin(t * 1.2) * .5, sin(t * 1.6) * .12, 0, .02 * sin(t * 2), 0],
+      'ear-left': thrown(p, 1.1, -.09, small), 'ear-right': thrown(p, 2.35, -.36, small), pillow: [0, 0, sin(t * 1.3) * .02, 0, 0, 0, 1 + .03 * after], star: [0, sin(t * 1.2) * .5, sin(t * 1.6) * .12, 0, .02 * sin(t * 2), 0],
     };
   },
   'binge-watcher'(t) {
@@ -106,5 +107,5 @@ const rest = {
 };
 
 /** `t` is seconds since it landed; exactly 0 is the picture. */
-export const poseOf = (name, t) => (t === 0 ? { ...shut, ...rest[name] } : { ...alive(name, max(0, t)), ...moves[name](max(0, t)) });
+export const poseOf = (name, t, small) => (t === 0 ? { ...shut, ...rest[name] } : { ...alive(name, max(0, t)), ...moves[name](max(0, t), small) });
 export const CAT_KEYS = Object.keys(moves);
