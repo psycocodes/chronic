@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "dev.chronic.app",
+      "sha256_cert_fingerprints": [
+        "82:49:86:72:CA:21:60:AF:48:4D:3C:07:CE:D0:1F:07:F6:88:BC:C5:D5:B3:3C:11:1C:FF:67:F1:B2:1C:6A:B2"
+      ]
+    }
+  }
+]

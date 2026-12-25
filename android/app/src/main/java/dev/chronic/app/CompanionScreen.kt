@@ -91,6 +91,7 @@ internal class CompanionScreen(
     }
     private val error = errorText()
     private val helpError = errorText()
+    private val scannedNote = text("Only send it if the code you scanned was on your own screen.", 13f, dmBold).apply { visibility = View.GONE }
     private val sendPanel = panel().apply { visibility = View.GONE }
     private var renderedState: RecapRead.State? = null
     private var renderedHelp = false
@@ -161,6 +162,11 @@ internal class CompanionScreen(
         syncHeaderStyles()
     }
 
+    /** A link said which computer to send to. Only the person holding the phone knows whose that is. */
+    fun setScanned(scanned: Boolean) {
+        scannedNote.visibility = if (scanned) View.VISIBLE else View.GONE
+    }
+
     fun setRoom(room: String?) {
         roomPill.visibility = if (room == null) View.GONE else View.VISIBLE
         roomPill.text = room?.let { "#$it" }
@@ -217,7 +223,6 @@ internal class CompanionScreen(
     fun showSend(send: Send) {
         sendPanel.removeAllViews()
         sendPanel.visibility = View.VISIBLE
-        val site = MainActivity.SITE.removePrefix("https://")
         when (send) {
             Send.Busy -> sendPanel.addView(text("Locking your wrap and sending it…", 14f, dmBold))
             Send.Failed -> {
@@ -233,7 +238,7 @@ internal class CompanionScreen(
                     letterSpacing = 0.14f
                     contentDescription = send.typed.toList().joinToString(" ")
                 }, spaced(top = 4))
-                sendPanel.addView(text("Open $site/pc there, or tap Make my wrap. The code works once, for 30 minutes. Anyone with it can open your wrap.", 13f, dmSans, palette.mutedInk), spaced(top = 4))
+                sendPanel.addView(text("Open ${ConnectLink.HOSTS.joinToString(" or ") { "$it/pc" }} there. The code works once, for 30 minutes. Anyone with it can open your wrap.", 13f, dmSans, palette.mutedInk), spaced(top = 4))
             }
         }
         sendPanel.announce()
@@ -412,6 +417,9 @@ internal class CompanionScreen(
                 sounds.playTap()
                 sendToComputer()
             }, spaced(top = 8))
+            detachFromParent(scannedNote)
+            addView(scannedNote, spaced(top = 6))
+            addView(text("Works with ${ConnectLink.HOSTS.joinToString(" and ")}.", 12f, dmSans, palette.mutedInk), spaced(top = 8))
             detachFromParent(sendPanel)
             sendPanel.visibility = View.GONE
             addView(sendPanel, spaced(top = 8))
@@ -592,6 +600,7 @@ internal class CompanionScreen(
                 addView(column().apply {
                     infoSection("COLLECTED", "• Last 7 complete days of UsageEvents (sessions, screen on/off, unlocks, quick checks, notification and share counts, longest binge).\n• Rolling yearly & monthly OS buckets (uninstalled apps are wiped by Android).\n• Yearly unlock counts via queryEventStats (API 28+).\n• Mobile and Wi-Fi data totals, and which app used the most mobile data. Amounts only, never what was sent.\n• App names, OS categories & your oldest app’s install date via PackageManager.")
                     infoSection("NEVER READ", "Messages, photos, contacts, URLs, passwords, location, call audio, or keystrokes.")
+                    infoSection("WEBSITE", "Chronic opens your wrap on ${ConnectLink.HOSTS.joinToString(" or ")}. They are the same site, and links from both open this app. It goes back to the one you came from, because your browser keeps your name and rooms separately for each.")
                     infoSection("INTERNET", "The app goes online for one thing: Send to my computer. It locks your wrap on this phone first, and only the code you type or scanned can unlock it. That code never reaches us, and the locked copy is deleted on arrival or after 30 minutes. Open on this phone passes data to your browser in a URL #fragment, which never reaches a server. Joining a room uploads a summary. Cloud backup is off.")
                     infoSection("RESTRICTED SETTINGS", "Android 13+ hides App info → ⋮ → Allow restricted settings until you tap the greyed-out Usage Access switch once and Android says “App was denied access”. Android 15+ ECM also skips it for Play Store/ADB installs and can block changes during calls.")
                 })

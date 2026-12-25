@@ -19,7 +19,6 @@ import android.view.View
 import java.io.File
 import java.io.PrintWriter
 import java.io.StringWriter
-import java.util.Locale
 import java.util.concurrent.CancellationException
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
@@ -28,6 +27,7 @@ import java.util.concurrent.Future
 class MainActivity : Activity() {
     private lateinit var screen: CompanionScreen
     private val ops by lazy { getSystemService(AppOpsManager::class.java) }
+    private val prefs by lazy { getSharedPreferences(ChronicPalette.PREFS, MODE_PRIVATE) }
     private val recap = RecapRead()
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
@@ -37,6 +37,8 @@ class MainActivity : Activity() {
     private var destroyed = false
     private var room: String? = null
     private var computer: String? = null
+    private var me: String? = null
+    private var site = ConnectLink.HOSTS.first()
     private var triedSettings = false
     private var sending = false
 
@@ -46,7 +48,10 @@ class MainActivity : Activity() {
         triedSettings = savedInstanceState?.getBoolean("triedSettings") ?: false
         room = savedInstanceState?.getString("room")
         computer = savedInstanceState?.getString("computer")
-        readLink(intent)
+        me = savedInstanceState?.getString("me")
+        site = prefs.getString("site", null)?.takeIf { it in ConnectLink.HOSTS } ?: site
+        // After a restart Android hands over the first link again. What was saved is newer.
+        if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) readLink(intent)
         screen = CompanionScreen(
             this,
             ::openUsageAccess,
@@ -57,6 +62,7 @@ class MainActivity : Activity() {
             ::applySystemBars,
         )
         screen.setRoom(room)
+        screen.setScanned(computer != null)
         setContentView(screen.view)
         applySystemBars(ChronicPalette.load(this))
         ops.startWatchingMode(AppOpsManager.OPSTR_GET_USAGE_STATS, packageName, accessListener)
@@ -68,6 +74,7 @@ class MainActivity : Activity() {
         setIntent(intent)
         readLink(intent)
         screen.setRoom(room)
+        screen.setScanned(computer != null)
     }
 
     override fun onStart() {
@@ -90,6 +97,7 @@ class MainActivity : Activity() {
         super.onSaveInstanceState(outState)
         outState.putString("room", room)
         outState.putString("computer", computer)
+        outState.putString("me", me)
         outState.putBoolean("triedSettings", triedSettings)
     }
 
@@ -113,15 +121,17 @@ class MainActivity : Activity() {
     }
 
     private fun readLink(intent: Intent?) {
-        val uri = intent?.data ?: return
-        if (intent.action != Intent.ACTION_VIEW || !uri.isHierarchical ||
-            uri.scheme != "chronic" || uri.host != "connect"
-        ) return
-        val code = uri.getQueryParameters("room").singleOrNull()?.uppercase(Locale.ROOT)
-        if (code != null && ROOM_RE.matches(code)) room = code
-        // The computer whose QR code started this. A wrap locked with its code opens there by itself.
-        val pc = uri.getQueryParameters("pc").singleOrNull()
-        if (pc != null && ComputerLink.CODE_RE.matches(pc)) computer = pc
+        if (intent?.action != Intent.ACTION_VIEW) return
+        val link = ConnectLink.parse(intent.dataString ?: return) ?: return
+        // A link counts as a whole: nothing of the one before it, which may have been somebody else's, stays.
+        room = link.room
+        computer = link.computer
+        me = link.me
+        link.site?.let {
+            site = it
+            // Kept, so opening the app by itself later goes back to where this phone's name and rooms are.
+            prefs.edit().putString("site", it).apply()
+        }
     }
 
     private fun syncAccess(refresh: Boolean = false) {
@@ -186,9 +196,11 @@ class MainActivity : Activity() {
         }
         val ready = recap.state as? RecapRead.Ready ?: return
         val payload = WrapCollector.encode(ready.result.payload)
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(importUrl(payload, room, computer)))
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(importUrl(site, payload, room, computer, me)))
             .addCategory(Intent.CATEGORY_BROWSABLE)
-        if (!launch(intent)) {
+        if (launch(intent)) {
+            me = null // The browser has the name now, and it may be changed there.
+        } else {
             screen.showError("Your browser didn’t open. Enable a browser in Android Settings, then try again.")
         }
     }
@@ -202,17 +214,19 @@ class MainActivity : Activity() {
         val ready = recap.state as? RecapRead.Ready ?: return
         val text = ready.result.payload.toString()
         val scanned = computer
+        val address = "https://$site"
         sending = true
         screen.showSend(CompanionScreen.Send.Busy)
         io.submit {
             val typed = if (scanned == null) ComputerLink.newTypedCode() else null
             val outcome = runCatching {
-                ComputerLink.send(SITE, scanned ?: ComputerLink.fullCode(typed!!), text)
+                ComputerLink.send(address, scanned ?: ComputerLink.fullCode(typed!!), text)
             }
             postToScreen {
                 sending = false
                 // One scan is good for one wrap; after that a typed code always works.
                 if (outcome.isSuccess && computer == scanned) computer = null
+                screen.setScanned(computer != null)
                 screen.showSend(if (outcome.isSuccess) CompanionScreen.Send.Done(typed) else CompanionScreen.Send.Failed)
             }
         }
@@ -299,13 +313,10 @@ class MainActivity : Activity() {
     }
 
     companion object {
-        const val SITE = "https://chronicallyonline.vercel.app"
+        internal fun importUrl(site: String, payload: String, room: String?, computer: String?, me: String?) =
+            "https://$site/import#d=$payload" + (room?.let { "&room=$it" } ?: "") +
+                (computer?.let { "&pc=$it" } ?: "") + (me?.let { "&me=$it" } ?: "")
 
-        internal fun importUrl(payload: String, room: String?, computer: String?) =
-            "$SITE/import#d=$payload" + (room?.let { "&room=$it" } ?: "") +
-                (computer?.let { "&pc=$it" } ?: "")
-
-        private val ROOM_RE = Regex("^[A-Z2-9]{6}$")
         private const val CRASH_FILE = "last_crash.txt"
     }
 }

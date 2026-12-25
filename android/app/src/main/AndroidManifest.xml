@@ -43,6 +43,16 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="chronic" android:host="connect" />
             </intent-filter>
+            <!-- The page behind the QR code, on both addresses of the site (ConnectLink.kt, web/public/.well-known/assetlinks.json) -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="chronicallyonline.site" />
+                <data android:host="chronicallyonline.vercel.app" />
+                <data android:path="/connect/android" />
+            </intent-filter>
         </activity>
     </application>
 

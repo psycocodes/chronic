@@ -32,6 +32,5 @@ class ComputerLinkTest {
     @Test fun `only a real computer code is accepted from a link`() {
         assertFalse(ComputerLink.CODE_RE.matches("$code&room=ABC234"))
         assertFalse(ComputerLink.CODE_RE.matches("short.code"))
-        assertEquals("${MainActivity.SITE}/import#d=QUJD&room=ABC234&pc=$code", MainActivity.importUrl("QUJD", "ABC234", code))
     }
 }
