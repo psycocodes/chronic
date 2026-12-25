@@ -96,7 +96,7 @@ We also explored eleven very low-poly cats, each with a distinct personality and
 
 ## For the builders
 
-**Stack:** React · Vite · JavaScript · Kotlin · Android Usage Access · Gradle · Vercel · Vercel Blob
+**Stack:** React · Vite · JavaScript · Kotlin · Android Usage Access · Gradle · Vercel · Upstash Redis
 
 ### Under the hood
 
@@ -114,14 +114,14 @@ Android companion (Kotlin)       iPhone Shortcut import
          +---------------+-----------------+
          |                                 |
     Local solo wrap               Optional room summaries
-    animated scenes                Vercel API + private Blob
+    animated scenes                Vercel API + Upstash Redis
     keepsake                       friend comparison / awards
 ```
 
 - **Data ingestion.** The Android companion collects available usage statistics and hands a compact payload to the web app using a URL fragment. The iPhone flow imports the formatted data it can provide.
 - **Interpretation.** The web app normalizes incoming data and renders the corresponding recap. Metrics are constrained by platform capabilities and observed date ranges rather than made up to fill slides.
 - **Motion and presentation.** Different scenes translate numeric data into distinct visual metaphors. We prototyped materials, app-specific assets, timing, and interactions before bringing them into the recap.
-- **Rooms.** Shared room summaries are handled by Vercel API endpoints, validated and stored in a private Vercel Blob store. Room participation is optional.
+- **Rooms.** Shared room summaries are handled by Vercel API endpoints, validated and stored in Upstash Redis. Room participation is optional.
 - **Cross-device transfer.** The encrypted handoff lets someone view a phone's wrap on a computer without an account.
 
 ### Repository layout
@@ -168,7 +168,7 @@ cd android
 
 On Windows, use `gradlew.bat` instead. The debug APK is placed in `android/app/build/outputs/apk/debug/`.
 
-For deployment, the room API, Vercel Blob configuration, APK distribution and the iOS Shortcut URL, see [web/README.md](web/README.md).
+For deployment, the room API, Upstash Redis configuration, APK distribution and the iOS Shortcut URL, see [web/README.md](web/README.md).
 
 ### Current boundaries
 

@@ -1,51 +1,63 @@
-import { put, list, get, del } from '@vercel/blob';
+import { Redis } from '@upstash/redis';
 import { sanitizeMember, newMemberId, publicIdOf, roomName, MAX_MEMBERS, ROOM_RE, MEMBER_RE } from '../src/lib/sanitize.js';
 
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const rand = (n, chars) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (x) => chars[x % chars.length]).join('');
-// The memberId is the client's write secret; only its hash is ever stored in a path or returned by GET.
-// The person who made the room has ".host" in their path, so it can't be claimed through the member they send.
-const idOf = (path) => path.split('/').pop().split('.')[0];
-const isHost = (path) => path.endsWith('.host.json');
-// Files next to the members' cards: while the first is there nobody new gets in, and the second holds the name the host gave the room.
-const lockOf = (code) => `rooms/${code}/locked.json`;
-const nameOf = (code) => `rooms/${code}/name.json`;
-/** What's stored for a room: everybody's card, whether the host has locked it, and whether it has a name. */
-async function filesOf(code) {
-  const { blobs } = await list({ prefix: `rooms/${code}/`, limit: MAX_MEMBERS + 5 });
-  const has = (path) => blobs.some((b) => b.pathname === path);
-  return { cards: blobs.filter((b) => ![lockOf(code), nameOf(code)].includes(b.pathname)), locked: has(lockOf(code)), named: has(nameOf(code)) };
-}
+// Everything comes back as the text that was stored: left on, a room called "123" would turn into a number.
+const redis = Redis.fromEnv({ automaticDeserialization: false, enableAutoPipelining: false, signal: () => AbortSignal.timeout(8e3) });
+
+// A room is one hash. Each person's card is under their publicId; "host" is the publicId of whoever made the room, "locked" is there while
+// nobody new gets in, and "name" is what the host called it. The memberId is the client's write secret: only its hash, the publicId, is stored.
+const keyOf = (code) => `room:${code}`;
+const ID_RE = /^[0-9a-f]{12}$/;
+// Redis runs a script in one go, so nobody can join a room while it's being closed, or take the last place twice.
+const CREATE = `if redis.call('EXISTS', KEYS[1]) == 1 then return 'taken' end
+redis.call('HSET', KEYS[1], 'host', ARGV[1], ARGV[1], ARGV[2])
+return 'ok'`;
+const JOIN = `local host, mine, locked, name = unpack(redis.call('HMGET', KEYS[1], 'host', ARGV[1], 'locked', 'name'))
+if not host then return 'gone' end
+if not mine then
+  if locked then return 'locked' end
+  if redis.call('HLEN', KEYS[1]) - (name and 2 or 1) >= tonumber(ARGV[3]) then return 'full' end
+end
+redis.call('HSET', KEYS[1], ARGV[1], ARGV[2])
+return 'ok'`;
+// For the host only: sets a field to a value, removes it without one, and without a field removes the room.
+const AS_HOST = `if redis.call('HGET', KEYS[1], 'host') ~= ARGV[1] then return 'refused' end
+if ARGV[3] then redis.call('HSET', KEYS[1], ARGV[2], ARGV[3])
+elseif ARGV[2] then redis.call('HDEL', KEYS[1], ARGV[2])
+else redis.call('DEL', KEYS[1]) end
+return 'ok'`;
+const run = (script, code, ...args) => redis.eval(script, [keyOf(code)], args);
 const json = (body, status = 200, headers) => Response.json(body, { status, headers: { 'cache-control': 'no-store', ...headers } });
 
-async function read(path) {
-  const r = await get(path, { access: 'private', useCache: false });
-  return r?.statusCode === 200 ? JSON.parse(await new Response(r.stream).text()) : null;
-}
+/** Without the store nothing here works. That has to look different from a room that's gone, which is a 404. */
+const safely = (handler) => async (request) => {
+  try { return await handler(request); } catch (error) {
+    // The rest of the message repeats what was sent: somebody's card.
+    console.error('room store:', error.name, String(error.message).split(', command was')[0].slice(0, 200));
+    return json({ error: 'rooms are unavailable' }, 503);
+  }
+};
 
 async function readRoom(code) {
-  const { cards, locked, named } = await filesOf(code);
-  const [called, ...members] = await Promise.all([
-    named && read(nameOf(code)),
-    ...cards.map(async (b) => {
-      const m = await read(b.pathname);
-      return m && { ...m, id: idOf(b.pathname), joinedAt: b.uploadedAt, ...(isHost(b.pathname) ? { host: true } : {}) };
-    }),
-  ]);
-  return { name: called?.name, locked, members: members.filter(Boolean).sort((a, b) => new Date(a.joinedAt) - new Date(b.joinedAt)) };
+  const flat = await redis.hgetall(keyOf(code)) ?? [], fields = {};
+  for (let i = 0; i < flat.length; i += 2) fields[flat[i]] = flat[i + 1];
+  const members = Object.entries(fields).filter(([id]) => ID_RE.test(id)).map(([id, card]) => ({ ...JSON.parse(card), id, ...(id === fields.host ? { host: true } : {}) }));
+  return { name: fields.name, locked: 'locked' in fields, members: members.sort((a, b) => new Date(a.joinedAt) - new Date(b.joinedAt)) };
 }
 
-export async function GET(request) {
+export const GET = safely(async (request) => {
   const code = new URL(request.url).searchParams.get('code')?.toUpperCase();
   if (!code || !ROOM_RE.test(code)) return json({ error: 'bad room code' }, 400);
   const { members, ...room } = await readRoom(code);
   if (!members.length) return json({ error: 'room not found' }, 404);
   // Vercel answers people in the same room from one read of the store.
   return json({ code, members, ...room }, 200, { 'vercel-cdn-cache-control': 'max-age=20' });
-}
+});
 
 // POST { code?, memberId?, member } → creates the room when code is absent, else joins / updates your own entry.
-export async function POST(request) {
+export const POST = safely(async (request) => {
   const text = await request.text();
   if (text.length > 64_000) return json({ error: 'too big' }, 413);
   let body;
@@ -57,55 +69,38 @@ export async function POST(request) {
   if (code && !ROOM_RE.test(code)) return json({ error: 'bad room code' }, 400);
   const memberId = body.memberId && MEMBER_RE.test(body.memberId) ? body.memberId : newMemberId();
   const publicId = await publicIdOf(memberId);
-  let path;
+  // The time is ours, never the client's.
+  const card = JSON.stringify({ ...member, joinedAt: new Date() });
   if (code) {
-    const { cards, locked } = await filesOf(code);
-    if (!cards.length) return json({ error: 'room not found' }, 404);
-    path = cards.find((b) => idOf(b.pathname) === publicId)?.pathname;
-    if (locked && !path) return json({ error: 'room is locked' }, 403);
-    if (cards.length >= MAX_MEMBERS && !path) return json({ error: 'room is full' }, 409);
-    path ??= `rooms/${code}/${publicId}.json`;
+    const answer = await run(JOIN, code, publicId, card, MAX_MEMBERS);
+    if (answer === 'gone') return json({ error: 'room not found' }, 404);
+    if (answer === 'locked') return json({ error: 'room is locked' }, 403);
+    if (answer === 'full') return json({ error: 'room is full' }, 409);
   } else {
-    code = rand(6, ALPHA);
-    path = `rooms/${code}/${publicId}.host.json`;
+    do code = rand(6, ALPHA); while (await run(CREATE, code, publicId, card) === 'taken');
   }
-  await put(path, JSON.stringify(member), {
-    access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json',
-  });
   return json({ code, memberId, publicId });
-}
+});
 
-/** Reads a request only the host may make: `{ code, body, cards }`, or `{ refused }` with the answer to send back. */
-async function fromHost(request) {
+/** Does what only the host may ask for. `change` turns the request into a field and its value, or into null if it makes no sense. */
+const forHost = (change) => safely(async (request) => {
   let body;
-  try { body = JSON.parse(await request.text()); } catch { return { refused: json({ error: 'bad json' }, 400) }; }
+  try { body = JSON.parse(await request.text()); } catch { return json({ error: 'bad json' }, 400); }
   const code = String(body?.code).toUpperCase();
-  if (!ROOM_RE.test(code) || !MEMBER_RE.test(body.memberId)) return { refused: json({ error: 'bad request' }, 400) };
-  const me = await publicIdOf(body.memberId), { cards } = await filesOf(code);
-  if (!cards.some((b) => isHost(b.pathname) && idOf(b.pathname) === me)) return { refused: json({ error: 'only the host can do that' }, 403) };
-  return { code, body, cards };
-}
+  if (!ROOM_RE.test(code) || !MEMBER_RE.test(body.memberId)) return json({ error: 'bad request' }, 400);
+  const me = await publicIdOf(body.memberId), args = change(body, me);
+  if (!args) return json({ error: 'bad request' }, 400);
+  if (await run(AS_HOST, code, me, ...args) === 'refused') return json({ error: 'only the host can do that' }, 403);
+  return json({ ok: true });
+});
 
 // PATCH { code, memberId, locked } or { …, name } → the host locks the room, opens it again, or names it.
-export async function PATCH(request) {
-  const { refused, code, body } = await fromHost(request);
-  if (refused) return refused;
-  const name = roomName(body.name);
-  const [path, content] = typeof body.locked === 'boolean' ? [lockOf(code), body.locked && {}] : [nameOf(code), name && { name }];
-  if (typeof body.locked !== 'boolean' && name == null) return json({ error: 'bad request' }, 400);
-  if (content) await put(path, JSON.stringify(content), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
-  else await del(path);
-  return json({ ok: true });
-}
+export const PATCH = forHost(({ locked, name }) => {
+  if (typeof locked === 'boolean') return locked ? ['locked', '1'] : ['locked'];
+  const called = roomName(name);
+  return called == null ? null : called ? ['name', called] : ['name'];
+});
 
 // DELETE { code, memberId, id } → the host takes someone else out of the room. With { all: true } instead of an id, the room closes for everyone.
-export async function DELETE(request) {
-  const { refused, code, body, cards } = await fromHost(request);
-  if (refused) return refused;
-  if (body.all === true) await del([...cards.map((b) => b.pathname), lockOf(code), nameOf(code)]);
-  else {
-    const target = cards.find((b) => idOf(b.pathname) === body.id && !isHost(b.pathname));
-    if (target) await del(target.pathname);
-  }
-  return json({ ok: true });
-}
+// Asking for themselves, or for something that isn't a person, removes nobody.
+export const DELETE = forHost(({ all, id }, me) => (all === true ? [] : [ID_RE.test(id) && id !== me ? id : 'nobody']));

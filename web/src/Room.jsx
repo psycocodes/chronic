@@ -48,7 +48,7 @@ export default function Room({ code }) {
   // Invited before playing their own wrap: it's waiting for them on their page.
   useEffect(() => { if (store.me() && !store.seen() && !store.rooms()[code]) store.setPending(code); }, [code]);
 
-  // Every look reads everyone's card, and the store allows a limited number of reads a month. So the room is only loaded
+  // The store allows a limited number of commands a month, and every look is one. So the room is only loaded
   // when it's opened, refreshed or changed from here, and when someone comes back to it after a minute or more.
   useEffect(() => {
     const controller = new AbortController();

@@ -1,18 +1,32 @@
 import { strict as assert } from 'node:assert';
-import { registerHooks } from 'node:module';
 import { test } from 'node:test';
+import { LuaFactory } from 'wasmoon';
 import { demoRoom } from './demo.js';
 import { renameInRooms } from './rename.js';
-import { newMemberId, publicIdOf } from './sanitize.js';
+import { MAX_MEMBERS, newMemberId, publicIdOf } from './sanitize.js';
 
-// The blob store, in memory.
-globalThis.blobs = new Map();
-const fake = `const all = globalThis.blobs;
-export const put = async (path, text) => { all.set(path, text); };
-export const del = async (paths) => { [paths].flat().forEach((path) => all.delete(path)); };
-export const list = async ({ prefix }) => ({ blobs: [...all.keys()].filter((path) => path.startsWith(prefix)).map((pathname) => ({ pathname, uploadedAt: new Date() })) });
-export const get = async (path) => ({ statusCode: 200, stream: new Response(all.get(path)).body });`;
-registerHooks({ resolve: (name, context, next) => (name === '@vercel/blob' ? { url: `data:text/javascript,${encodeURIComponent(fake)}`, shortCircuit: true } : next(name, context)) });
+// Redis, in memory, answering as Upstash does over HTTP. The scripts are run for real.
+const store = new Map(), lua = await new LuaFactory().createEngine();
+let down = null;
+const commands = {
+  EXISTS: (key) => (store.has(key) ? 1 : 0),
+  DEL: (key) => (store.delete(key) ? 1 : 0),
+  HLEN: (key) => store.get(key)?.size ?? 0,
+  HGET: (key, field) => store.get(key)?.get(field) ?? false,
+  HMGET: (key, ...fields) => fields.map((field) => store.get(key)?.get(field) ?? false),
+  HGETALL: (key) => [...(store.get(key) ?? [])].flat(),
+  HSET: (key, ...pairs) => {
+    if (!store.has(key)) store.set(key, new Map());
+    for (let i = 0; i < pairs.length; i += 2) store.get(key).set(pairs[i], String(pairs[i + 1]));
+    return 1;
+  },
+  HDEL: (key, field) => { const had = store.get(key)?.delete(field); if (!store.get(key)?.size) store.delete(key); return had ? 1 : 0; },
+  EVAL: (script, keys, key, ...args) => { assert.equal(keys, 1); lua.global.set('KEYS', [key]); lua.global.set('ARGV', args.map(String)); return lua.doStringSync(`unpack = table.unpack ${script}`); },
+};
+const call = (name, ...args) => commands[name.toUpperCase()](...args);
+lua.global.set('redis', { call });
+globalThis.fetch = async (url, { body }) => (down ? down() : Response.json({ result: call(...JSON.parse(body)) }));
+Object.assign(process.env, { KV_REST_API_URL: 'https://redis.test', KV_REST_API_TOKEN: 'x', UPSTASH_REDIS_REST_URL: '', UPSTASH_REDIS_REST_TOKEN: '' });
 const { GET, POST, PATCH, DELETE } = await import('../../api/room.js');
 
 const send = (handler, body) => handler(new Request('https://x.test/api/room', { method: 'POST', body: JSON.stringify(body) }));
@@ -79,7 +93,7 @@ test('the host can lock, name and close the room, and nobody else can', async ()
   await lock(code, host.memberId, true);
   assert.equal((await send(DELETE, { code, memberId: guest.memberId, all: true })).status, 403);
   assert.equal((await send(DELETE, { code, memberId: host.memberId, all: true })).status, 200);
-  assert.equal([...globalThis.blobs.keys()].filter((path) => path.includes(code)).length, 0);
+  assert.equal([...store.keys()].filter((key) => key.includes(code)).length, 0);
   assert.equal((await send(POST, { code, member: cy })).status, 404);
 });
 
@@ -102,4 +116,62 @@ test('a new name and face reach my rooms, and nothing else there changes', async
   assert.deepEqual((await look(out.code)).map((m) => m.id), [out.publicId]);
   assert.deepEqual(posts.map((post) => post.code).sort(), [host.code, guest.code].sort());
   assert.ok(posts.every(({ member }) => !('id' in member || 'joinedAt' in member || 'host' in member)));
+});
+
+test('a store that fails is never taken for a room that is gone', async (t) => {
+  const [ana, bo] = demoRoom(), logged = t.mock.method(console, 'error', () => {});
+  const host = await (await send(POST, { member: ana })).json(), { code, memberId } = host;
+  down = () => Response.json({ error: 'ERR max requests limit exceeded' }, { status: 400 });
+  try {
+    const all = [GET(new Request(`https://x.test/api/room?code=${code}`)), send(POST, { member: bo }), send(POST, { code, member: bo }), send(PATCH, { code, memberId, locked: true }), send(DELETE, { code, memberId, all: true })];
+    for (const response of await Promise.all(all)) {
+      assert.equal(response.status, 503);
+      assert.ok((await response.json()).error);
+      assert.equal(response.headers.get('vercel-cdn-cache-control'), null);
+    }
+    assert.deepEqual(await renameInRooms({ [code]: host }, { name: 'Ana B', avatar: 'wolf' }, (url, init) => (init.method === 'POST' ? POST : GET)(new Request('https://x.test' + url, init))), [code]);
+  } finally { down = null; }
+  // Nobody's card or key ends up in the logs.
+  const said = JSON.stringify(logged.mock.calls.map((one) => one.arguments));
+  assert.match(said, /max requests limit/);
+  assert.ok(![bo.name, bo.apps[0].name, memberId, host.publicId].some((secret) => said.includes(secret)));
+  assert.equal((await look(code)).length, 1);
+});
+
+test('nobody can bring a closed room back', async () => {
+  const [ana, bo, cy] = demoRoom();
+  const { code, memberId } = await (await send(POST, { member: ana })).json(), guest = await (await send(POST, { code, member: bo })).json();
+  const all = await Promise.all([send(DELETE, { code, memberId, all: true }), send(POST, { code, member: cy }), send(POST, { code, memberId: guest.memberId, member: bo }), send(PATCH, { code, memberId, name: 'late' })]);
+  assert.equal(all[0].status, 200);
+  assert.equal((await send(POST, { code, memberId, member: ana })).status, 404);
+  assert.equal((await send(PATCH, { code, memberId, locked: true })).status, 403);
+  assert.equal(store.has(`room:${code}`), false);
+});
+
+test('a room holds as many as it says, however they arrive', async () => {
+  const [ana, bo] = demoRoom();
+  const { code, memberId, publicId } = await (await send(POST, { member: ana })).json();
+  await send(PATCH, { code, memberId, name: '123' });
+  const answers = await Promise.all(Array.from({ length: MAX_MEMBERS + 4 }, () => send(POST, { code, member: bo })));
+  assert.deepEqual([200, 409].map((status) => answers.filter((one) => one.status === status).length), [MAX_MEMBERS - 1, 5]);
+  assert.equal((await look(code)).length, MAX_MEMBERS);
+  // Full or not, your own card can change, and a name made of digits stays a name.
+  assert.equal((await send(POST, { code, memberId, member: { ...ana, name: 'Ana B' } })).status, 200);
+  const room = await (await GET(new Request(`https://x.test/api/room?code=${code}`))).json();
+  assert.equal(room.name, '123');
+  assert.equal(room.members.find((m) => m.id === publicId).name, 'Ana B');
+});
+
+test('what a client sends can neither make a host nor touch the room itself', async () => {
+  const [ana, bo] = demoRoom(), early = '2001-01-01T00:00:00.000Z';
+  const { code, memberId, publicId } = await (await send(POST, { member: ana })).json();
+  const guest = await (await send(POST, { code, member: { ...bo, id: publicId, host: true, joinedAt: early } })).json();
+  await send(PATCH, { code, memberId, name: 'us' });
+  await send(PATCH, { code, memberId, locked: true });
+  for (const id of ['host', 'locked', 'name', publicId, null]) assert.equal((await send(DELETE, { code, memberId, id })).status, 200);
+  const { members, locked, name } = await (await GET(new Request(`https://x.test/api/room?code=${code}`))).json();
+  assert.deepEqual([locked, name], [true, 'us']);
+  assert.deepEqual(members.map((m) => [m.id, Boolean(m.host)]).sort(), [[publicId, true], [guest.publicId, false]].sort());
+  assert.ok(members.every((m) => m.joinedAt > early));
+  assert.ok(![...store.get(`room:${code}`)].flat().some((text) => text.includes(memberId) || text.includes(guest.memberId)));
 });
