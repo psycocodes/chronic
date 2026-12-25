@@ -528,13 +528,12 @@ body:has(dialog[open]) .crt-glass.is-flat { visibility: visible; }
 @keyframes face-pop { from { opacity: 0; transform: scale(.3) rotate(-30deg); } }
 .room-main:has(.ghost), .studio-window { min-height: 100svh; } /* What comes next is longer than the screen, so the footer isn't seen jumping. */
 .room-links > .ghost { width: 158px; height: 42px; } .room-links > .ghost + .ghost { width: 226px; }
-.room-roster .avatar.ghost { --size: 54px; } .room-roster b.ghost { width: 46px; height: 1.2em; }
+.room-roster .avatar.ghost { --size: 54px; } .room-roster b.ghost { width: 46px; height: 18px; }
 .room-roster li { position: relative; } .room-roster small { font-size: 14px; }
 .room-kick { position: absolute; top: -11px; right: -9px; display: grid; place-items: center; width: 44px; height: 44px; margin: -6px -6px 0 0; padding: 0; color: #fff; background: none; border: 0; cursor: var(--hand); }
 .room-kick .icon { box-sizing: border-box; width: 22px; height: 22px; padding: 3px; background: #c9401a; border: 1px solid #fff; border-radius: 3px; }
 .room-links { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px; }
 .room-status { min-height: 1.2em; overflow-wrap: anywhere; }
-.room-status:empty { display: none; }
 .room-join .win-body { grid-template-columns: auto 1fr; align-items: center; gap: 28px; }
 .room-join .win-body > div:only-child { grid-column: 1 / -1; }
 .room-join h2 { font-size: clamp(34px, 5vw, 58px); line-height: .9; }

@@ -83,11 +83,11 @@ function Film({ cards, slides, name }) {
   if (!canFilm()) return null;
   return <section className="win film"><TitleBar>your_wrap.{file?.name.split('.').at(-1) ?? 'mp4'}</TitleBar><div className="win-body">
     <div className="film-screen">{file ? <video src={url} controls playsInline /> : <canvas ref={screen} width={FILM_W} height={FILM_H} />}
-      {state === 'ready' && <img src={slides[0]?.url} alt="" />}</div>
+      {state === 'ready' && (slides[0] ? <img src={slides[0].url} alt="" /> : <CardBack />)}</div>
     <div className="film-copy">
       <h2>The whole thing, as a video</h2>
       {state === 'filming' ? <>
-        <p>Filming your wrap<Dots /> It takes as long as it plays, about a minute. Keep this page open.</p>
+        <p>It takes as long as it plays, about a minute. Keep this page open while it’s filming<Dots /></p>
         <div className="xp-progress" role="progressbar" aria-label="Filming" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(done * 100)}><i style={{ width: `${done * 100}%` }} /></div>
         <button type="button" className="btn quiet" onClick={() => stop.current.abort()}>Cancel<Icon name="close" /></button></>
         : file ? <><p>{file.name.endsWith('webm') ? 'This browser saves WebM. If an app won’t take it, make it again in Chrome or Safari for an MP4.' : 'Ready to post.'}</p><Share files={{ story: file }} /></>
