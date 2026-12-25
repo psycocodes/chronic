@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Icon, Link, TitleBar, go, saveFile, store } from './ui.jsx';
+import { Doing, Dots, Icon, Link, TitleBar, go, saveFile, store } from './ui.jsx';
 import { redact } from './lib/payload.js';
 import { KEEPSAKE_NAME, keepsakeData, referenceDeck } from './lib/reference-deck.js';
 import { FORMATS, LOOKS, TINTS, W, asFile, canvas, findPerson, loadImage } from './lib/keepsake.js';
@@ -10,7 +10,7 @@ import { short } from './lib/fit-name.js';
 import { fetchArt, kitArt, makeKit } from './lib/keepsake-kit.js';
 import { CUT, SHEET } from './lib/keepsake-stickers.js';
 import { STICKERS, readable, stickerSize } from './lib/keepsake-common.js';
-import { BOARDS, arranged, defaults, drawBoard, layOut, mark, refit } from './lib/keepsake-boards.js';
+import { BOARDS, arranged, defaults, drawBoard, layOut, refit } from './lib/keepsake-boards.js';
 import { carry, keep as keepHere, recall } from './lib/keep.js';
 import { Stage, Thumb } from './keepsake-stage.jsx';
 import { ReferenceDialog } from './reference-player.jsx';
@@ -51,7 +51,7 @@ async function build(person, design, draft, was) {
 /** The finished picture, in any of the shapes. */
 async function render(person, design, format) {
   const shaped = { ...design, format, edits: refit(design.edits, design.format, format) }, scene = await build(person, shaped), out = canvas(W, scene.h);
-  drawBoard(out.getContext('2d'), scene.back, arranged(scene.layers, shaped.edits)); mark(out.getContext('2d'), scene.h);
+  drawBoard(out.getContext('2d'), scene.back, arranged(scene.layers, shaped.edits));
   return asFile(out, `chronic-${design.id}${format === 'story' ? '' : `-${format}`}.png`);
 }
 
@@ -173,7 +173,7 @@ function Send({ make }) {
   useEffect(() => { let live = true; make().then((made) => live && setFiles(made), () => live && setFailed(true)); return () => { live = false; }; }, [make]);
   const views = useMemo(() => files && [files.story, files.main ?? files.post].map((file) => URL.createObjectURL(file)), [files]);
   useEffect(() => () => views?.forEach((url) => URL.revokeObjectURL(url)), [views]);
-  return <div className="win-body"><div className="studio-views">{views ? views.map((url, i) => <img key={url} src={url} alt={i ? 'Your keepsake as a post' : 'Your keepsake as a story'} />) : <p role="status">{failed ? '' : 'Getting it ready…'}</p>}</div>
+  return <div className="win-body"><div className="studio-views">{views ? views.map((url, i) => <img key={url} src={url} alt={i ? 'Your keepsake as a post' : 'Your keepsake as a story'} />) : !failed && [9 / 16, 4 / 5].map((shape) => <i key={shape} className="ghost" style={{ aspectRatio: shape }} />)}</div>
     {failed ? <p role="alert" className="form-error">The pictures didn’t come out. Close this and try again.</p> : <Share files={files} onSent={store.setKept} />}</div>;
 }
 
@@ -216,7 +216,7 @@ export function Kept({ me }) {
     <div><h2>Make a keepsake</h2><p>Your numbers on a photo, a desk, a lunchbox. Pick one and move everything around.</p><Link to="/keepsake" className="btn big">Make my keepsake<Icon name="keep" /></Link></div>
   </div></section>;
   return <section className="win kept"><TitleBar>keepsake.exe</TitleBar><div className="win-body">
-    <div className="kept-picture" aria-busy={busy}>{picture ? <img src={picture.url} alt={`Your ${BOARDS[picture.design.id].name.toLowerCase()} keepsake: ${data.amount} ${data.line}`} /> : <p role="status">{failed ? '' : 'Getting the craft box out…'}</p>}</div>
+    <div className="kept-picture" aria-busy={busy}>{picture ? <img src={picture.url} alt={`Your ${BOARDS[picture.design.id].name.toLowerCase()} keepsake: ${data.amount} ${data.line}`} /> : <p role="status">{!failed && <>Getting the craft box out<Dots /></>}</p>}</div>
     <div className="kept-copy"><h2>Your keepsake</h2>
       <p>{desk && <><b>{BOARDS[desk.version].name}</b>, one of {Object.keys(BOARDS).length} styles. </>}Shuffle it, try the next style, or open the studio to add photos and move everything around.</p>
       {failed && <p role="alert" className="form-error">The picture didn’t come out. Check your connection and shuffle again.</p>}
@@ -312,7 +312,7 @@ export default function Studio({ exit }) {
     const files = picked.slice(0, MOST_PHOTOS - photos.length);
     if (picked.length && !files.length) setError('Six photos is the most. Remove one first.');
     if (!files.length) return;
-    setError(''); setStatus('Opening your photos…');
+    setError(''); setStatus(<>Opening your photos<Dots /></>);
     let failed = 0, found = 0;
     for (const file of files) {
       try {
@@ -352,7 +352,7 @@ export default function Studio({ exit }) {
     <fieldset className="studio-versions"><legend>Pick a keepsake</legend>
       <div>{Object.entries(BOARDS).map(([id, { name }]) => <button key={id} type="button" aria-pressed={version === id} onClick={(event) => { pickVersion(id); event.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest', behavior: ask.matches ? 'auto' : 'smooth' }); }}><img src={`/assets/keepsake/version-${id}.webp`} alt="" width="90" height="160" />{name}</button>)}</div></fieldset>
     {error && <p role="alert" className="form-error">{error}</p>}
-    {loading ? !error && <p role="status">Getting the craft box out…</p> : <div className={`studio${over ? ' is-over' : ''}`}>
+    {loading ? !error && <p className="late" role="status">Getting the craft box out<Dots /></p> : <div className={`studio${over ? ' is-over' : ''}`}>
       <Stage key={version} scene={ready} layers={layers} label={`Your ${made.name.toLowerCase()} keepsake: ${data.amount} ${data.line}`} chosen={chosen} choose={setChosen} edit={edit} remove={remove} onFixed={() => { if (made.panned && main) setTab('photos'); else if (ready && Object.keys(made.options).length) setTab('style'); }}
         pan={framed()} photos={photos} swaps={design.swaps} swap={(slot, id) => set((now) => ({ swaps: { ...now.swaps, [slot]: id } }))} addPhoto={() => { setTab('photos'); picker.current?.click(); }}
         undo={<button type="button" disabled={!past.current[version]?.length} onClick={undo} title="Undo" aria-label="Undo"><Icon name="undo" /></button>}>
@@ -379,7 +379,7 @@ export default function Studio({ exit }) {
           {away.length > 0 && <fieldset className="studio-set"><legend>Taken off</legend><div>{away.map((layer) => <button key={layer.id} type="button" onClick={() => edit(layer.id, { gone: false })}><Icon name="plus" />{layer.label}</button>)}</div></fieldset>}
         </div>
         <div className="studio-go">
-          <button type="button" className="btn" disabled={busy || !ready} onClick={save}>{busy ? 'Saving…' : 'Save it'}<Icon name="download" /></button>
+          <button type="button" className="btn" disabled={busy || !ready} aria-busy={busy} onClick={save}><Doing now={busy} word="Saving…">Save it</Doing><Icon name="download" /></button>
           <button type="button" className="btn" disabled={!ready} onClick={() => setSending(true)}>Share it<Icon name="open" /></button>
           <button type="button" className="btn quiet" disabled={!ready} onClick={shuffle}>Shuffle<Icon name="shuffle" /></button>
           <button type="button" className="btn quiet" onClick={() => { setChosen(null); set(() => fresh(version)); }}>Start over<Icon name="retry" /></button>

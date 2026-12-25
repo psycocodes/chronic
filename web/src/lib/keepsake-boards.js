@@ -312,8 +312,3 @@ export function drawBoard(ctx, backing, layers) {
     ctx.restore();
   }
 }
-/** The site's name along the bottom edge, over everything, where a crop takes it off. */
-export function mark(ctx, h) {
-  ctx.save(); ctx.font = P.sans(27); ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = '#17121f99'; ctx.fillStyle = '#fffffff2';
-  ctx.strokeText('chronicallyonline.site', W / 2, h - 16); ctx.fillText('chronicallyonline.site', W / 2, h - 16); ctx.restore();
-}

@@ -32,7 +32,12 @@ button[aria-busy=true] > .icon > path, .doing > :first-child:not(:last-child) { 
 .doing { display: inline-grid; justify-items: start; } .doing > * { grid-area: 1 / 1; } .doing > :nth-child(2) { animation: ref-fade 1ms 200ms both; }
 @keyframes busy-pixels { 0% { background-size: 6px 6px, 0 0, 0 0; } 33% { background-size: 6px 6px, 6px 6px, 0 0; } 66%, to { background-size: 6px 6px; } }
 @keyframes busy-away { to { visibility: hidden; } }
-@media (prefers-reduced-motion: reduce) { .ghost::after { animation: none; background: none; } .ref-site :is(.late, .ghost, .doing > *, [aria-busy=true] > .icon, [aria-busy=true] > .icon > path) { animation-delay: 200ms !important; } }
+@media (prefers-reduced-motion: reduce) { .ghost::after { animation: none; background: none; } .dots { animation: none; } .ref-site :is(.late, .ghost, .doing > *, [aria-busy=true] > .icon, [aria-busy=true] > .icon > path) { animation-delay: 200ms !important; } }
+/* A picture being made again: the old one steps back and a light passes over it. */
+.kept-picture { position: relative; overflow: hidden; } .kept-picture img { transition: opacity 160ms steps(3); }
+.kept-picture[aria-busy=true] img { opacity: .4; transition-delay: 200ms; } .studio-screen canvas[aria-busy=true] { background: #cfd8e8; }
+:is(.kept-picture[aria-busy=true], .studio-screen:has(> canvas[aria-busy=true]))::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(110deg, transparent 25%, #ffffffc9 50%, transparent 75%) 0 / 200% 100%; animation: avatar-shimmer 1.4s 200ms steps(14) infinite both; }
+@media (prefers-reduced-motion: reduce) { :is(.kept-picture, .studio-screen)::after { display: none; } }
 /* Before the page has started. */
 @media (scripting: enabled) { #root:empty::before { content: ''; position: fixed; top: 50%; left: 50%; width: 24px; height: 6px; margin: -3px 0 0 -12px; background: repeating-linear-gradient(90deg, #3041b6 0 6px, #0000 6px 9px); animation: ref-fade 160ms 400ms steps(2) both; } }
 
@@ -828,7 +833,7 @@ body:has(dialog[open]) .crt-glass.is-flat { visibility: visible; }
 .share-dialog { width: min(100% - 18px, 760px); min-height: 0; padding: 0; background: none; border: 0; box-shadow: none; }
 .share-dialog .win-body { grid-template-columns: minmax(0, 260px) minmax(0, 1fr); align-items: center; gap: 26px; }
 .share-dialog .win-body img { display: block; width: 100%; max-height: 72dvh; object-fit: contain; }
-.share-dialog .studio-views img { width: calc(50% - 6px); }
+.share-dialog .studio-views :is(img, .ghost) { width: calc(50% - 6px); }
 .group-dialog { width: min(100% - 18px, 900px); }
 .group-dialog .win-body { grid-template-columns: minmax(0, 400px) minmax(0, 1fr); }
 .group-screen { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; width: min(100%, 74dvh / var(--tall)); aspect-ratio: 1 / var(--tall); margin: 0 auto; background: #3a6ea5; box-shadow: 0 2px 9px #0005; }

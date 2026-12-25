@@ -493,7 +493,7 @@ function NameDialog({ p, named, onSave, onRooms, onClose }) {
     {({ requestClose }) => <section className="win"><TitleBar onClose={requestClose}>name_and_face</TitleBar>
       {failed.length > 0 ? <div className="win-body">
         <p role="alert">Your name and face are changed here, but not in {failed.length > 1 ? 'rooms' : 'room'} <b>{failed.join(', ')}</b>. Check your connection and try again.</p>
-        <div className="name-go"><button type="button" className="btn" autoFocus disabled={busy} onClick={() => send(mine.filter(([code]) => failed.includes(code)), requestClose)}>{busy ? 'Trying again…' : 'Try again'}<Icon name="retry" /></button>
+        <div className="name-go"><button type="button" className="btn" autoFocus disabled={busy} aria-busy={busy} onClick={() => send(mine.filter(([code]) => failed.includes(code)), requestClose)}><Doing now={busy} word="Trying again…">Try again</Doing><Icon name="retry" /></button>
           <button type="button" className="btn quiet" onClick={requestClose}>Close<Icon name="close" /></button></div>
       </div> : <form className="win-body" onSubmit={(event) => save(event, requestClose)}>
         <div className="name-top"><Avatar name={avatar} size={76} /><div className="name-field"><label className="field">Your name<input required maxLength={24} autoComplete="given-name" value={name} onChange={(event) => setName(event.target.value)} pattern=".*\S.*" title="Type a name" placeholder="What your friends call you" /></label>
@@ -502,7 +502,7 @@ function NameDialog({ p, named, onSave, onRooms, onClose }) {
         {mine.length > 0 && <label className="name-rooms"><input type="checkbox" checked={also} onChange={(event) => setAlso(event.target.checked)} />Change it in my rooms too</label>}
         {elsewhere.length > 0 && <p>You joined {elsewhere.length > 1 ? 'rooms' : 'room'} <b>{elsewhere.join(', ')}</b> on another device. Change it there.</p>}
         {/* Out of the way while a photo is being cut out: that has its own two buttons, and saving then would lose it. */}
-        <div className="name-go" hidden={cropping}><button type="submit" className="btn" disabled={busy || cropping}>{busy ? 'Saving…' : 'Save'}<Icon name="keep" /></button>
+        <div className="name-go" hidden={cropping}><button type="submit" className="btn" disabled={busy || cropping} aria-busy={busy}><Doing now={busy} word="Saving…">Save</Doing><Icon name="keep" /></button>
           <button type="button" className="btn quiet" onClick={requestClose}>Cancel<Icon name="close" /></button></div>
       </form>}</section>}
   </ReferenceDialog>;

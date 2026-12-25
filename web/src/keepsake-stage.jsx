@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from './ui.jsx';
 import { W, canvas } from './lib/keepsake.js';
-import { drawBoard, mark, pieceAt, step } from './lib/keepsake-boards.js';
+import { drawBoard, pieceAt, step } from './lib/keepsake-boards.js';
 import { sound } from './sound.js';
 
 const SMALLEST = .2, BIGGEST = 5;
@@ -16,14 +16,14 @@ function usePainting(screen, scene, layers, held) {
   useEffect(() => {
     if (!scene) return;
     const ctx = screen.current.getContext('2d');
-    if (!held) { flat.current = null; drawBoard(ctx, scene.back, layers); mark(ctx, scene.h); return; }
+    if (!held) { flat.current = null; drawBoard(ctx, scene.back, layers); return; }
     const at = layers.findIndex((layer) => layer.id === held);
     if (flat.current?.held !== held || flat.current.scene !== scene) {
       const under = canvas(W, scene.h), over = canvas(W, scene.h);
       drawBoard(under.getContext('2d'), scene.back, layers.slice(0, at)); drawBoard(over.getContext('2d'), null, layers.slice(at + 1));
       flat.current = { held, scene, under, over };
     }
-    drawBoard(ctx, flat.current.under, [layers[at]]); ctx.drawImage(flat.current.over, 0, 0); mark(ctx, scene.h);
+    drawBoard(ctx, flat.current.under, [layers[at]]); ctx.drawImage(flat.current.over, 0, 0);
   }, [screen, scene, layers, held]);
 }
 

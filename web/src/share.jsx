@@ -1,6 +1,6 @@
 // Sends a picture or a film to where people post things.
 import { useState } from 'react';
-import { Icon, platform, saveFile } from './ui.jsx';
+import { Dots, Icon, platform, saveFile } from './ui.jsx';
 import { APP_ICONS } from './lib/app-icons.js';
 
 // Only X takes words along with a picture. They land in the post box, where people can edit or delete them.
@@ -41,6 +41,6 @@ export function Share({ files, onSent }) {
       {ready && canSheet(main) && <button type="button" className="share-icon" onClick={() => sheet(main)}><span><Icon name="open" /></span>More apps</button>}
       <button type="button" className="share-icon" disabled={!ready} onClick={() => { saveFile(main); onSent?.(); }}><span><Icon name="download" /></span>Save</button>
     </div>
-    <p role="status" className="share-note">{ready ? note : 'Getting it ready…'}</p>
+    <p role="status" className="share-note">{ready ? note : <>Getting it ready<Dots /></>}</p>
   </div>;
 }
