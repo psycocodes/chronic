@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { domToPng } from 'modern-screenshot';
-import { Icon, saveFile } from './ui.jsx';
+import { Doing, Icon, saveFile } from './ui.jsx';
 import { ReferenceArt, balloonEntrance } from './reference-art.jsx';
 import { placeOf, sound, useSound } from './sound.js';
 import { soundsOf } from './deck/cues.js';
@@ -285,7 +285,7 @@ export function DeckPlayer({ cards, name, closing = false, onClose, exit, onEnd,
       <button type="button" className="ref-wide-only" onClick={replay} disabled={reduce}><Icon name="retry" /><span>Replay</span></button>
       <button type="button" onClick={pause} disabled={reduce}><Icon name={paused ? 'play' : 'pause'} /><span>{paused ? 'Resume' : 'Pause'}</span></button>
       <button type="button" onClick={() => { sound.set(!soundOn); }} aria-pressed={soundOn}><Icon name={soundOn ? 'sound' : 'mute'} /><span>{soundOn ? 'Mute' : 'Unmute'}</span></button>
-      {card.id !== 'end' && <button type="button" onClick={save} disabled={saving}><Icon name="download" /><span>{saving ? 'Saving…' : 'Save card'}</span></button>}
+      {card.id !== 'end' && <button type="button" onClick={save} disabled={saving} aria-busy={saving}><Icon name="download" /><Doing now={saving} word="Saving…">Save card</Doing></button>}
       {!last && <button type="button" className="ref-wide-only" onClick={() => gestureMove(cards.length - 1)}><Icon name="skip" /><span>Skip to end</span></button>}
     </div>
     {error && <p role="alert">{error}</p>}

@@ -16,8 +16,25 @@
 .ref-site .btn .icon { width: 22px; height: 22px; color: #1b4fc4; }
 .ref-site .btn.big { min-height: 50px; padding-inline: 24px; font-size: 20px; }
 .ref-site .btn.big .icon { width: 26px; height: 26px; }
-.ref-site :is(.btn, .ref-player:not(.is-story) :is(.ref-player-controls, .ref-player-actions) button):disabled { color: #a1a192; background: #f5f4ea; border-color: #c9c7ba; box-shadow: none; opacity: 1; cursor: default; }
-.ref-site .btn:disabled .icon { color: #a1a192; }
+.ref-site :is(.btn, .ref-player:not(.is-story) :is(.ref-player-controls, .ref-player-actions) button):disabled:not([aria-busy=true]) { color: #a1a192; background: #f5f4ea; border-color: #c9c7ba; box-shadow: none; opacity: 1; cursor: default; }
+.ref-site .btn:disabled:not([aria-busy=true]) .icon { color: #a1a192; }
+
+/* ---------- waiting ---------- */
+/* One quiet look for every wait, and none at all for the first 200 ms, so a quick answer doesn't flash.
+   aria-busy on a button: three pixels take the place of its icon.   .ghost: a pale block, as large as what is coming.   .late: words for a longer wait, with <Dots /> after them. */
+.dots { animation: dots 1.2s steps(4, jump-none) infinite; } @keyframes dots { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+.late, .ghost { animation: ref-fade 160ms 200ms steps(2) both; }
+.ghost.ghost { position: relative; overflow: hidden; background: #cfd8e8; border-color: #0000; }
+.ghost::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 25%, #ffffffa6 50%, transparent 75%); background-size: 200% 100%; animation: avatar-shimmer 1.4s 200ms steps(14) infinite both; }
+button[aria-busy=true] { cursor: progress; }
+button[aria-busy=true] > .icon { background-image: linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor); background-position: 0 50%, 50% 50%, 100% 50%; background-size: 0 0; background-repeat: no-repeat; animation: busy-pixels 900ms 200ms steps(1) infinite forwards; }
+button[aria-busy=true] > .icon > path, .doing > :first-child:not(:last-child) { animation: busy-away 1ms 200ms forwards; }
+.doing { display: inline-grid; justify-items: start; } .doing > * { grid-area: 1 / 1; } .doing > :nth-child(2) { animation: ref-fade 1ms 200ms both; }
+@keyframes busy-pixels { 0% { background-size: 6px 6px, 0 0, 0 0; } 33% { background-size: 6px 6px, 6px 6px, 0 0; } 66%, to { background-size: 6px 6px; } }
+@keyframes busy-away { to { visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .ghost::after { animation: none; background: none; } .ref-site :is(.late, .ghost, .doing > *, [aria-busy=true] > .icon, [aria-busy=true] > .icon > path) { animation-delay: 200ms !important; } }
+/* Before the page has started. */
+@media (scripting: enabled) { #root:empty::before { content: ''; position: fixed; top: 50%; left: 50%; width: 24px; height: 6px; margin: -3px 0 0 -12px; background: repeating-linear-gradient(90deg, #3041b6 0 6px, #0000 6px 9px); animation: ref-fade 160ms 400ms steps(2) both; } }
 
 /* Windows XP scrollbars. */
 @supports not selector(::-webkit-scrollbar) { html { scrollbar-color: #a9c3fb #f3f1ea; } }
@@ -44,6 +61,7 @@
 .ref-site details[open] > summary { margin-bottom: 12px; }
 .qrbox { display: inline-grid; justify-items: center; gap: 8px; padding: 14px; background: #fff; border: 1.5px solid #251b4b; }
 .qrbox svg { display: block; width: 168px; height: 168px; }
+.qrbox > div { width: 168px; height: 168px; }
 .qrbox small { font: 700 14px var(--ref-body); }
 
 .ref-site .ref-nav nav { align-items: center; }
@@ -205,7 +223,7 @@ html:has(.xp-max[aria-pressed='true']) { overflow: hidden; }
 .my-rooms li > a { flex: 1; display: grid; grid-template-columns: 7.2em auto minmax(0, 1fr); align-items: center; gap: 4px 18px; min-width: 0; min-height: 60px; padding: 8px 14px; color: inherit; text-decoration: none; }
 .my-rooms li > a:hover { background: #dfe8f8; }
 .my-rooms li b { font: 400 34px/1 var(--ref-display); color: #3041b6; }
-.my-rooms li span { display: flex; } .my-rooms li .avatar { margin-right: -9px; }
+.my-rooms li a > span { display: flex; min-height: 40px; } .my-rooms .avatar.ghost { --size: 40px; } .my-rooms li .avatar { margin-right: -9px; }
 .my-rooms li small { font-size: 16px; } .my-rooms li .link { margin: 0 14px; }
 .door-actions { display: flex; flex-wrap: wrap; gap: 14px; }
 .tv { position: relative; width: 100%; max-width: 640px; aspect-ratio: 580 / 429; filter: drop-shadow(0 16px 18px #251b4b59); }
@@ -503,6 +521,9 @@ body:has(dialog[open]) .crt-glass.is-flat { visibility: visible; }
 .room-roster li { display: grid; justify-items: center; gap: 5px; width: 66px; animation: face-pop 460ms calc(300ms + var(--i) * 90ms) cubic-bezier(.3, 1.6, .5, 1) both; }
 .room-roster b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; }
 @keyframes face-pop { from { opacity: 0; transform: scale(.3) rotate(-30deg); } }
+.room-main:has(.ghost), .studio-window { min-height: 100svh; } /* What comes next is longer than the screen, so the footer isn't seen jumping. */
+.room-links > .ghost { width: 158px; height: 42px; } .room-links > .ghost + .ghost { width: 226px; }
+.room-roster .avatar.ghost { --size: 54px; } .room-roster b.ghost { width: 46px; height: 1.2em; }
 .room-roster li { position: relative; } .room-roster small { font-size: 14px; }
 .room-kick { position: absolute; top: -11px; right: -9px; display: grid; place-items: center; width: 44px; height: 44px; margin: -6px -6px 0 0; padding: 0; color: #fff; background: none; border: 0; cursor: var(--hand); }
 .room-kick .icon { box-sizing: border-box; width: 22px; height: 22px; padding: 3px; background: #c9401a; border: 1px solid #fff; border-radius: 3px; }
@@ -774,7 +795,7 @@ body:has(dialog[open]) .crt-glass.is-flat { visibility: visible; }
 .keep-door h2, .kept h2, .film h2, .slides-head h2 { font-size: clamp(32px, 4.6vw, 52px); line-height: .9; }
 .kept { scroll-margin-top: 64px; } .kept .win-body { grid-template-columns: minmax(0, 330px) minmax(0, 1fr); align-items: center; gap: clamp(18px, 4vw, 48px); }
 .kept-picture { display: grid; place-items: center; height: clamp(420px, 46vw, 560px); padding: 12px; text-align: center; background: #fff; border: 1px solid #7f9db9; } .kept-picture img { display: block; max-width: 100%; max-height: 100%; min-height: 0; box-shadow: 0 2px 9px #0005; transition: opacity 160ms; } .kept-picture[aria-busy=true] img { opacity: .45; }
-.kept-copy { display: grid; gap: 14px; } .kept-go, .slides-again, .rooms-go { display: flex; flex-wrap: wrap; gap: 10px 12px; } .kept-go { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 460px; } .site-main .win .kept-go .btn { justify-self: stretch; padding-inline: 8px; }
+.kept-copy { display: grid; gap: 14px; } .kept-copy > .ghost { height: 44px; } .kept-copy > .ghost + .ghost { height: 180px; } .kept-go, .slides-again, .rooms-go { display: flex; flex-wrap: wrap; gap: 10px 12px; } .kept-go { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 460px; } .site-main .win .kept-go .btn { justify-self: stretch; padding-inline: 8px; }
 .film .win-body { grid-template-columns: 210px minmax(0, 1fr); align-items: center; gap: clamp(18px, 4vw, 44px); }
 .film-screen { position: relative; aspect-ratio: 9 / 16; background: #000; border: 1px solid #7f9db9; }
 .film-screen > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -803,7 +824,7 @@ body:has(dialog[open]) .crt-glass.is-flat { visibility: visible; }
 .share-icon > :is(svg, span) { display: grid; place-items: center; width: 44px; height: 44px; padding: 9px; color: #fff; background: var(--brand, #1b4fc4); border-radius: 9px; box-shadow: inset 0 1px #fff6, inset 0 -2px #0003, 0 1px 2px #0005; }
 .share-icon span .icon { width: 26px; height: 26px; }
 .site-main .share p, .share p { margin: 0; font-size: 15px; line-height: 1.5; }
-.share-note:empty { display: none; }
+.share-note { min-height: 1.5em; } /* Its line is kept, so nothing moves when the words go. */
 .share-dialog { width: min(100% - 18px, 760px); min-height: 0; padding: 0; background: none; border: 0; box-shadow: none; }
 .share-dialog .win-body { grid-template-columns: minmax(0, 260px) minmax(0, 1fr); align-items: center; gap: 26px; }
 .share-dialog .win-body img { display: block; width: 100%; max-height: 72dvh; object-fit: contain; }

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { CardBack, Link, QR, go, usePath, store, Avatar, Hand, Icon, TitleBar, APK, androidConnect, iosRun, platform, SHORTCUT_ICLOUD, SHORTCUT_NAME, Who } from './ui.jsx';
+import { CardBack, Link, QR, go, usePath, store, Avatar, Hand, Icon, Doing, Dots, TitleBar, APK, androidConnect, iosRun, platform, SHORTCUT_ICLOUD, SHORTCUT_NAME, Who } from './ui.jsx';
 import { rawFromHash, parseHash, normalize, redact, fmt, textToB64url, b64ToText } from './lib/payload.js';
 import { newPairCode, newTypedCode, fromTyped, isPairCode, sendWrap, receiveWrap, forgetWrap } from './lib/pair.js';
 import { SENSITIVE, CATS } from './lib/categories.js';
@@ -84,8 +84,8 @@ function MyRooms({ start, faces }) {
     {rooms.length > 0 && <ul>{rooms.map(({ code, publicId, members, gone, failed }) => {
       const mine = members?.find((m) => m.id === publicId), out = gone || (members && !mine);
       return <li key={code}><Link to={`/r/${code}`}><b>{code}</b>
-        <span>{members?.slice(0, 6).map((m) => <Avatar key={m.id} name={(m.id === publicId && faces?.[code]) || avatarOf(m)} size={40} />)}</span>
-        <small>{gone ? 'This room is gone.' : failed ? 'Couldn’t check who’s in it.' : !members ? 'Looking…' : !mine ? 'You’re not in this one any more.' : `${members.length === 1 ? 'Just you' : `${members.length} people`}${mine.host ? ' · You’re the host' : ''}`}</small></Link>
+        <span>{members ? members.slice(0, 6).map((m) => <Avatar key={m.id} name={(m.id === publicId && faces?.[code]) || avatarOf(m)} size={40} />) : !gone && !failed && [0, 1].map((n) => <i key={n} className="avatar ghost" />)}</span>
+        <small className={gone || failed || members ? undefined : 'late'}>{gone ? 'This room is gone.' : failed ? 'Couldn’t check who’s in it.' : !members ? <>Looking<Dots /></> : !mine ? 'You’re not in this one any more.' : `${members.length === 1 ? 'Just you' : `${members.length} people`}${mine.host ? ' · You’re the host' : ''}`}</small></Link>
         {out && <button type="button" className="link" onClick={() => forget(code)}><Icon name="close" />Take off the list</button>}</li>;
     })}</ul>}
     <p>{rooms.length ? 'Rooms you made or joined in this browser.' : 'You’re not in a room yet. Start one and send the link, and you’ll get a blend with each friend, awards and a leaderboard.'}</p>
@@ -115,7 +115,7 @@ function PhoneCode() {
   };
   return <form onSubmit={(event) => { event.preventDefault(); open(code); }} className="door-code">
     <CodeScreen words={phoneWords} code={code} error={state === 'missing'} onChange={type} />
-    <button type="submit" className="btn big" disabled={state === 'busy'}>{state === 'busy' ? 'Opening…' : 'Open my wrap'}<Icon name="open" /></button>
+    <button type="submit" className="btn big" disabled={state === 'busy'} aria-busy={state === 'busy'}><Doing now={state === 'busy'} word="Opening…">Open my wrap</Doing><Icon name="open" /></button>
     {state === 'missing' && <p role="alert" className="form-error">Nothing came through under that code. Codes last 30 minutes and work once. Check the code and your connection, or send again from your phone.</p>}
   </form>;
 }
@@ -296,7 +296,7 @@ function SendToComputer({ p }) {
     send(scanned);
   });
   return <>
-    <button className="btn alt" disabled={state === 'busy'} onClick={() => send(typed ? null : scanned)}>{state === 'busy' ? 'Sending…' : state === 'sent' ? (typed ? 'Get a new code' : 'Send again') : 'Send to my computer'}<Icon name="open" /></button>
+    <button className="btn alt" disabled={state === 'busy'} aria-busy={state === 'busy'} onClick={() => send(typed ? null : scanned)}><Doing now={state === 'busy'} word="Sending…">{state === 'sent' ? (typed ? 'Get a new code' : 'Send again') : 'Send to my computer'}</Doing><Icon name="open" /></button>
     <div role="status" className="send-note" ref={note}>
       {state === 'sent' && typed ? <><p>On your computer, open <b>{location.host}/pc</b> and type:</p><strong className="typed-code">{typed}</strong><p>It works once, for 30 minutes. Anyone with it can open your wrap.</p></>
         : state === 'sent' ? <><p><b>Sent. Look at your computer.</b> Your wrap opens there by itself, as long as the page with the code is still open.</p><button className="link" onClick={() => send(null)}>Nothing opened? Get a code to type</button></>
@@ -435,7 +435,7 @@ function Import() {
       finishImport(r.raw, r.room, to === 'pc');
     } catch (e) { setErr(e instanceof SyntaxError || e.name === 'InvalidCharacterError' ? 'This link was cut short. Open it again from your phone.' : e.message); }
   }, [hash, moved]);
-  return <Shell step={1}>{err ? <Window title="oops.exe"><h1>That didn’t open.</h1><p>{err}</p><Link className="btn" to="/start">Start again<Icon name="retry" /></Link></Window> : <h1>Reading your receipt…</h1>}</Shell>;
+  return <Shell step={1}>{err ? <Window title="oops.exe"><h1>That didn’t open.</h1><p>{err}</p><Link className="btn" to="/start">Start again<Icon name="retry" /></Link></Window> : <h1>Reading your receipt<Dots /></h1>}</Shell>;
 }
 
 const MODES = { show: 'Show', cat: 'Category', hide: 'Hide' };
@@ -566,7 +566,7 @@ function Me() {
       {rooms && <MyRooms faces={faces} />}
     </Shell>;
   }
-  const keepsake = <Suspense key="keepsake" fallback={<section className="win kept" />}><Kept me={still} /></Suspense>;
+  const keepsake = <Suspense key="keepsake" fallback={<Window title="keepsake.exe" className="kept"><div className="kept-picture ghost" /><div className="kept-copy"><i className="ghost" /><i className="ghost" /></div></Window>}><Kept me={still} /></Suspense>;
   const rooms = <MyRooms key="rooms" faces={faces} start={<Friends label="Start a room" />} />;
   return <Shell step={stage === 'friends' ? 3 : 2}>
     <h1>That was<br /><em>your {p.year ? 'year' : `${p.days} days`}</em>.</h1>
@@ -585,6 +585,8 @@ function Me() {
 
 export const PlayFirst = ({ className = 'btn' }) => <Link to="/wrap" className={className}>Play my wrap first<Icon name="play" /></Link>;
 
+export let madeNow = null; // The room made here last, which has nobody else in it yet.
+
 /** Uses the wrap as it is when the button is pressed, so a face changed a moment ago counts. */
 export function CreateRoom({ label = 'Start a room', className = 'btn alt' }) {
   const [busy, setBusy] = useState(false);
@@ -597,10 +599,11 @@ export function CreateRoom({ label = 'Start a room', className = 'btn alt' }) {
       const j = await res.json();
       if (!res.ok) throw new Error();
       store.setRoom(j.code, j.memberId, j.publicId);
+      madeNow = j.code;
       go(`/r/${j.code}`);
     } catch { setErr('The room couldn’t be made. Check your connection and try again.'); setBusy(false); }
   };
-  return <><button className={className} disabled={busy} onClick={create}>{busy ? 'Making the room…' : label}<Icon name="friends" /></button>{err && <span role="alert" className="form-error">{err}</span>}</>;
+  return <><button className={className} disabled={busy} aria-busy={busy} onClick={create}><Doing now={busy} word="Starting…">{label}</Doing><Icon name="friends" /></button>{err && <span role="alert" className="form-error">{err}</span>}</>;
 }
 
 function Wrap() {
@@ -622,7 +625,7 @@ function Keepsake() {
   if (shut) return null;
   return <Shell step={2}>
     <h1>Make it<br /><em>yours</em>.</h1>
-    <Window title="keepsake.exe" className="studio-window"><Suspense fallback={<p>Opening the studio…</p>}><Studio exit={p && <><Link to="/me" className="btn quiet">Back to my wrap<Icon name="back" /></Link><Friends /></>} /></Suspense></Window>
+    <Window title="keepsake.exe" className="studio-window"><Suspense fallback={<p className="late" role="status">Getting the craft box out<Dots /></p>}><Studio exit={p && <><Link to="/me" className="btn quiet">Back to my wrap<Icon name="back" /></Link><Friends /></>} /></Suspense></Window>
   </Shell>;
 }
 

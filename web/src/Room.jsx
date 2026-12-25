@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Avatar, CardBack, Hand, Icon, Link, Pager, QR, TitleBar, go, store, Who } from './ui.jsx';
-import { CreateRoom, PlayFirst, Window } from './App.jsx';
+import { Avatar, CardBack, Doing, Dots, Hand, Icon, Link, Pager, QR, TitleBar, go, store, Who } from './ui.jsx';
+import { CreateRoom, PlayFirst, Window, madeNow } from './App.jsx';
 import { FooterNav, ReferenceNav } from './reference-home.jsx';
 import { ReferenceArt } from './reference-art.jsx';
 import { ReferenceDialog, ReferenceStory } from './reference-player.jsx';
@@ -36,6 +36,9 @@ export default function Room({ code }) {
   const [tick, setTick] = useState(0);
   const [status, setStatus] = useState('');
   const [joining, setJoining] = useState(false);
+  const [looking, setLooking] = useState(false);
+  // What the host has asked for and is still waiting on: 'lock', 'name', 'close' or somebody's id.
+  const [doing, setDoing] = useState([]);
   // What the host is being asked to confirm: a person to remove, or 'close' for the whole room.
   const [asking, setAsking] = useState(null);
   const [notMe, setNotMe] = useState(false);
@@ -52,6 +55,7 @@ export default function Room({ code }) {
     let last = 0;
     const look = async (fresh) => {
       last = Date.now();
+      if (fresh) setLooking(true);
       try {
         const response = await fetch(`/api/room?code=${code}${fresh ? `&fresh=${Date.now()}` : ''}`, { signal: controller.signal });
         const result = await response.json();
@@ -69,7 +73,7 @@ export default function Room({ code }) {
         last = 0;
         if (fresh) setStatus('The room couldn’t be refreshed. Check your connection and try again.');
         setState((was) => (was.members ? was : { error: error instanceof TypeError ? 'The room couldn’t be loaded. Check your connection and refresh.' : error.message }));
-      }
+      } finally { if (!controller.signal.aborted) setLooking(false); }
     };
     const back = () => { if (!document.hidden && Date.now() - last > 60e3) look(); };
     look(tick > 0);
@@ -80,6 +84,8 @@ export default function Room({ code }) {
   const members = useMemo(() => state.members || [], [state.members]);
   const mine = members.find((m) => m.id === myId);
   const compare = mine && members.length > 1;
+  // What the page will most likely say, so its top stays put when the room arrives.
+  const together = compare || (state.loading && myId && madeNow !== code), alone = !together && (mine || (state.loading && myId));
   // Everything the pictures of the group are made of.
   const whole = useMemo(() => compare && { name: state.name, everyone: yearbook(members), board: leaderboard(members), awards: roomAwards(members) }, [compare, members, state.name]);
   const twin = me && !mine && !notMe && members.find((m) => looksSame(m, me));
@@ -103,13 +109,17 @@ export default function Room({ code }) {
     finally { setJoining(false); }
   };
   const host = mine?.host && myKey;
-  const asHost = async (method, what) => {
-    const response = await fetch('/api/room', { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code, memberId: myKey, ...what }) });
-    if (!response.ok) throw new Error();
+  const asHost = async (task, method, what) => {
+    setDoing((all) => [...all, task]);
+    try {
+      const response = await fetch('/api/room', { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code, memberId: myKey, ...what }) });
+      if (!response.ok) throw new Error();
+    } finally { setDoing((all) => all.filter((one) => one !== task)); }
   };
+  const wait = (task) => ({ disabled: doing.includes(task), 'aria-busy': doing.includes(task) });
   const lock = async (locked) => {
     try {
-      await asHost('PATCH', { locked });
+      await asHost('lock', 'PATCH', { locked });
       setState((s) => ({ ...s, locked }));
       setStatus(locked ? 'Locked. Nobody new can join.' : 'Unlocked. Anyone with the code can join.');
       setTick((t) => t + 1);
@@ -119,19 +129,19 @@ export default function Room({ code }) {
     event.preventDefault();
     const name = event.target.elements.name.value.trim();
     try {
-      await asHost('PATCH', { name });
+      await asHost('name', 'PATCH', { name });
       setState((s) => ({ ...s, name }));
       setStatus(name ? `This room is called ${name} now.` : 'The room has no name now.');
       setTick((t) => t + 1);
     } catch { setStatus('The name couldn’t be saved. Check your connection and try again.'); }
   };
   const close = async () => {
-    try { await asHost('DELETE', { all: true }); store.forgetRoom(code); go('/'); }
+    try { await asHost('close', 'DELETE', { all: true }); store.forgetRoom(code); go('/'); }
     catch { setStatus('The room couldn’t be closed. Check your connection and try again.'); }
   };
   const kick = async (person) => {
     try {
-      await asHost('DELETE', { id: person.id });
+      await asHost(person.id, 'DELETE', { id: person.id });
       setState((s) => ({ ...s, members: s.members.filter((m) => m.id !== person.id) }));
       setStatus(`${person.name} is out of the room.`);
       setTick((t) => t + 1);
@@ -150,24 +160,24 @@ export default function Room({ code }) {
     <main className="room-main">
       <div className="room-hero">
         <div>
-          <h1>{compare || !state.members ? <>You’re <em>online</em><br />together.</> : mine ? <>So far, it’s<br />just <em>you</em>.</> : <>You’ve been<br /><em>invited</em>.<Hand id="invite" className="beside" /></>}</h1>
-          <p>{compare ? 'Pick a friend and play your blend. Then see who won what.' : mine ? 'Send the link to your friends, then refresh to see who’s joined.' : 'Add your screen time to see how you compare.'}</p>
+          <h1>{together || state.error ? <>You’re <em>online</em><br />together.</> : alone ? <>So far, it’s<br />just <em>you</em>.</> : <>You’ve been<br /><em>invited</em>.<Hand id="invite" className="beside" /></>}</h1>
+          <p>{together ? 'Pick a friend and play your blend. Then see who won what.' : alone ? 'Send the link to your friends, then refresh to see who’s joined.' : 'Add your screen time to see how you compare.'}</p>
           {compare && <p className="room-links"><a className="btn" href="#slides">Play a blend<Icon name="play" /></a><GroupPicture kind="group" label="Get the group collage" title="The whole group" room={whole} quiet /></p>}
+          {together && !compare && <p className="room-links" aria-hidden="true"><i className="ghost" /><i className="ghost" /></p>}
         </div>
         <Window title="room.exe" className="room-window">
           {state.name && <h2 className="room-name">{state.name}</h2>}
           <p className="room-code"><span>Room code</span><b>{code}</b></p>
-          {state.loading && <p>Loading the room…</p>}
           {state.error && <p role="alert">{state.error}</p>}
-          <ul className="room-roster" aria-label="In this room">{members.map((m, i) => <li key={m.id} style={{ '--i': i }}><Avatar name={avatarOf(m)} size={54} /><b>{m.name}</b>
-            {(m.host || m.id === myId) && <small>{m.id !== myId ? 'Host' : m.host ? 'You, host' : 'You'}</small>}{!m.host && host && <button type="button" className="room-kick" aria-label={`Remove ${m.name}`} title={`Remove ${m.name}`} onClick={() => setAsking(m)}><Icon name="close" /></button>}</li>)}</ul>
-          {!state.error && <><p className="room-links"><button className="btn" onClick={share}>Invite friends<Icon name="invite" /></button><button className="link" onClick={() => { setStatus(''); setTick((t) => t + 1); }}><Icon name="retry" />Refresh</button></p>
-              {state.at && <p className="room-fresh"><Freshness key={state.at} at={state.at} locked={state.locked} /> {members.length} of {MAX_MEMBERS} places taken.</p>}
+          <ul className="room-roster" aria-label="In this room">{state.loading && [0, 1, 2].map((n) => <li key={n} aria-hidden="true"><i className="avatar ghost" /><b className="ghost" /><small>&nbsp;</small></li>)}{members.map((m, i) => <li key={m.id} style={{ '--i': i }}><Avatar name={avatarOf(m)} size={54} /><b>{m.name}</b>
+            {(m.host || m.id === myId) && <small>{m.id !== myId ? 'Host' : m.host ? 'You, host' : 'You'}</small>}{!m.host && host && <button type="button" className="room-kick" aria-label={`Remove ${m.name}`} title={`Remove ${m.name}`} {...wait(m.id)} onClick={() => setAsking(m)}><Icon name="close" /></button>}</li>)}</ul>
+          {!state.error && <><p className="room-links"><button className="btn" onClick={share}>Invite friends<Icon name="invite" /></button><button className="link" disabled={looking} aria-busy={looking} onClick={() => { setStatus(''); setTick((t) => t + 1); }}><Icon name="retry" />Refresh</button></p>
+              <p className="room-fresh">{state.at ? <><Freshness key={state.at} at={state.at} locked={state.locked} /> {members.length} of {MAX_MEMBERS} places taken.</> : <span className="late" role="status">Loading the room<Dots /></span>}</p>
               <details><summary>Show a QR code</summary><QR text={link} label="Scan to join" /></details></>}
           {host && <fieldset className="room-host"><legend>Host controls</legend>
-            <form key={state.name} onSubmit={rename}><label htmlFor="room-name">Room name</label><input id="room-name" name="name" type="text" defaultValue={state.name} maxLength={30} autoComplete="off" /><button type="submit" className="btn quiet">Save</button></form>
-            <button type="button" className="btn quiet" onClick={() => lock(!state.locked)}>{state.locked ? 'Unlock the room' : 'Lock the room'}<Icon name="lock" /></button>
-            <button type="button" className="btn quiet" onClick={() => setAsking('close')}>Close the room<Icon name="bin" /></button>
+            <form key={state.name} onSubmit={rename}><label htmlFor="room-name">Room name</label><input id="room-name" name="name" type="text" defaultValue={state.name} maxLength={30} autoComplete="off" /><button type="submit" className="btn quiet" {...wait('name')}>Save<Icon name="keep" /></button></form>
+            <button type="button" className="btn quiet" {...wait('lock')} onClick={() => lock(!state.locked)}>{state.locked ? 'Unlock the room' : 'Lock the room'}<Icon name="lock" /></button>
+            <button type="button" className="btn quiet" {...wait('close')} onClick={() => setAsking('close')}>Close the room<Icon name="bin" /></button>
             <p>{members.length > 1 ? 'To remove someone, tap the ✕ on their picture. Lock the room to keep them out.' : 'Lock the room once everyone’s in, so nobody else can join.'}</p></fieldset>}
           <p className="room-status" role="status">{status}</p>
         </Window>
@@ -182,14 +192,14 @@ export default function Room({ code }) {
           : me ? <><Avatar name={avatarOf(me)} size={110} /><div><h2>{myId ? 'You’re not in this room any more.' : <>Jump in, <Who name={me.name} />.</>}</h2>
           <p>The room will see your daily average ({fmt(me.dailySecs)}), your categories, and the app names you chose to show. <Link to="/me">Change what’s shown</Link></p>
           <ChangeFace onChange={() => setState((s) => ({ ...s }))} />
-          <button className="btn" onClick={join} disabled={joining}>{joining ? 'Joining…' : 'Join the room'}<Icon name="join" /></button></div></>
+          <button className="btn" onClick={join} disabled={joining} aria-busy={joining}><Doing now={joining} word="Joining…">Join the room</Doing><Icon name="join" /></button></div></>
           : <div><h2>First, your numbers.</h2><p>Connect your phone, watch your own wrap, and you’ll land right back here.</p><Link className="btn" to={`/start?room=${code}`}>Make my wrap<Icon name="next" /></Link></div>}
       </Window>}
 
       {compare && <Together code={code} members={members} myId={myId} whole={whole} />}
       {mine && me && <div className="room-end"><h2>New numbers?</h2><p>{myKey ? 'Your card here is a snapshot. Connect your phone again or change your face whenever you like, then update it.' : 'Your card here is a snapshot. You can update it on the device you joined with.'}</p>
           {myKey && <ChangeFace />}
-          <p className="room-links">{myKey && store.seen() && <button className="btn" onClick={join} disabled={joining}>{joining ? 'Updating…' : 'Update my card'}<Icon name="retry" /></button>}<CreateRoom label="Start another room" className="link" /></p></div>}
+          <p className="room-links">{myKey && store.seen() && <button className="btn" onClick={join} disabled={joining} aria-busy={joining}><Doing now={joining} word="Updating…">Update my card</Doing><Icon name="retry" /></button>}<CreateRoom label="Start another room" className="link" /></p></div>}
     </main>
     <FooterNav />
     {asking && <ReferenceDialog title={asking === 'close' ? 'Close the room' : `Remove ${asking.name}`} className="ref-site ask-dialog" onClose={() => setAsking(null)}>

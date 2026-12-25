@@ -95,26 +95,34 @@ export function QR({ text, label, dark = '#251b4b' }) {
 }
 
 // ---------- avatars ----------
+const SHEET = '/assets/room/avatars-sheet.webp';
 const discs = ['#f8ed9e', '#c7d3ff', '#efc0ec', '#ffcf9f', '#bfe6d0', '#ffb3b8', '#bfe9f5', '#dfe99a'];
 /** A person's name in a headline. One long word shrinks to fit instead of breaking in the middle. */
 export const Who = ({ name }) => <span className="who" style={{ '--n': Math.max(...name.split(' ').map((word) => word.length)) }}>{name}</span>;
 export function Avatar({ name, size, sprite = false, preview = false }) {
   const photo = isPhoto(name);
   const index = photo ? -1 : AVATARS.indexOf(name);
-  const showSlice = (sprite || preview) && index >= 0;
-  const src = sprite && index >= 0 ? null : photo ? name : `/assets/room/avatar-${name}.webp`;
+  const sheet = sprite && index >= 0; // Only a piece of the sheet is on show, so the picture itself is just there to tell when it has loaded.
+  const showSlice = sheet || (preview && index >= 0);
+  const src = sheet ? SHEET : photo ? name : `/assets/room/avatar-${name}.webp`;
   const img = useRef(null);
   const [loadedSrc, setLoadedSrc] = useState(null);
   useLayoutEffect(() => {
-    if (src && img.current?.complete && img.current.naturalWidth) setLoadedSrc(src);
+    if (img.current.complete && img.current.naturalWidth) setLoadedSrc(src);
   }, [src]);
-  const loading = Boolean(src) && !showSlice && loadedSrc !== src;
+  const loading = (sheet || !showSlice) && loadedSrc !== src;
   const sliceStyle = showSlice ? { backgroundPosition: `${(index % 5) * 25}% ${Math.floor(index / 5) * 25}%` } : undefined;
   return <span className={`avatar is-round${loading ? ' is-loading' : ''}`} style={{ '--avatar': discs[index % discs.length], ...(size ? { '--size': `${size}px` } : {}) }}>
     {showSlice && <span className="avatar-slice" aria-hidden="true" style={sliceStyle} />}
-    {src && <img ref={img} src={src} alt="" draggable="false" decoding="async" onLoad={() => setLoadedSrc(src)} onError={() => setLoadedSrc(src)} />}
+    <img ref={img} src={src} alt="" hidden={sheet} draggable="false" decoding="async" onLoad={() => setLoadedSrc(src)} onError={() => setLoadedSrc(src)} />
   </span>;
 }
+
+/** The "…" after a word like Loading, one dot after another. Don't put it in a button whose icon is already pixels. */
+export const Dots = () => <span className="dots" aria-hidden="true">...</span>;
+
+/** A button's words, and what they turn into while it's at work. Both lie in one place, so the button keeps its size. Goes with aria-busy on the button. */
+export const Doing = ({ now, word, children }) => <span className="doing"><span>{children}</span>{now && <span>{word}</span>}</span>;
 
 export const Icon = ({ name }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[name]} fill="currentColor" /></svg>;
 

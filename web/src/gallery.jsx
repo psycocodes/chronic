@@ -1,6 +1,6 @@
 // The slides once they've been played: every one as a picture, and all of them as a film.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CardBack, Icon, TitleBar, saveFile } from './ui.jsx';
+import { CardBack, Dots, Icon, TitleBar, saveFile } from './ui.jsx';
 import { ReferenceDialog, liveCard, pictureOf } from './reference-player.jsx';
 import { FILM_H, FILM_W, canFilm, film, isAlive } from './lib/film.js';
 import { Share } from './share.jsx';
@@ -87,12 +87,12 @@ function Film({ cards, slides, name }) {
     <div className="film-copy">
       <h2>The whole thing, as a video</h2>
       {state === 'filming' ? <>
-        <p>Filming your wrap. It takes as long as it plays, about a minute. Keep this page open.</p>
+        <p>Filming your wrap<Dots /> It takes as long as it plays, about a minute. Keep this page open.</p>
         <div className="xp-progress" role="progressbar" aria-label="Filming" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(done * 100)}><i style={{ width: `${done * 100}%` }} /></div>
         <button type="button" className="btn quiet" onClick={() => stop.current.abort()}>Cancel<Icon name="close" /></button></>
         : file ? <><p>{file.name.endsWith('webm') ? 'This browser saves WebM. If an app won’t take it, make it again in Chrome or Safari for an MP4.' : 'Ready to post.'}</p><Share files={{ story: file }} /></>
           : <><p>All your slides back to back, with the sound if it’s on. It’s made on this device.</p>
-            <button type="button" className="btn" disabled={!all} onClick={start}>{all ? 'Make the video' : 'Getting the slides ready…'}<Icon name="play" /></button>
+            <button type="button" className="btn" disabled={!all} onClick={start}>{all ? 'Make the video' : <span>Getting the slides ready<Dots /></span>}<Icon name="play" /></button>
             {state === 'failed' && <p role="alert" className="form-error">The video didn’t finish. Try again.</p>}</>}
     </div></div></section>;
 }
@@ -108,7 +108,7 @@ function Flip({ src, alt, n }) {
 export function Gallery({ cards, name, fresh, children }) {
   const box = useRef(null), [near, setNear] = useState(false);
   const [slides, failed, again] = useSlides(cards, name, near);
-  const [open, setOpen] = useState(null);
+  const [open, setOpen] = useState(null), [saving, setSaving] = useState(false);
   // Fifteen pictures are a lot of work for a phone, so it waits until someone is about to look at them.
   useEffect(() => {
     const observer = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) { setNear(true); observer.disconnect(); } }, { rootMargin: '300px' });
@@ -116,11 +116,11 @@ export function Gallery({ cards, name, fresh, children }) {
     return () => observer.disconnect();
   }, []);
   const count = slides.filter(Boolean).length;
-  const saveAll = async () => { for (const slide of slides) { if (slide) { saveFile(slide.story, true); await new Promise((resolve) => setTimeout(resolve, 350)); } } };
+  const saveAll = async () => { setSaving(true); for (const slide of slides) { if (slide) { saveFile(slide.story, true); await new Promise((resolve) => setTimeout(resolve, 350)); } } setSaving(false); };
   return <>
     <section className="win slides-window" ref={box}><TitleBar>slides</TitleBar><div className="win-body">
-      <div className="slides-head"><h2>Every slide</h2><p role="status">{count < cards.length ? `Developing ${count} of ${cards.length}…` : 'Pick one to save or share.'}</p>
-        <button type="button" className="btn quiet" disabled={count < cards.length} onClick={saveAll}>Save all {cards.length}<Icon name="download" /></button></div>
+      <div className="slides-head"><h2>Every slide</h2><p role="status">{count < cards.length ? <>Developing {count} of {cards.length}<Dots /></> : 'Pick one to save or share.'}</p>
+        <button type="button" className="btn quiet" disabled={count < cards.length || saving} aria-busy={saving} onClick={saveAll}>Save all {cards.length}<Icon name="download" /></button></div>
       {failed && <p role="alert" className="form-error">Some slides didn’t come out. Make them again.</p>}
       <ul className="slides-grid">{cards.map((card, i) => <li key={card.id}><button type="button" disabled={!slides[i]} onClick={() => setOpen(i)}><Flip src={slides[i]?.thumb} alt={card.alt} n={i} /><span>{card.label}</span></button></li>)}</ul>
       <div className="slides-again"><button type="button" className="btn quiet" disabled={count < cards.length && !failed} onClick={again}>Make them again<Icon name="retry" /></button>{fresh}</div>
