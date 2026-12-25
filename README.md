@@ -102,27 +102,23 @@ We also explored eleven very low-poly cats, each with a distinct personality and
 
 Chronic's challenge is not just visualizing numbers. Android and iOS expose different usage information, and even two Android devices may retain different amounts of history. We have to work with what a device actually provides, make gaps visible, and keep a useful recap even when some metrics aren't supported.
 
-```text
-Android companion (Kotlin)       iPhone Shortcut import
-       |                                  |
-       +----- usage data / import --------+
-                         |
-                  React + Vite web app
-                         |
-             normalize, validate, interpret
-                         |
-         +---------------+-----------------+
-         |                                 |
-    Local solo wrap               Optional room summaries
-    animated scenes                Vercel API + Upstash Redis
-    keepsake                       friend comparison / awards
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/architecture-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/readme/architecture-light.png">
+    <img src="docs/readme/architecture-light.png" width="640" alt="How Chronic fits together. The Android companion and the iPhone Shortcut open the web app with the usage data in the link's fragment. The browser reads it and makes the animated wrap and keepsake. Only if someone asks for it, an encrypted wrap goes through /api/pair, kept in Vercel Runtime Cache for up to 30 minutes, and a summary goes to /api/room, kept in Upstash Redis.">
+  </picture>
+</p>
 
-- **Data ingestion.** The Android companion collects available usage statistics and hands a compact payload to the web app using a URL fragment. The iPhone flow imports the formatted data it can provide.
+Nothing on a solid line reaches our server. Dotted lines only happen when someone chooses to send a wrap to a computer or join a room.
+
+- **Data ingestion.** The Android companion collects available usage statistics and opens the web app with a compact payload in the link's `#fragment`, which browsers don't send to servers. The iPhone Shortcut does the same with the formatted text it can provide.
 - **Interpretation.** The web app normalizes incoming data and renders the corresponding recap. Metrics are constrained by platform capabilities and observed date ranges rather than made up to fill slides.
 - **Motion and presentation.** Different scenes translate numeric data into distinct visual metaphors. We prototyped materials, app-specific assets, timing, and interactions before bringing them into the recap.
-- **Rooms.** Shared room summaries are handled by Vercel API endpoints, validated and stored in Upstash Redis. Room participation is optional.
-- **Cross-device transfer.** The encrypted handoff lets someone view a phone's wrap on a computer without an account.
+- **Rooms.** `web/api/room.js` rebuilds every card from a list of allowed fields before storing it. A room is one Redis hash, so opening it takes a single command. Joining, locking and closing run as small Lua scripts, so two people can't take the last of the 30 places and nobody can slip into a room while it closes.
+- **Who can change what.** There are no accounts. Each browser keeps a random secret ID for its own cards, and the room stores only a hash of it. The host is whoever made the room.
+- **Cross-device transfer.** The phone encrypts the wrap (AES-GCM) before `web/api/pair.js` holds it. The key comes from the QR code or the six typed characters, and neither is sent to the server. The wrap is deleted on arrival or after 30 minutes.
+- **Pages and delivery.** Every push to `main` is built and deployed by Vercel. The build writes a real HTML file for each public page, so link previews and search engines can read it. Rooms and wraps stay out of search.
 
 ### Repository layout
 
@@ -130,7 +126,7 @@ Android companion (Kotlin)       iPhone Shortcut import
 chronic/
 ├── android/       Kotlin companion app and Gradle project
 ├── web/           React/Vite app
-│   ├── api/       Room endpoints
+│   ├── api/       Rooms, and the phone-to-computer handoff
 │   ├── public/    Artwork, static assets and companion APK
 │   └── src/       UI, normalization, validation and analytics
 ├── docs/          README artwork
