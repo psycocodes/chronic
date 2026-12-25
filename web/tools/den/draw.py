@@ -62,58 +62,61 @@ picture('sofa')(lambda: sofa(172, 3, 68))
 picture('sofa-small')(lambda: sofa(86, 2))
 
 
-def fluff(a, m, seed, out=1):
-    'Long fur: the edge of a shape breaks up into little tufts.'
-    rng = np.random.default_rng(seed); rim = a.edge(m); grown = m.copy()
-    for y, x in zip(*np.nonzero(rim)):
-        if rng.random() < .5:
-            dx, dy = np.sign(x + .5 - a.w / 2), np.sign(y + .5 - a.h / 2)
-            if rng.random() < .5: dx = 0
-            j, i = int(y + dy * out), int(x + dx * out)
-            if 1 <= j < a.h - 1 and 1 <= i < a.w - 1: grown[j, i] = True
-    return grown
+# Two cushions lean in each corner of the sofa: a big square one against the back, and a round one tucked in front of it.
+def creases(a, m, lines, tone={'C3': 'C2', 'C2': 'C1', 'C1': 'C0', 'N1': 'N0'}):
+    'Folds: every colour under them drops one step.'
+    for pts in lines:
+        fold = a.path(pts) & m; before = a.a.copy()
+        for c, k in tone.items(): a.a[fold & (before == AT[c])] = AT[k]
 
 
-def fur(a, m, seed, light, dark, share=.13):
-    'Hairs that catch the light, two cells long, and the gaps between them.'
-    rng = np.random.default_rng(seed); ys, xs = np.nonzero(m & ~a.edge(m))
-    for k in rng.permutation(len(ys))[:int(len(ys) * share)]:
-        c = light if rng.random() < .55 else dark
-        for q in (0, 1):
-            y, x = ys[k] + q, xs[k] + (q if xs[k] > a.w / 2 else -q)
-            if 0 <= y < a.h and 0 <= x < a.w and m[y, x] and NAMES[a.a[y, x]] in c: a.a[y, x] = AT[c[NAMES[a.a[y, x]]]]
+def pillow(a, cx, cy, deg, w=26, h=27):
+    'A stuffed square: the sides draw in and the corners stay out. Returns its cells, its own axes, and `at`, which finds a place on it.'
+    u, v = a._turn(cx, cy, deg); p, q, t = u / (w / 2), v / (h / 2), math.radians(deg)
+    m = (np.abs(u) < w / 2 - 1.9 * (1 - q * q)) & (np.abs(v) < h / 2 - 1.7 * (1 - p * p)) & (np.abs(u) + np.abs(v) < (w + h) / 2 - 3)
+    a.band(m, 'C1-3', .84 - .2 * p - .26 * q - .3 * np.clip(np.hypot(p, q) - .6, 0, 1), .35)
+    return m, u, v, lambda x, y: (cx + x * math.cos(t) - y * math.sin(t), cy + x * math.sin(t) + y * math.cos(t))
 
 
-# The cushions stand side by side on the seat, each with its own shadow.
-@picture('pillow-heart')
-def heart():
-    a = Art(21, 21); m = a.oval(6.6, 7, 5, 5) | a.oval(14.4, 7, 5, 5) | a.poly((1.9, 8.6), (19.1, 8.6), (10.5, 19)) | a.box(6, 5, 9, 7)
-    m = fluff(a, m, 4); a.band(m, 'P2-4', 1.06 - (a.x * .6 + a.y * 1.5 - 6) / 31 - .1 * ((a.y < 7) & (np.abs(a.x - 10.5) < 1.6)), .7)
-    fur(a, m, 5, {'P2': 'P3', 'P3': 'P4', 'P4': 'P5'}, {'P4': 'P3', 'P3': 'P2'}); a.outline(); a.shade(10.5, 19.5, 7, 1.4); return a
+CORNERS = [(-1, -1), (1, -1), (-1, 1), (1, 1)]
 
 
 @picture('pillow-dice')
 def dice():
-    a = Art(19, 20); m = fluff(a, a.round(2, 2, 15, 15, 4), 8); a.band(m, 'C1-3', 1.12 - (a.x + a.y * 1.4 - 7) / 45, .6)
-    fur(a, m, 9, {'C1': 'C2', 'C2': 'C3'}, {'C3': 'C2', 'C2': 'C1'}, .1)
-    for x, y in ((5, 5), (11, 4), (6, 11), (12, 10)): a.put(a.box(x, y, 3, 3), 'N0'); a.put(a.box(x + 1, y + 1, 1, 1), 'N1')
-    a.outline(); a.shade(9.5, 18.5, 9, 1.4); return a
-
-
-@picture('pillow-eight')
-def eight():
-    a = Art(20, 21); m = fluff(a, a.oval(10, 10, 8, 8), 12); a.put(m, 'N0')
-    a.band(m, ['N0', 'N1', 'E0'], .95 - np.hypot(a.x - 7, a.y - 5) / 15, .8); fur(a, m, 13, {'N0': 'N1', 'N1': 'E0'}, {'N1': 'N0'}, .12)
-    a.put(a.oval(9, 9, 5, 5), 'C2'); a.put(a.oval(8.7, 8.7, 4.3, 4.3), 'C3')
-    a.draw('.nn.\nn..n\n.nn.\nn..n\nn..n\n.nn.', 7, 6, n='N0'); a.outline(); a.a[a.on() & ~m] = AT['I0']; a.shade(10, 19.5, 9, 1.4); return a
+    a = Art(32, 34); m, _, _, at = pillow(a, 16, 17, -9)
+    creases(a, m, [[at(11 * i, 11.5 * j), at(8 * i, 8.5 * j)] for i, j in CORNERS])
+    for i, j in CORNERS: x, y = at(5.2 * i - .6, 6.2 * j); a.put(a.box(round(x - 2.5), round(y - 2.5), 5, 5), 'N1')
+    a.outline(); return a
 
 
 @picture('pillow-check')
 def check():
-    a = Art(19, 20); m = a.round(2, 2, 15, 15, 2) & ~(a.box(7, 2, 5, 1) | a.box(7, 16, 5, 1) | a.box(2, 7, 1, 5) | a.box(16, 7, 1, 5)); m = fluff(a, m, 21)
-    dark = (((a.x - 2) // 3).astype(int) + ((a.y - 2) // 3).astype(int)) % 2 == 0
-    a.band(m, 'C1-3', 1.15 - (a.x + a.y * 1.3 - 7) / 47, .5); a.put(m & dark, 'N1'); a.put(m & dark & (a.x + a.y > 22), 'N0')
-    fur(a, m, 22, {'N1': 'E0', 'N0': 'N1', 'C2': 'C3'}, {'C3': 'C2', 'N1': 'N0'}, .1); a.outline(); a.a[a.on() & ~m] = AT['I0']; a.shade(9.5, 18.5, 9, 1.4); return a
+    a = Art(32, 34); m, u, v, at = pillow(a, 16, 17, 10)
+    dark = (np.floor(u / 5.2 + 50.5) + np.floor(v / 5.4 + 50.5)).astype(int) % 2 == 0
+    a.put(m & dark, 'N1'); a.put(m & dark & (u + v > 9), 'N0')
+    creases(a, m, [[at(11 * i, 11.5 * j), at(8 * i, 8.5 * j)] for i, j in CORNERS]); a.outline(); return a
+
+
+@picture('pillow-heart')
+def heart(deg=-16):
+    'It rests against the dice, so it is tipped over towards it.'
+    a = Art(26, 24); u, v = a._turn(13, 12, deg); p, q = u / 9.7, (.6 - v) / 8.7; m = (p * p + q * q - 1) ** 3 - p * p * q ** 3 <= 0
+    t = math.radians(deg); at = lambda x, y: (13 + x * math.cos(t) - y * math.sin(t) - .5, 12 + x * math.sin(t) + y * math.cos(t) - .5)
+    a.band(m, 'P1-4', 1.02 - np.hypot((a.x - 7) / 30, (a.y - 5) / 21), .35)
+    a.put(m & a.path([at(0, -8), at(0, -4), at(-1.5, -1.5)]), 'P1')
+    for x in (-5.6, 4.2): a.put(m & a.path([at(x - 1, -7), at(x + 1.4, -7.6)]), 'P5')
+    creases(a, m, [[at(1, -4), at(3.4, -1.6)], [at(8, 1), at(5.4, 1.6)]], {'P4': 'P3', 'P3': 'P2', 'P2': 'P1'})
+    a.outline(); a.shade(15, 22.5, 8, 1.3); return a
+
+
+@picture('pillow-eight')
+def eight():
+    a = Art(24, 23); m = a.oval(12, 11.3, 10.8, 10.2)
+    a.band(m, ['I0', 'N0', 'N1', 'E0'], 1.02 - np.hypot((a.x - 8) / 21, (a.y - 4) / 19), .35)
+    a.put(a.oval(11.5, 10.5, 6, 6), 'C2'); a.put(a.oval(11.1, 10.1, 5.4, 5.4), 'C3')
+    a.draw('.nnn.\nn...n\nn...n\n.nnn.\nn...n\nn...n\n.nnn.', 9, 7, n='N0')
+    creases(a, m, [[(5, 19), (7, 17)], [(9, 20), (10, 18)], [(15, 20), (14, 18)], [(19, 18), (17, 16)]], {'E0': 'N1', 'N1': 'I0', 'N0': 'I0'})
+    a.outline(); a.a[a.on() & ~m] = AT['I0']; a.shade(12, 21.5, 10, 1.4); return a
 
 
 @picture('throw')
@@ -132,18 +135,33 @@ def throw():
 
 # ---------- the left side ----------
 def drawer(n):
-    'One drawer of the sideboard, pulled out: we look down into it, and the front comes closer. Each has its own things in it.'
-    a = Art(28, 20)
-    a.put(a.poly((3, 0), (25, 0), (27, 8), (1, 8)), 'W1'); a.put(a.poly((4, 0), (24, 0), (25.5, 7), (2.5, 7)), 'I0'); a.put(a.box(3, 0, 22, 1), 'W0')
+    'One drawer of the sideboard in five frames: closed (transparent so the cabinet shows), then sliding out so its contents emerge behind the lip.'
+    items = Art(28, 8)
     if n == 1:    # letters, a roll of film and a ball of wool
-        a.draw('ccccccc\ncdccdcc\ncccrccc', 5, 3, c='C2', d='C1', r='R2'); a.put(a.oval(16, 5, 2.8, 2.4), 'V1'); a.put(a.path([(14, 4), (17, 6)]), 'V2'); a.put(a.box(20, 3, 3, 4), 'G2'); a.put(a.box(20, 3, 3, 1), 'G4'); a.put(a.box(21, 5, 1, 1), 'G0')
+        items.draw('ccccccc\ncdccdcc\ncccrccc', 5, 3, c='C2', d='C1', r='R2'); items.put(items.oval(16, 5, 2.8, 2.4), 'V1'); items.put(items.path([(14, 4), (17, 6)]), 'V2'); items.put(items.box(20, 3, 3, 4), 'G2'); items.put(items.box(20, 3, 3, 1), 'G4'); items.put(items.box(21, 5, 1, 1), 'G0')
     elif n == 2:  # a cassette, a key and two sweets
-        a.draw('ppppppppp\npcccccccp\npcncccncp\npppnnnppp', 4, 2, p='P3', c='C3', n='N0'); a.draw('.gg....\ng..gggg\n.gg.g.g', 14, 2, g='G4'); a.draw('r.rr.r\nrrrrrr', 15, 5, r='R3'); a.draw('q.q\nqqq', 22, 4, q='Q4')
+        items.draw('ppppppppp\npcccccccp\npcncccncp\npppnnnppp', 4, 2, p='P3', c='C3', n='N0'); items.draw('.gg....\ng..gggg\n.gg.g.g', 14, 2, g='G4'); items.draw('r.rr.r\nrrrrrr', 15, 5, r='R3'); items.draw('q.q\nqqq', 22, 4, q='Q4')
     else:         # a game pad, a rubber duck and a pair of dice
-        a.draw('.eeeeeeee.\neneeeeerre\nnnneeeerre\nene....eee', 4, 2, e='E3', n='N0', r='R2'); a.draw('.yy.\noyny\n.yyyy\n.yyyy', 15, 2, y='A3', o='R3', n='N0'); a.draw('ccc\ncnc\nccc', 21, 3, c='C3', n='N0')
-    a.put(a.box(1, 7, 26, 12), 'W3'); a.put(a.box(1, 7, 26, 1), 'W5'); a.put(a.box(1, 7, 1, 12), 'W4'); a.put(a.box(1, 18, 26, 1), 'W1'); a.put(a.box(26, 8, 1, 11), 'W1')
-    for gx, gy, m in ((4, 10, 7), (16, 11, 6), (5, 15, 6), (14, 16, 8)): a.put(a.path([(gx, gy), (gx + m, gy)]), 'W2')
-    a.draw('.ggg.\nghhgg\ngggdd\n.ddd.\n.kkk.', 12, 11, g='G3', h='A4', d='G1', k='W1'); a.outline(); return a
+        items.draw('.eeeeeeee.\neneeeeerre\nnnneeeerre\nene....eee', 4, 2, e='E3', n='N0', r='R2'); items.draw('.yy.\noyny\n.yyyy\n.yyyy', 15, 2, y='A3', o='R3', n='N0'); items.draw('ccc\ncnc\nccc', 21, 3, c='C3', n='N0')
+    frames = []
+    for spec in (None, (3, 22, 11, 3, 3), (5, 24, 11, 3, 2), (6, 26, 12, 3, 1), (7, 26, 12, 3, 1)):
+        a = Art(28, 20)
+        if spec is None: frames.append(a); continue
+        yf, fw, fh, stx, sbx = spec; x0 = 14 - fw // 2
+        a.put(a.poly((stx, 1), (28 - stx, 1), (28 - sbx, yf + 1), (sbx, yf + 1)), 'W1')
+        a.put(a.poly((stx + 1, 1), (27 - stx, 1), (27 - sbx, yf), (sbx + 1, yf)), 'I0')
+        a.put(a.box(stx, 0, 28 - 2 * stx, 1), 'W0')
+        dy = yf - 7  # contents ride forward with the drawer front, emerging beneath the cabinet lip
+        for j, i in zip(*np.nonzero(items.on())):
+            ty = j + dy
+            if 1 <= ty < yf and (sbx + 1) <= i < (27 - sbx): a.a[ty, i] = items.a[j, i]
+        a.put(a.box(x0, yf, fw, fh), 'W3'); a.put(a.box(x0, yf, fw, 1), 'W5'); a.put(a.box(x0, yf, 1, fh), 'W4')
+        a.put(a.box(x0, yf + fh - 1, fw, 1), 'W1'); a.put(a.box(x0 + fw - 1, yf + 1, 1, fh - 1), 'W1')
+        for gx, gy, m in ((3, 3, 7), (fw - 11, 4, 6), (4, fh - 4, 6), (fw - 13, fh - 3, 7)):
+            a.put(a.path([(x0 + gx, yf + gy), (x0 + min(fw - 3, gx + m), yf + gy)]), 'W2')
+        a.draw('.ggg.\nghhgg\ngggdd\n.ddd.\n.kkk.', 12, yf + (fh - 5) // 2 + 1, g='G3', h='A4', d='G1', k='W1')
+        a.outline(); frames.append(a)
+    return strip(frames)
 
 
 picture('drawer-1')(lambda: drawer(1)); picture('drawer-2')(lambda: drawer(2)); picture('drawer-3')(lambda: drawer(3))

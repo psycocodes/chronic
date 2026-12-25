@@ -13,12 +13,37 @@ const jump = (...cells) => cells.map(([x, y]) => ({ translate: `calc(${x} * var(
 const SWAY = show(5, 3, 4, 4, 3, 1, 0, 1, 3, 3, 1, 2, 2);
 const NUDGE = jump([0, -1], [0, 0], [0, 0]); // Hardly anything: a mug lifts by one cell and stands where it stood.
 const BUMP = jump([0, 0], [0, 0], [0, 0], [1, 0], [1, 0], [0, 0], [0, 0]); // The rabbit, when the books reach it.
+const active = new WeakMap();
 /** Plays frames on parts of the room; `moves` maps a selector inside the scene to its frames. */
 const play = (event, moves, ms) => {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const room = event.currentTarget.closest('.den');
-  for (const [selector, frames] of Object.entries(moves)) room.querySelectorAll(selector).forEach((part) => part.animate(frames, ms));
+  for (const [selector, frames] of Object.entries(moves)) room.querySelectorAll(selector).forEach((part) => {
+    active.get(part)?.cancel();
+    active.set(part, part.animate(frames, ms));
+  });
 };
+
+const place = (img, frame, count) => { if (img) img.style.objectPosition = `${(frame / (count - 1)) * 100}% 0`; };
+/** A strip that steps strictly through whole frames, so rapid clicks never sample across frame boundaries. */
+function Strip({ name, className, target, count, stepMs }) {
+  const ref = useRef(null);
+  const at = useRef(target);
+  useEffect(() => {
+    place(ref.current, at.current, count);
+    if (at.current === target) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { at.current = target; place(ref.current, target, count); return; }
+    let timer = 0;
+    const step = () => {
+      at.current += Math.sign(target - at.current);
+      place(ref.current, at.current, count);
+      if (at.current !== target) timer = setTimeout(step, stepMs);
+    };
+    timer = setTimeout(step, stepMs);
+    return () => clearTimeout(timer);
+  }, [target, count, stepMs]);
+  return <img ref={ref} className={className} src={`/assets/home/den/${name}.webp`} alt="" loading="lazy" draggable="false" />;
+}
 
 /** A thing that moves when it is touched. */
 function Touch({ name, label, ms = 1500, moves, children }) {
@@ -39,13 +64,13 @@ function Clock() {
 /** Three drawers. Each one comes out when it is clicked, and goes back in when it is clicked again. */
 function Drawers() {
   const [open, setOpen] = useState([false, false, false]);
-  return open.map((out, i) => <button key={i} type="button" className="den-drawer" style={{ '--i': i }} aria-label={`Drawer ${i + 1}`} aria-expanded={out} onClick={() => setOpen((all) => all.map((one, at) => (at === i ? !one : one)))}><Pic name={`drawer-${i + 1}`} /></button>);
+  return open.map((out, i) => <button key={i} type="button" className="den-drawer" style={{ '--i': i }} aria-label={`Drawer ${i + 1}`} aria-expanded={out} onClick={() => setOpen((all) => all.map((one, at) => (at === i ? !one : one)))}><Strip name={`drawer-${i + 1}`} target={out ? 4 : 0} count={5} stepMs={55} /></button>);
 }
 
 /** A picture that hangs crooked after a touch and straight after the next, or books that lean and stand up again. */
-function Tip({ name, label, moves = {}, ms }) {
+function Tip({ name, label, count, stepMs, moves = {}, ms }) {
   const [tipped, setTipped] = useState(false);
-  return <button type="button" className={`den-thing den-${name}${tipped ? ' is-tipped' : ''}`} aria-label={label} aria-pressed={tipped} onClick={(event) => { setTipped(!tipped); play(event, moves, ms); }}><Pic name={name} /></button>;
+  return <button type="button" className={`den-thing den-${name}${tipped ? ' is-tipped' : ''}`} aria-label={label} aria-pressed={tipped} onClick={(event) => { const next = !tipped; setTipped(next); if (next) play(event, moves, ms); }}><Strip name={name} target={tipped ? count - 1 : 0} count={count} stepMs={stepMs} /></button>;
 }
 
 const useMedia = (query) => useSyncExternalStore((tell) => { const media = matchMedia(query); media.addEventListener('change', tell); return () => media.removeEventListener('change', tell); }, () => matchMedia(query).matches);
@@ -72,25 +97,25 @@ export function Den() {
     <div className="den-stage">
       <i className="den-wall" /><i className="den-floor" />
       <Thing name="doorway" />
-      <span className={drawn ? 'den-thing den-curtain is-drawn' : 'den-thing den-curtain'}><Pic name="curtain" />
+      <span className={drawn ? 'den-thing den-curtain is-drawn' : 'den-thing den-curtain'}><Strip name="curtain" target={drawn ? 5 : 0} count={6} stepMs={120} />
         <button type="button" className="den-tieback" aria-label={drawn ? 'Tie the curtain back' : 'Let go of the curtain'} aria-pressed={drawn} onClick={() => setDrawn(!drawn)}><Pic name="tieback" /></button></span>
       <Thing name="rod" />
-      <Tip name="portrait" label="Tip the picture" />
+      <Tip name="portrait" label="Tip the picture" count={3} stepMs={80} />
       <button type="button" className="den-thing den-shell" aria-label="Shell lamp" aria-pressed={lights.shell} onClick={(event) => { flip('shell'); play(event, { '.den-beads': SWAY }, 1500); }}>
-        <Pic name="sconce" /><Pic name="beads" className="den-beads" /><Pic name="shell" className="den-clam" /></button>
+        <Pic name="sconce" /><Pic name="beads" className="den-beads" /><Strip name="shell" className="den-clam" target={lights.shell ? 0 : 2} count={3} stepMs={120} /></button>
       <Clock />
       {light('ceiling', 'Ceiling lamp')}
       <Thing name="rug"><Pic name="rug" className="is-wide" /><Pic name="rug-small" className="is-small" /></Thing>
       <Touch name="monstera" label="Touch the monstera" moves={{ '.den-monstera img': SWAY }} />
       <span className="den-thing den-sideboard"><Pic name="sideboard" /><Drawers /></span>
-      <Thing name="miffy" /><Tip name="books" label="Tip the books" ms={420} moves={{ '.den-miffy img': BUMP }} /><Thing name="speaker" />
+      <Thing name="miffy" /><Tip name="books" label="Tip the books" count={4} stepMs={105} ms={420} moves={{ '.den-miffy img': BUMP }} /><Thing name="speaker" />
       <Thing name="tank"><Pic name="tank" />
         <span className="den-water">{[1, 3, 2, 4, 2].map((n, i) => <i key={i} className="den-fish" style={{ '--i': i }}><Pic name={`fish-${n}`} /></i>)}{[0, 1, 2].map((i) => <i key={i} className="den-bubble" style={{ '--i': i }} />)}</span></Thing>
       <Touch name="strelitzia" label="Touch the tall plant" moves={{ '.den-strelitzia img': SWAY }} />
       {light('tomato', 'Tomato lamp')}
       <Thing name="sofa"><Pic name="sofa" className="is-wide" /><Pic name="sofa-small" className="is-small" /></Thing>
       <Thing name="throw" />
-      <Thing name="pillow-dice" /><Thing name="pillow-heart" /><Thing name="pillow-eight" /><Thing name="pillow-check" />
+      <Thing name="pillow-dice" /><Thing name="pillow-heart" /><Thing name="pillow-check" /><Thing name="pillow-eight" />
       <div className="den-pals"><Pal id="hachiware" name="Hachiware" asleep={!lit.length} /><Pal id="usagi" name="Usagi" asleep={!lit.length} /></div>
       <Thing name="table" />
       {light('lamp', 'Cat lamp')}
