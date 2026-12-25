@@ -42,7 +42,7 @@ function trim(img) {
 /** Everything a board needs to know about this person, ready to draw. `missing` fills with pictures that still have to be fetched. */
 export function makeKit({ data, apps, name, sitter, photos, design, off, draft, was }) {
   const { options, swaps = {} } = design, missing = new Set(), used = new Set(), items = data.items.filter((_, i) => !off.includes(i));
-  const [count, unit, under] = data.headline, presets = { amount: `${data.amount} ${data.line}`, days: `${count} ${unit}`, name }, scale = draft ? .7 : 1.4;
+  const [count, unit, under] = data.headline, presets = { none: '', amount: `${data.amount} ${data.line}`, days: `${count} ${unit}`, name }, scale = draft ? .7 : 1.4;
   /** Which photo is in a place: the one put there by hand, or the next in the row. */
   const inPlace = (n) => { used.add(n); return photos.find((one) => one.id === swaps[n]) ?? (photos.length ? photos[n % photos.length] : { cat: sitter }); };
   const look = { look: options.look, tint: options.tint, flash: options.flash }, sign = (shot) => [shot.id ?? sitter.src, JSON.stringify(shot.crop ?? 0), Boolean(shot.mask), look.look, look.tint, look.flash].join();

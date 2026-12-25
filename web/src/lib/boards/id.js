@@ -136,10 +136,12 @@ function foil(ctx, w, h) {
   for (let y = -40, n = 0; y < h * 1.5; y += 46, n++) for (let x = -h * .4 - n % 2 * 60; x < w; x += 120) { ctx.fillText('CSC', x, y + 9); disc(ctx, x + 82, y, 11); ctx.stroke(); disc(ctx, x + 82, y, 5); ctx.fill(); }
   ctx.restore();
 }
-const cord = (color) => make(300, 470, (ctx) => {
-  for (const turn of [-.2, .2]) { ctx.save(); ctx.translate(150, 400); ctx.rotate(turn); ctx.fillStyle = fade(ctx, -21, 0, 21, 0, shade(color, -.3), color, shade(color, .15), color, shade(color, -.25)); ctx.fillRect(-21, -460, 42, 470); ctx.save(); ctx.rotate(-Math.PI / 2); ctx.fillStyle = P.inkOn(color); ctx.globalAlpha = .9; put(ctx, `${CLUB}   ${CLUB}`, 230, 10, show, 32, 420); ctx.restore(); ctx.restore(); }
+/** The cord, from `long` above its clip. */
+const cord = (color, long = 460) => { const mid = Math.max(150, long * .2 + 30), more = long - 460; return make(mid * 2, long + 10, (ctx) => {
+  ctx.translate(mid - 150, more);
+  for (const turn of [-.2, .2]) { ctx.save(); ctx.translate(150, 400); ctx.rotate(turn); ctx.fillStyle = fade(ctx, -21, 0, 21, 0, shade(color, -.3), color, shade(color, .15), color, shade(color, -.25)); ctx.fillRect(-21, -long, 42, long + 10); ctx.save(); ctx.rotate(-Math.PI / 2); ctx.fillStyle = P.inkOn(color); ctx.globalAlpha = .9; for (let at = 230; at < long; at += 440) put(ctx, `${CLUB}   ${CLUB}`, at, 10, show, 32, 420); ctx.restore(); ctx.restore(); }
   const metal = P.METALS.silver; round(ctx, 118, 372, 64, 34, 6); ctx.fillStyle = fade(ctx, 0, 372, 0, 406, ...metal, metal[1]); ctx.fill(); ctx.lineWidth = 9; ctx.strokeStyle = fade(ctx, 134, 0, 166, 0, metal[1], '#fff', metal[1]); round(ctx, 135, 404, 30, 60, 14); ctx.stroke();
-});
+}); };
 
 // ---------- pocket things that carry a figure ----------
 /** '612h' reads better as hours. */
@@ -254,14 +256,33 @@ const PLACES = {
     long: [[190, 1578, -5], [544, 1592, 4], [890, 1574, -4], [194, 1782, 5], [548, 1796, -5], [892, 1778, 4]] },
 };
 
+const ground = (start) => pick('Background', { scan: 'White scanner', ...BACKS }, start), backing = (ctx, kit, o) => { if (o.back === 'scan') scanner(ctx); else spread(ctx, kit, o.back); };
+const FINISH = pick('Plastic', { clear: 'Clear', holo: 'Holographic', none: 'None' }), STAMP = paint('Stamp', 'green red blue purple hot black'), PEN = { ...paint('Pen', 'navy black red green purple'), when: (o) => !dark(o) };
+
+/** Just the card on its cord. */
+export const hang = {
+  name: 'Hanging ID', lettering: 'cutout', words: 'none',
+  options: { back: ground('sky'), card: { ...CARD, start: 'pink' }, cord: paint('Cord', 'hot blue purple green red orange black'), finish: FINISH, stamp: STAMP, pen: PEN },
+  backing,
+  build(kit, o, seed) {
+    const b = board(kit, seed), s = kit.h < 1200 ? 1.2 : 1.36, y = 1060, turn = seed ? (b.roll() - .5) * 9 : -2, x = 540 + (seed ? (b.roll() - .5) * 90 : 0);
+    b.layers.push({ id: 'card', label: 'ID card', part: card(kit, o, FRONT.tall), x, y, r: turn, s });
+    // It hangs from the hole at the top of the card, wherever the tilt has put it.
+    const on = b.layers[0], a = turn * Math.PI / 180, up = 428 * s;
+    b.layers.push({ id: 'cord', label: 'Neck cord', part: cord(C[o.cord], 760), x: x + Math.sin(a) * up, y: y - Math.cos(a) * up - 348 * s, r: 0, s, on });
+    b.words(540, 1790, { most: 16, size: 82, r: -1, wide: 1000 });
+    return b.layers;
+  },
+};
+
 export const id = {
   name: 'ID card', lettering: 'cutout', words: 'amount',
   options: {
-    back: pick('Background', { scan: 'White scanner', ...BACKS }), card: CARD, shape: pick('Card shape', { wide: 'Sideways', tall: 'Upright on a cord', both: 'Front and back' }), finish: pick('Plastic', { clear: 'Clear', holo: 'Holographic', none: 'None' }),
-    stamp: paint('Stamp', 'green red blue purple hot black'), pen: { ...paint('Pen', 'navy black red green purple'), when: (o) => !dark(o) }, pocket: pick('Also in the pocket', { mix: 'A bit of everything', receipt: 'Receipt', swatch: 'Ink swatches', photos: 'Photo strip', none: 'Nothing' }), print: { ...paint('Printed bits', 'red hot blue green purple orange'), when: (o) => o.shape === 'tall' || !['receipt', 'none'].includes(o.pocket) },
+    back: ground('scan'), card: CARD, shape: pick('Card shape', { wide: 'Sideways', tall: 'Upright on a cord', both: 'Front and back' }), finish: FINISH,
+    stamp: STAMP, pen: PEN, pocket: pick('Also in the pocket', { mix: 'A bit of everything', receipt: 'Receipt', swatch: 'Ink swatches', photos: 'Photo strip', none: 'Nothing' }), print: { ...paint('Printed bits', 'red hot blue green purple orange'), when: (o) => o.shape === 'tall' || !['receipt', 'none'].includes(o.pocket) },
     stats: pick('Stats as', { mix: 'A mix', note: 'Play money', ticket: 'Train tickets', coin: 'Coins', chip: 'Paint cards' }),
   },
-  backing(ctx, kit, o) { if (o.back === 'scan') scanner(ctx); else spread(ctx, kit, o.back); },
+  backing,
   build(kit, o, seed) {
     const b = board(kit, seed), at = PLACES[o.shape], has = (...names) => names.includes(o.pocket), loose = o.shape !== 'both' && o.pocket === 'mix', spots = (['note', 'ticket'].includes(o.stats) && at.long) || at.mix, color = C[o.print];
     // With little to show underneath, the card sits nearer the middle.
@@ -273,10 +294,10 @@ export const id = {
     place('swatches', 'Ink swatches', (loose || has('swatch')) && swatches(kit, o.print), at.middle);
     items.slice(0, 2).forEach(figure);
     // Shuffle only nudges the card, so it never slides over the figures above it or off its cord.
-    const nudge = (much) => (seed ? (b.roll() - .5) * much : 0), steady = (id, label, part, x, y, r) => b.layers.push({ id, label, part, x: x + nudge(24), y: y + sink + nudge(24), r: r + nudge(4), s: 1 });
+    const nudge = (much) => (seed ? (b.roll() - .5) * much : 0), steady = (id, label, part, x, y, r, on) => { b.layers.push({ id, label, part, x: x + nudge(24), y: y + sink + nudge(24), r: r + nudge(4), s: 1, on }); return b.layers.at(-1); };
     if (at.cards[1]) steady('card-back', 'Back of the card', card(kit, o, BACK), ...at.cards[1]);
-    steady('card', 'ID card', card(kit, o, FRONT[o.shape] ?? FRONT.wide), ...at.cards[0]);
-    if (o.shape === 'tall') steady('cord', 'Neck cord', cord(color), 341, 176, 0);
+    const front = steady('card', 'ID card', card(kit, o, FRONT[o.shape] ?? FRONT.wide), ...at.cards[0]);
+    if (o.shape === 'tall') steady('cord', 'Neck cord', cord(color), 341, 176, 0, front);
     items.slice(2).forEach((item, n) => figure(item, n + 2));
     b.words(540, 122, { ...(kit.words.length > 32 ? { most: 22, size: 62 } : { most: 16, size: 82 }), r: -1, wide: 1000 });
     return b.layers;

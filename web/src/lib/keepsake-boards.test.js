@@ -29,7 +29,7 @@ test('changes keep their place when the page gets shorter, and come back the sam
 });
 
 test('a board’s own choices never share a name with the ones every board has', () => {
-  for (const { name, options } of Object.values(BOARDS)) for (const key of ['look', 'tint', 'flash', 'cat', 'lettering']) assert.ok(!(key in options), `${name}: ${key}`);
+  for (const { name, options } of Object.values(BOARDS)) for (const key of ['look', 'tint', 'flash', 'dull', 'cat', 'lettering']) assert.ok(!(key in options), `${name}: ${key}`);
 });
 
 test('only one clear person is cut out: not a crowd, not someone far away', () => {

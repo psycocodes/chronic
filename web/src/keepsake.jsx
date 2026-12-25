@@ -10,7 +10,7 @@ import { short } from './lib/fit-name.js';
 import { fetchArt, kitArt, makeKit } from './lib/keepsake-kit.js';
 import { CUT, SHEET } from './lib/keepsake-stickers.js';
 import { STICKERS, readable, stickerSize } from './lib/keepsake-common.js';
-import { BOARDS, arranged, defaults, drawBoard, layOut, refit } from './lib/keepsake-boards.js';
+import { BOARDS, arranged, defaults, drawBoard, layOut, mark, refit } from './lib/keepsake-boards.js';
 import { carry, keep as keepHere, recall } from './lib/keep.js';
 import { Stage, Thumb } from './keepsake-stage.jsx';
 import { ReferenceDialog } from './reference-player.jsx';
@@ -51,7 +51,7 @@ async function build(person, design, draft, was) {
 /** The finished picture, in any of the shapes. */
 async function render(person, design, format) {
   const shaped = { ...design, format, edits: refit(design.edits, design.format, format) }, scene = await build(person, shaped), out = canvas(W, scene.h);
-  drawBoard(out.getContext('2d'), scene.back, arranged(scene.layers, shaped.edits));
+  drawBoard(out.getContext('2d'), scene.back, arranged(scene.layers, shaped.edits)); mark(out.getContext('2d'), scene.h);
   return asFile(out, `chronic-${design.id}${format === 'story' ? '' : `-${format}`}.png`);
 }
 
@@ -163,7 +163,7 @@ function Photos({ photos, picker, status, change, crop }) {
       <Slide label="Left to right" value={one.crop.x} min={0} max={1} step={.01} show={`${Math.round(one.crop.x * 100)}%`} onChange={(x) => crop(one.id, { x })} />
       <Slide label="Up and down" value={one.crop.y} min={0} max={1} step={.01} show={`${Math.round(one.crop.y * 100)}%`} onChange={(y) => crop(one.id, { y })} />
     </div>}
-    <p className="studio-note">Up to six, of anyone or anything. The first one gets the biggest spot. Every keepsake remembers its own zoom and position. They stay on this device.</p>
+    <p className="studio-note">Up to six, of anyone or anything. You can drop them in too. The first one gets the biggest spot. Every keepsake remembers its own zoom and position. They stay on this device.</p>
   </div>;
 }
 
@@ -308,9 +308,9 @@ export default function Studio({ exit }) {
     return { ...main.crop, spare: [main.photo.width * s - W, main.photo.height * s - ready.h].map((v) => (v > 1 ? v : 0)), set: (to) => crop(main.id, to) };
   };
 
-  const addPhotos = async (event) => {
-    const files = [...event.target.files].slice(0, MOST_PHOTOS - photos.length);
-    event.target.value = '';
+  const addPhotos = async (picked) => {
+    const files = picked.slice(0, MOST_PHOTOS - photos.length);
+    if (picked.length && !files.length) setError('Six photos is the most. Remove one first.');
     if (!files.length) return;
     setError(''); setStatus('Opening your photos…');
     let failed = 0, found = 0;
@@ -326,6 +326,16 @@ export default function Studio({ exit }) {
     setStatus(failed < files.length ? (found ? 'Added. You’re cut out where the design needs it.' : 'Added.') : '');
     if (failed) setError('This browser can’t open some of those photos. Try a JPG or PNG.');
   };
+  // A photo can be dropped anywhere on the page, so a near miss doesn't open it in place of the studio.
+  const dropped = useRef(null), [over, setOver] = useState(false);
+  useEffect(() => { dropped.current = (files) => { setTab('photos'); addPhotos(files); }; });
+  useEffect(() => {
+    let last = 0; const has = (event) => event.dataTransfer?.types.includes('Files');
+    const on = (event) => { if (has(event)) { event.preventDefault(); setOver(true); clearTimeout(last); last = setTimeout(() => setOver(false), 200); } };
+    const drop = (event) => { if (!has(event)) return; event.preventDefault(); clearTimeout(last); setOver(false); dropped.current([...event.dataTransfer.files]); };
+    addEventListener('dragover', on); addEventListener('drop', drop);
+    return () => { clearTimeout(last); removeEventListener('dragover', on); removeEventListener('drop', drop); };
+  }, []);
   const save = async () => {
     setBusy(true); setError('');
     try { await saveFile(await render(person, design, design.format)); store.setKept(); sound.play('shutter'); }
@@ -342,7 +352,7 @@ export default function Studio({ exit }) {
     <fieldset className="studio-versions"><legend>Pick a keepsake</legend>
       <div>{Object.entries(BOARDS).map(([id, { name }]) => <button key={id} type="button" aria-pressed={version === id} onClick={(event) => { pickVersion(id); event.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest', behavior: ask.matches ? 'auto' : 'smooth' }); }}><img src={`/assets/keepsake/version-${id}.webp`} alt="" width="90" height="160" />{name}</button>)}</div></fieldset>
     {error && <p role="alert" className="form-error">{error}</p>}
-    {loading ? !error && <p role="status">Getting the craft box out…</p> : <div className="studio">
+    {loading ? !error && <p role="status">Getting the craft box out…</p> : <div className={`studio${over ? ' is-over' : ''}`}>
       <Stage key={version} scene={ready} layers={layers} label={`Your ${made.name.toLowerCase()} keepsake: ${data.amount} ${data.line}`} chosen={chosen} choose={setChosen} edit={edit} remove={remove} onFixed={() => { if (made.panned && main) setTab('photos'); else if (ready && Object.keys(made.options).length) setTab('style'); }}
         pan={framed()} photos={photos} swaps={design.swaps} swap={(slot, id) => set((now) => ({ swaps: { ...now.swaps, [slot]: id } }))} addPhoto={() => { setTab('photos'); picker.current?.click(); }}
         undo={<button type="button" disabled={!past.current[version]?.length} onClick={undo} title="Undo" aria-label="Undo"><Icon name="undo" /></button>}>
@@ -351,10 +361,11 @@ export default function Studio({ exit }) {
       <div className="studio-tools">
         <div className="studio-tabs" role="group" aria-label="What to change">{Object.entries(TABS).map(([id, name]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => { sound.play('tap'); setTab(id); }}>{name}</button>)}</div>
         <div className="studio-pane">
-          {tab === 'photos' && <Photos photos={shots} picker={{ ref: picker, onChange: addPhotos }} status={status} change={setPhotos} crop={crop} />}
+          {tab === 'photos' && <Photos photos={shots} picker={{ ref: picker, onChange: (event) => { const files = [...event.target.files]; event.target.value = ''; addPhotos(files); } }} status={status} change={setPhotos} crop={crop} />}
           {tab === 'filter' && <Filters shot={main ?? { cat: sitter }} options={options} set={option} />}
           {tab === 'style' && <>{Object.entries(made.options).filter(([name, o]) => name !== 'stats' && (!o.when || o.when(options))).map(([name, o]) => <Option key={name} id={name} option={o} value={options[name]} onChange={option(name)} />)}
-            <Choice label="Your cat" options={{ mine: `${data.type}`, none: 'No cat' }} value={options.cat} onChange={option('cat')} /></>}
+            <Choice label="Your cat" options={{ mine: `${data.type}`, none: 'No cat' }} value={options.cat} onChange={option('cat')} />
+            <Slide label="Dull the background" value={options.dull} min={0} max={100} step={5} show={options.dull ? `${options.dull}%` : 'Off'} onChange={option('dull', true)} /></>}
           {tab === 'words' && <>
             <label className="field">Main words<input type="text" maxLength={48} value={design.words ?? ready?.words ?? ''} onChange={(event) => { const words = event.target.value; set(() => ({ words }), 'words'); }} /></label>
             <fieldset className="studio-set"><legend>Or use</legend><div><button type="button" onClick={preset(`${data.amount} ${data.line}`)}>My total</button><button type="button" onClick={preset(`${count} ${unit}`)}>{count} {unit}</button><button type="button" onClick={preset(data.name)}>My name</button><button type="button" onClick={preset(`The ${data.type}`)}>My cat</button><button type="button" onClick={preset('')}>Nothing</button></div></fieldset>
@@ -362,7 +373,7 @@ export default function Studio({ exit }) {
             <form className="studio-line" onSubmit={(event) => { event.preventDefault(); if (line.trim()) { add({ text: line.trim(), style: options.lettering }); setLine(''); } }}>
               <label className="field">Add another line<input type="text" maxLength={32} value={line} onChange={(event) => setLine(event.target.value)} /></label><button className="btn quiet" disabled={!line.trim()}>Add it<Icon name="plus" /></button></form></>}
           {tab === 'stickers' && <Stickers add={add} />}
-          {tab === 'stats' && (made.panned ? <p>This one keeps to a single number. Every other keepsake shows your stats.</p> : <><fieldset className="studio-set"><legend>Which stats</legend><p className="studio-note">The first six you leave on are the big ones.</p>
+          {tab === 'stats' && (made.panned || version === 'hang' ? <p>{made.panned ? 'This one keeps to a single number.' : 'This one is just the card.'} Every other keepsake shows your stats.</p> : <><fieldset className="studio-set"><legend>Which stats</legend><p className="studio-note">The first six you leave on are the big ones.</p>
             <div>{data.items.map((item, i) => <button key={i} type="button" aria-pressed={!off.includes(i)} onClick={() => setOff((now) => (now.includes(i) ? now.filter((n) => n !== i) : [...now, i]))}>{item.value} {item.label}</button>)}</div></fieldset>
             {made.options.stats && <Option option={made.options.stats} value={options.stats} onChange={option('stats')} />}</>)}
           {away.length > 0 && <fieldset className="studio-set"><legend>Taken off</legend><div>{away.map((layer) => <button key={layer.id} type="button" onClick={() => edit(layer.id, { gone: false })}><Icon name="plus" />{layer.label}</button>)}</div></fieldset>}

@@ -4,7 +4,7 @@ import * as P from './keepsake-parts.js';
 import { C, STAT_SHAPES, back, board, mixOf, paint, pick, range, readable, spread, statPiece, stickerSize, stickers } from './keepsake-common.js';
 import { file } from './boards/file.js';
 import { scrap } from './boards/scrap.js';
-import { id } from './boards/id.js';
+import { hang, id } from './boards/id.js';
 import { booth } from './boards/booth.js';
 import { blog } from './boards/blog.js';
 
@@ -82,7 +82,7 @@ const frame = {
       const part = thing(n * 7 + 3, (84 + roll() * 40) * small); ctx.save(); ctx.translate(x + (roll() - .5) * 26, y + (roll() - .5) * 26); ctx.rotate(((cars ? turn : 0) + (roll() - .5) * 70) * Math.PI / 180);
       ctx.shadowColor = '#1b1024a6'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 7; ctx.drawImage(part.img, -part.w / 2, -part.h / 2, part.w, part.h); ctx.restore();
     }));
-    b.fix('heap', { ...under, printed: true }, W / 2, h / 2, raw);
+    dim(under.img, o.dull); b.fix('heap', { ...under, printed: true }, W / 2, h / 2, raw);
     // The clearing: name, photos, figures.
     const top = deep + 36, room = h - top * 2, name = 118 * Math.min(1, room / 900), rows = Math.ceil(kit.stats.length / 2), foot = rows * Math.min(78, room * .075) + 10, mid = top + name + (room - name - foot) / 2, tall = room - name - foot - 24, wide = W - deep * 2 - 50;
     const show = (idx, label, part, x, y, r, s) => b.add(idx, label, part, W / 2 + (x - W / 2) * s, mid + y * s, r, s, raw);
@@ -218,8 +218,17 @@ const poster = {
   },
 };
 
-export const BOARDS = { id, blog, file, pocket, paint: desk, booth, basket, bag, scrap, frame, original, poster };
-export const defaults = (version) => ({ ...Object.fromEntries(Object.entries(BOARDS[version].options).map(([key, option]) => [key, option.start])), lettering: BOARDS[version].lettering, look: BOARDS[version].look ?? 'none', tint: 'blue', flash: 60, cat: BOARDS[version].cat ?? 'mine' });
+export const BOARDS = { hang, id, blog, file, pocket, paint: desk, booth, basket, bag, scrap, frame, original, poster };
+export const defaults = (version) => ({ ...Object.fromEntries(Object.entries(BOARDS[version].options).map(([key, option]) => [key, option.start])), lettering: BOARDS[version].lettering, look: BOARDS[version].look ?? 'none', tint: 'blue', flash: 60, dull: 0, cat: BOARDS[version].cat ?? 'mine' });
+/** Greys the background down so the pieces stand out. */
+function dim(back, much) {
+  if (!much) return;
+  const { width: w, height: h } = back, was = canvas(w, h), ctx = back.getContext('2d'); was.getContext('2d').drawImage(back, 0, 0); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = 'saturation'; ctx.globalAlpha = much / 100 * .8; ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, w, h);
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = much / 100 * .6; ctx.fillStyle = '#77747f'; ctx.fillRect(0, 0, w, h);
+  // What was see-through stays see-through.
+  ctx.globalCompositeOperation = 'destination-in'; ctx.globalAlpha = 1; ctx.drawImage(was, 0, 0); ctx.restore();
+}
 
 /** Gives each piece its shadow once, so dragging stays quick. What's printed straight on the page has none. Stickers keep theirs from one change to the next. */
 const shadowed = new WeakMap();
@@ -256,11 +265,11 @@ export const refit = (edits, from, to) => Object.fromEntries(Object.entries(edit
 export function layOut(version, kit, options, seed, extras) {
   const made = BOARDS[version], h = kit.h, { was } = kit;
   // A page that is all photo only needs that photo again.
-  if (made.panned && was) { const back = canvas(W, h); made.backing(back.getContext('2d'), kit, options); const { cut } = kit.scene(W, h); return { h, back, layers: was.layers.map((layer) => (layer.id === 'person' && cut ? { ...layer, img: cut } : layer)) }; }
+  if (made.panned && was) { const back = canvas(W, h); made.backing(back.getContext('2d'), kit, options); dim(back, options.dull); const { cut } = kit.scene(W, h); return { h, back, layers: was.layers.map((layer) => (layer.id === 'person' && cut ? { ...layer, img: cut } : layer)) }; }
   const backing = canvas(W, h), ctx = backing.getContext('2d');
   if (made.backing) made.backing(ctx, kit, options); else spread(ctx, kit, options.back);
   if (!made.panned) { const g = ctx.createRadialGradient(W / 2, h * .45, W * .5, W / 2, h * .5, Math.hypot(W, h) * .6); g.addColorStop(0, '#0000'); g.addColorStop(1, '#0000002e'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, h); }
-  kit.took();
+  dim(backing, options.dull); kit.took();
   const added = extras.map((e) => ({ id: e.id, extra: true, label: e.text ? `“${e.text}”` : readable(e.art), part: e.text ? P.words(kit, e.text, e.style, { size: 88 }) : P.cutout(kit.art(e.art), stickerSize(e.art) * 1.25), x: W / 2, y: H / 2, r: 0, s: 1 }));
   return { h, back: backing, layers: [...made.build(kit, options, seed), ...added].map((layer, z) => { const { on, ...rest } = settle(layer, h); void on; return { ...ready(rest, kit.was?.layers.find((old) => old.id === rest.id)), z }; }) };
 }
@@ -302,4 +311,9 @@ export function drawBoard(ctx, backing, layers) {
     ctx.drawImage(layer.img, -layer.w / 2 - layer.m, -layer.h / 2 - layer.m, layer.w + layer.m * 2, layer.h + layer.m * 2);
     ctx.restore();
   }
+}
+/** The site's name along the bottom edge, over everything, where a crop takes it off. */
+export function mark(ctx, h) {
+  ctx.save(); ctx.font = P.sans(27); ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = '#17121f99'; ctx.fillStyle = '#fffffff2';
+  ctx.strokeText('chronicallyonline.site', W / 2, h - 16); ctx.fillText('chronicallyonline.site', W / 2, h - 16); ctx.restore();
 }

@@ -4,7 +4,7 @@ import { Icon, platform, saveFile } from './ui.jsx';
 import { APP_ICONS } from './lib/app-icons.js';
 
 // Only X takes words along with a picture. They land in the post box, where people can edit or delete them.
-const text = '#chronicallyonline https://chronicallyonline.site';
+const TAG = '#ChronicScrollersClub', text = `${TAG} https://chronicallyonline.site`;
 const places = {
   story: ['Instagram story', 'instagram', 'https://www.instagram.com/'],
   post: ['Instagram post', 'instagram', 'https://www.instagram.com/'],
@@ -15,7 +15,7 @@ const canSheet = (file) => platform() !== 'desktop' && Boolean(navigator.canShar
 
 /** `files` is { story, post, main }, ready before the tap: a phone only opens its share sheet straight after one. `main` is the shape the person picked, when that isn't a story. */
 export function Share({ files, onSent }) {
-  const [note, setNote] = useState('');
+  const [note, setNote] = useState(''), [tagged, setTagged] = useState(false);
   const ready = Boolean(files), main = files?.main ?? files?.story;
   const sheet = async (file, extra) => {
     try { await navigator.share({ files: [file], ...extra }); setNote(''); onSent?.(); }
@@ -32,7 +32,9 @@ export function Share({ files, onSent }) {
     open(to === 'x' ? `${site}?text=${encodeURIComponent(text)}` : site, '_blank', 'noopener');
     setNote(copied ? `Copied. Paste it into ${name === 'X' ? 'your post' : name}.` : `It’s in your downloads. Add it to ${name === 'X' ? 'your post' : name}.`);
   };
+  const copyTag = async () => { try { await navigator.clipboard.writeText(TAG); setTagged(true); setTimeout(() => setTagged(false), 2500); } catch { setNote(`Type ${TAG} in your post.`); } };
   return <div className="share">
+    <p className="share-tag">Before you post, add this so we can find it: <button type="button" onClick={copyTag} aria-label={`Copy ${TAG}`}>{TAG}<span aria-live="polite">{tagged ? 'Copied' : 'Copy'}</span></button></p>
     <div className="share-to">
       {Object.entries(places).map(([to, [name, icon]]) => <button key={to} type="button" className="share-icon" disabled={!ready} onClick={() => send(to)}>
         <svg viewBox="0 0 24 24" aria-hidden="true" style={{ '--brand': APP_ICONS[icon][0] }}><path d={APP_ICONS[icon][1]} fill="currentColor" /></svg>{name}</button>)}

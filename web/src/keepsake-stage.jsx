@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from './ui.jsx';
 import { W, canvas } from './lib/keepsake.js';
-import { drawBoard, pieceAt, step } from './lib/keepsake-boards.js';
+import { drawBoard, mark, pieceAt, step } from './lib/keepsake-boards.js';
 import { sound } from './sound.js';
 
 const SMALLEST = .2, BIGGEST = 5;
@@ -16,14 +16,14 @@ function usePainting(screen, scene, layers, held) {
   useEffect(() => {
     if (!scene) return;
     const ctx = screen.current.getContext('2d');
-    if (!held) { flat.current = null; drawBoard(ctx, scene.back, layers); return; }
+    if (!held) { flat.current = null; drawBoard(ctx, scene.back, layers); mark(ctx, scene.h); return; }
     const at = layers.findIndex((layer) => layer.id === held);
     if (flat.current?.held !== held || flat.current.scene !== scene) {
       const under = canvas(W, scene.h), over = canvas(W, scene.h);
       drawBoard(under.getContext('2d'), scene.back, layers.slice(0, at)); drawBoard(over.getContext('2d'), null, layers.slice(at + 1));
       flat.current = { held, scene, under, over };
     }
-    drawBoard(ctx, flat.current.under, [layers[at]]); ctx.drawImage(flat.current.over, 0, 0);
+    drawBoard(ctx, flat.current.under, [layers[at]]); ctx.drawImage(flat.current.over, 0, 0); mark(ctx, scene.h);
   }, [screen, scene, layers, held]);
 }
 
@@ -96,6 +96,15 @@ export function Stage({ scene, layers: placed, label, chosen, choose, edit, remo
   }; });
   useEffect(() => { const node = screen.current, on = (event) => wheel.current(event); node.addEventListener('wheel', on, { passive: false }); return () => node.removeEventListener('wheel', on); }, []);
 
+  // Clicking anywhere off the page lets the piece go, except on a control, which may be about that piece. A drag that ends out there keeps it.
+  useEffect(() => {
+    if (!chosen) return undefined;
+    const off = ({ target }) => !target.closest?.('.studio-screen, button, select, input, label, a'); let began = false;
+    const down = (event) => { began = off(event); }, click = (event) => { if (began && off(event)) choose(null); };
+    addEventListener('pointerdown', down, true); addEventListener('click', click, true);
+    return () => { removeEventListener('pointerdown', down, true); removeEventListener('click', click, true); };
+  }, [chosen, choose]);
+
   const nudge = (to) => piece && edit(piece.id, to, `nudge-${piece.id}`);
   const size = (by) => (photo ? photo.set({ zoom: within(photo.zoom * by, 1, 4) }) : nudge({ s: within(piece.s * by, SMALLEST, BIGGEST) }));
   const slide = (axis, by) => { const spare = photo.spare[axis === 'x' ? 0 : 1]; if (spare) photo.set({ [axis]: within(photo[axis] - by / spare, 0, 1) }); };
@@ -115,7 +124,8 @@ export function Stage({ scene, layers: placed, label, chosen, choose, edit, remo
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={keys} />
       {photo && <div className="studio-box is-photo">{['nw', 'ne', 'sw', 'se'].map((corner) => <i key={corner} className={`is-${corner}`} {...handle('zoom')} />)}</div>}
       {piece && <div className={`studio-box${live ? ' is-held' : ''}`} style={{ left: `${piece.x / W * 100}%`, top: `${piece.y / h * 100}%`, width: `${piece.w * piece.s / W * 100}%`, height: `${piece.h * piece.s / h * 100}%`, rotate: `${piece.r}deg` }}>
-        {['nw', 'ne', 'sw', 'se'].map((corner) => <i key={corner} className={`is-${corner}`} {...handle('size')} />)}
+        {['nw', 'sw', 'se'].map((corner) => <i key={corner} className={`is-${corner}`} {...handle('size')} />)}
+        <button type="button" className="is-ne" title="Remove" aria-label={`Remove ${piece.label}`} onClick={drop}><Icon name="close" /></button>
         <b {...handle('turn')}><Icon name="turn" /></b>
       </div>}
     </div>
