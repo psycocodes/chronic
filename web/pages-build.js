@@ -11,10 +11,10 @@ const share = (title, about) => `<title>${title}</title>
     <meta property="og:site_name" content="${NAME}" />
     <meta property="og:title" content="${title}" />
     <meta property="og:description" content="${about}" />
-    <meta property="og:image" content="${SITE}/share.jpg" />
+    <meta property="og:image" content="${SITE}/share.jpg?v=2" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="How chronically online are you? Three cards from a screen time wrapped." />
+    <meta property="og:image:alt" content="How chronically online are you? Three cards, face down." />
     <meta name="twitter:card" content="summary_large_image" />`;
 const siteName = `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: NAME, alternateName: ['Chronically Online', 'Chronically Online Wrapped'], url: `${SITE}/` })}</script>`;
 

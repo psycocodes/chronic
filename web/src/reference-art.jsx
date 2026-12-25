@@ -9,6 +9,7 @@ import { calendarPaper, inks, settled } from './deck/calendar.js';
 import { mountCat } from './cat-stage.js';
 import { catKey } from './lib/cats.js';
 import { drawGlobe } from './reference-globe.js';
+import { arrive, picture } from './lib/picture.js';
 
 export const reference = (name) => '/assets/reference/' + name;
 const wrapped = (name) => '/assets/wrapped/' + name;
@@ -80,11 +81,7 @@ function useEntranceAssets(animate, assets) {
   useEffect(() => {
     if (!animate) return;
     let active = true;
-    Promise.all(assets.map(async (src) => {
-      const img = new Image();
-      img.src = src;
-      await img.decode();
-    })).then(() => { if (active) setState('ready'); }).catch(() => { if (active) setState('still'); });
+    Promise.all(assets.map(picture)).then(() => { if (active) setState('ready'); }).catch(() => { if (active) setState('still'); });
     return () => { active = false; };
   }, [animate, assets]);
   return animate ? state : 'still';
@@ -329,7 +326,8 @@ const scenes = { 1: Keys, 2: Peak, 3: Receipt, 4: Balloons, 5: Unlocks, 6: Globe
 const waits = [1, 2, 8, 13, 15];
 // These slides letter their own footer.
 const ownFooter = [9];
-const modulePaths = { 9: '09', 10: '10', 14: '14' };
+// What each one is made of besides its pictures, starting with the file to run. A browser remembers a script that failed to load, so they're fetched first.
+const modules = { 9: ['09/index.js'], 10: ['10/index.js'], 14: ['14/index.js', '14/slide14.js', '14/slide14.css', '14/assets/typewriter.woff2'] };
 function SourceArt({ card, animate, onReady }) {
   const host = useRef(null);
   const [ready, setReady] = useState(false);
@@ -341,8 +339,9 @@ function SourceArt({ card, animate, onReady }) {
     let alive = true;
     let mounted;
     async function start() {
-      const source = new URL(wrapped('motion/' + modulePaths[card.id] + '/index.js'), location.origin);
-      const module = await import(/* @vite-ignore */ source.href);
+      const files = modules[card.id].map((name) => new URL(wrapped('motion/' + name), location.origin).href);
+      await Promise.all(files.map(arrive));
+      const module = await import(/* @vite-ignore */ files[0]);
       if (!alive) return;
       mounted = module.mount(node, { ...card.data, autoplay: animate, reducedMotion: !animate, controls: false, showReplay: false });
       if (!alive) { mounted.destroy(); return; }

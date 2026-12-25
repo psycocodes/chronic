@@ -1,5 +1,6 @@
 // Draws a low-poly cat (made by tools/cats) and, for the slide, the UFO that brings it.
 import { poseOf } from './lib/cat-moves.js';
+import { arrive, picture } from './lib/picture.js';
 
 const LANDED = 3.05, PARTS = 18;
 const CARD = 16 / 9;
@@ -92,8 +93,6 @@ void main() {
   color = vec4(lit, 1.);
 }`;
 
-const load = (src) => new Promise((resolve, reject) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = reject; img.src = src; });
-
 /** Everything the cat is made of, in one list of triangles. */
 function sew({ parts }) {
   const at = [], look = [], part = [], index = [];
@@ -138,8 +137,8 @@ export async function mountCat(canvas, { name, stage = false, animate = false, u
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
   if (!gl) throw new Error('WebGL 2 is not available');
   const [model, img, ufoImg] = await Promise.all([
-    fetch(`/assets/room/cats/${name}.json`).then((r) => { if (!r.ok) throw new Error('No cat'); return r.json(); }),
-    load(`/assets/room/cats/${name}.webp`), stage ? load(ufoSrc) : null]);
+    arrive(`/assets/room/cats/${name}.json`).then(() => fetch(`/assets/room/cats/${name}.json`)).then((r) => { if (!r.ok) throw new Error('No cat'); return r.json(); }),
+    picture(`/assets/room/cats/${name}.webp`), stage ? picture(ufoSrc) : null]);
   const build = (vertex, fragment) => {
     const program = gl.createProgram();
     for (const [type, code] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {

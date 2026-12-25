@@ -6,6 +6,7 @@ import { Doing, Icon, saveFile } from './ui.jsx';
 import { ReferenceArt, balloonEntrance } from './reference-art.jsx';
 import { placeOf, sound, useSound } from './sound.js';
 import { soundsOf } from './deck/cues.js';
+import { picture } from './lib/picture.js';
 
 const media = () => matchMedia('(prefers-reduced-motion: reduce)');
 const reduced = () => media().matches;
@@ -83,43 +84,41 @@ const artwork = (el) => {
 
 const loading = new Map();
 const loaded = new Set();
-const kept = []; // Holding the decoded images stops the browser from fetching them again.
+// Every blend has the same slides with other people's faces on them.
+const keyOf = (card) => (card.Scene ? card.id + JSON.stringify(card.data) : card.id);
 
-/** Loads everything a card needs, once. Resolves even if something fails, so a slide is never stuck. */
+/** Loads everything a card needs, once. A slow connection is waited out, because a slide without its pictures is worse than a wait. Only what is really missing is left out. */
 function warm(card) {
-  if (!loading.has(card.id)) {
+  const key = keyOf(card);
+  if (!loading.has(key)) {
     const load = async () => {
       const { node, clear } = await stage(card);
       const urls = new Set([...deep(node).flatMap(artwork), ...(card.id === 4 ? balloonEntrance : [])]);
       clear();
-      await Promise.all([...urls].map((src) => { const img = new Image(); img.src = src; kept.push(img); return img.decode().catch(() => {}); }));
+      await Promise.all([...urls].map((src) => picture(src).catch(() => {})));
     };
-    loading.set(card.id, Promise.race([load().catch(() => {}), new Promise((resolve) => setTimeout(resolve, 10000))]).then(() => { loaded.add(card.id); }));
+    loading.set(key, load().catch(() => {}).then(() => { loaded.add(key); }));
   }
-  return loading.get(card.id);
+  return loading.get(key);
 }
 
-/** Loads a deck in order, from `from` onwards, and returns how many of its cards are ready. */
-export function useWarmDeck(cards, from = 0) {
+/** Loads a whole deck, a few cards at a time, and returns how many of them are ready. */
+export function useWarmDeck(cards) {
   const [, refresh] = useState(0);
-  const deck = useRef(cards);
-  useEffect(() => { deck.current = cards; }, [cards]);
   useEffect(() => {
     let alive = true;
-    (async () => {
-      for (const card of deck.current.slice(from)) {
-        await warm(card);
-        if (!alive) return;
-        refresh((n) => n + 1);
-      }
-    })();
+    const left = cards.filter((card) => !loaded.has(keyOf(card)));
+    const work = async () => { while (alive && left.length) { await warm(left.shift()); if (alive) refresh((n) => n + 1); } };
+    // The first one goes alone, because it's the one that may already be waited for.
+    if (left.length) warm(left[0]).then(() => { for (let i = 0; i < 3; i++) work(); });
     return () => { alive = false; };
-  }, [from]);
-  return cards.filter((card) => loaded.has(card.id)).length;
+  }, [cards]);
+  return cards.filter((card) => loaded.has(keyOf(card))).length;
 }
 
 /** A slide as a finished picture. For a film, 'back' leaves out what moves, 'words' is only the writing and 'front' what lies over the motion. */
 export async function pictureOf(card, layer = 'all') {
+  await warm(card);
   const { node, clear } = await stage(card);
   try {
     node.classList.add('is-' + layer);
@@ -142,7 +141,7 @@ export async function liveCard(card) {
 // Seconds on screen: the motion, then time to read. Slides not listed get 7.
 const seconds = { 2: 9, 3: 8.5, 8: 11, 9: 8.5, 14: 9.5, 15: 8.5, blend: 9 };
 
-export function DeckPlayer({ cards, name, closing = false, onClose, exit, onEnd, start = 0, onSlide, debug = false }) {
+export function DeckPlayer({ cards, name, closing = false, onClose, exit, onEnd, start = 0, onSlide, again = false, debug = false }) {
   const [visit, setVisit] = useState(() => ({ index: Math.min(start, cards.length - 1), run: true, key: 0, wipe: null }));
   const [paused, setPaused] = useState(false);
   const [held, setHeld] = useState(false);
@@ -156,8 +155,10 @@ export function DeckPlayer({ cards, name, closing = false, onClose, exit, onEnd,
   const soundOn = useSound();
   const card = cards[visit.index];
   const last = visit.index === cards.length - 1;
-  useWarmDeck(cards, visit.index);
-  const ready = loaded.has(card.id);
+  // The first slide starts when the last one is here, so nobody waits in the middle. Somebody who has watched it before has the files already, and starts at once.
+  const count = useWarmDeck(cards), [whole, setWhole] = useState(count === cards.length), started = whole || again;
+  if (!whole && count === cards.length) setWhole(true);
+  const ready = whole || (again && loaded.has(keyOf(card)));
   const animate = visit.run && !paused && !reduce && !closing;
   const auto = !debug && !reduce;
   useLayoutEffect(() => { visitRef.current = visit; }, [visit]);
@@ -165,7 +166,7 @@ export function DeckPlayer({ cards, name, closing = false, onClose, exit, onEnd,
 
   const move = (index) => {
     const from = visitRef.current;
-    if (index < 0 || index >= cards.length || index === from.index || closing) return;
+    if (!started || index < 0 || index >= cards.length || index === from.index || closing) return;
     const next = cards[index];
     // A story replays every time. The debug page has a Replay button instead.
     const run = story || !visited.current.has(next.id);
@@ -202,11 +203,11 @@ export function DeckPlayer({ cards, name, closing = false, onClose, exit, onEnd,
   }, [reduce]);
   useEffect(() => { if (closing) sound.stop(); }, [closing]);
   useEffect(() => { if (ready && animate) sound.cue(soundsOf(card).cues); }, [visit.key, ready, animate]);
-  useEffect(() => { if (!closing) sound.ambience(paused ? null : soundsOf(card).place); }, [card.id, closing, paused]);
+  useEffect(() => { if (ready && !closing) sound.ambience(paused ? null : soundsOf(card).place); }, [card.id, ready, closing, paused]);
   useEffect(() => () => clearTimeout(press.current.timer), []);
 
   const gestureMove = (index) => { sound.wake(); move(index); };
-  const forward = () => { if (last && onEnd) onEnd(); else gestureMove(visitRef.current.index + 1); };
+  const forward = () => { if (started && last && onEnd) onEnd(); else gestureMove(visitRef.current.index + 1); };
   const keys = (event) => {
     if (event.target.closest('select, input, textarea') || event.altKey || event.metaKey || event.ctrlKey) return;
     if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
@@ -269,7 +270,7 @@ export function DeckPlayer({ cards, name, closing = false, onClose, exit, onEnd,
     <div className={debug && card.note ? 'ref-stage-with-note' : undefined}>
       <div className="ref-frame" onPointerDown={hold} onPointerUp={release} onPointerCancel={release} onPointerLeave={release} onContextMenu={(event) => { if (story) event.preventDefault(); }} onClick={tap}>
         {ready ? <ReferenceArt key={card.id + '-' + visit.key + '-' + animate} card={card} animate={animate} />
-          : <div className="ref-loading" role="status">Loading<i /><i /><i /></div>}
+          : <div className="ref-loading"><p role="status">Loading<i /><i /><i /></p><div className="xp-progress" role="progressbar" aria-label="Loading your slides" aria-valuemin={0} aria-valuemax={cards.length} aria-valuenow={count}><i style={{ width: `${count / cards.length * 100}%` }} /></div></div>}
         {visit.wipe && !reduce && !paused && !closing && <i aria-hidden="true" key={visit.key} className="ref-wipe" style={{ backgroundColor: visit.wipe.color, '--wipe-direction': `${visit.wipe.direction * 102}%` }} />}
       </div>
       {debug && card.note && <aside className="ref-slide-note" aria-label="Slide data note">
@@ -277,11 +278,11 @@ export function DeckPlayer({ cards, name, closing = false, onClose, exit, onEnd,
         <p>{card.note}</p>
       </aside>}
     </div>
-    <div className="ref-player-controls">
+    <div className="ref-player-controls" inert={!started}>
       <button type="button" onClick={() => gestureMove(visit.index - 1)} disabled={visit.index === 0} aria-label="Previous card"><Icon name="back" />Previous</button>
       <button type="button" onClick={forward} disabled={last && !onEnd} aria-label="Next card">Next<Icon name="forward" /></button>
     </div>
-    <div className="ref-player-actions">
+    <div className="ref-player-actions" inert={!started}>
       <button type="button" className="ref-wide-only" onClick={replay} disabled={reduce}><Icon name="retry" /><span>Replay</span></button>
       <button type="button" onClick={pause} disabled={reduce}><Icon name={paused ? 'play' : 'pause'} /><span>{paused ? 'Resume' : 'Pause'}</span></button>
       <button type="button" onClick={() => { sound.set(!soundOn); }} aria-pressed={soundOn}><Icon name={soundOn ? 'sound' : 'mute'} /><span>{soundOn ? 'Mute' : 'Unmute'}</span></button>

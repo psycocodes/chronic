@@ -611,7 +611,7 @@ function Wrap() {
   const cards = useMemo(() => { const deck = p ? referenceDeck(redact(p)) : []; return p ? [...deck, finaleCard(deck.at(-1).data.type)] : deck; }, [p]);
   useEffect(() => { if (!p) go('/start', true); }, [p]);
   if (!p) return null;
-  return <div className="ref-site site-page"><Scenery clouds /><ReferenceStory cards={cards} name={`chronic-${p.name}`} start={start} onSlide={seen ? undefined : store.setAt} onClose={() => go('/me')} onEnd={() => { store.setSeen(true); sound.play('boot'); go('/me'); }} /></div>;
+  return <div className="ref-site site-page"><Scenery clouds /><ReferenceStory cards={cards} name={`chronic-${p.name}`} start={start} again={seen} onSlide={seen ? undefined : store.setAt} onClose={() => go('/me')} onEnd={() => { store.setSeen(true); sound.play('boot'); go('/me'); }} /></div>;
 }
 
 function Friends({ label = 'Compare with friends' }) {

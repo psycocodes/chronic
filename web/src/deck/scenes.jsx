@@ -6,11 +6,12 @@ import { clawFiles, clawScene } from './claw.js';
 import { calendarFiles, mountCalendar } from './calendar.js';
 import { short } from '../lib/fit-name.js';
 import { number } from '../lib/reference-deck.js';
+import { picture } from '../lib/picture.js';
 
-const pictures = new Map();
-const picture = (src) => {
-  if (!pictures.has(src)) pictures.set(src, (async () => { const img = new Image(); img.src = src; await img.decode(); return img; })().catch((error) => { pictures.delete(src); throw error; }));
-  return pictures.get(src);
+/** The pictures, once the fonts that get painted with them are in as well. A font that won't come has a stand-in; a picture doesn't. */
+const supplies = async (files) => {
+  const [images] = await Promise.all([Promise.all(files.map(picture)), ...['80px Pixelta', "700 20px 'DM Sans'"].map((font) => document.fonts.load(font).catch(() => {}))]);
+  return images;
 };
 
 /** `make(data, images)` returns `draw(ctx, ms)`; ms is Infinity for the finished picture. */
@@ -18,7 +19,7 @@ export function Painted({ files, make, data, width, height, animate, onReady, cl
   const canvas = useRef(null);
   useEffect(() => {
     let frame = 0, alive = true;
-    Promise.all([Promise.all(files.map(picture)), document.fonts.load('80px Pixelta'), document.fonts.load("700 20px 'DM Sans'")]).then(([images]) => {
+    supplies(files).then((images) => {
       if (!alive) return;
       const ctx = canvas.current.getContext('2d'), draw = make(data, images);
       draw(ctx, animate ? 0 : Infinity);
@@ -67,8 +68,8 @@ export function Calendar({ data, animate, onReady }) {
   const canvas = useRef(null);
   useEffect(() => {
     let alive = true, stop;
-    Promise.all([Promise.all(calendarFiles(data).map(picture)), document.fonts.load('80px Pixelta'), document.fonts.load("700 20px 'DM Sans'")])
-      .then(([images]) => { if (alive) { stop = mountCalendar(canvas.current, data, images, animate); onReady?.(); } })
+    supplies(calendarFiles(data))
+      .then((images) => { if (alive) { stop = mountCalendar(canvas.current, data, images, animate); onReady?.(); } })
       .catch(() => { if (alive) onReady?.(); });
     return () => { alive = false; stop?.(); };
   }, [animate]);

@@ -3,7 +3,7 @@ import { Avatar, CardBack, Doing, Dots, Hand, Icon, Link, Pager, QR, TitleBar, g
 import { CreateRoom, PlayFirst, Window, madeNow } from './App.jsx';
 import { FooterNav, ReferenceNav } from './reference-home.jsx';
 import { ReferenceArt } from './reference-art.jsx';
-import { ReferenceDialog, ReferenceStory } from './reference-player.jsx';
+import { ReferenceDialog, ReferenceStory, useWarmDeck } from './reference-player.jsx';
 import { Polaroid, Prize, roomScenes } from './room-art.jsx';
 import { BoardTop, GroupPicture } from './group-picture.jsx';
 import { Scenery } from './scenery.jsx';
@@ -221,6 +221,7 @@ function Together({ code, members, myId, whole }) {
   const [front, setFront] = useState(null);
   const me = members.find((m) => m.id === myId), friend = others.find((m) => m.id === pick) ?? others[0];
   const cards = useMemo(() => duoDeck(me, friend).map((card) => ({ ...card, Scene: roomScenes[card.id] })), [me, friend]);
+  useWarmDeck(cards); // Before anybody presses play.
   const { awards, board } = whole, book = useMemo(() => pagesOf(whole.everyone, 8), [whole]);
   const [turned, setTurned] = useState(null), page = Math.min(turned ?? 0, book.length - 1), paper = useRef(null);
   // The next page starts at its top, wherever the last one was left.
@@ -257,7 +258,7 @@ function Together({ code, members, myId, whole }) {
       <Pager page={at} count={cards.length} onTurn={setFront} word="Card" label="Cards in your blend" />
       <button type="button" className="btn big" onClick={() => setPlaying(true)}>{played ? 'Play it again' : 'Play our blend'}<Icon name={played ? 'retry' : 'play'} /></button>
     </section>
-    {playing && <ReferenceStory key={friend.id} title={`Your blend with ${friend.name}`} cards={cards} name={`chronic-${me.name}-${friend.name}`} onClose={() => setPlaying(false)} onEnd={toAwards}
+    {playing && <ReferenceStory key={friend.id} title={`Your blend with ${friend.name}`} cards={cards} again={played} name={`chronic-${me.name}-${friend.name}`} onClose={() => setPlaying(false)} onEnd={toAwards}
       exit={<button type="button" className="btn" onClick={toAwards}>On to the yearbook<Icon name="trophy" /></button>} />}
 
     <section id="awards" className="room-awards" ref={inView}>

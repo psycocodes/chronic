@@ -13,7 +13,12 @@ export const TINTS = {
   purple: ['#f6eefb', '#5b2ca8', '#ffb21f'], orange: ['#fff3da', '#e8590c', '#4656d6'], black: ['#f7f4ec', '#17131a', '#ff4d4d'], yellow: ['#ffdf2b', '#1a1626', '#e5247c'], acid: ['#191522', '#c8f43a', '#ff5fb2'],
 };
 
-export const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) });
+/** Drawn by the processor. Some phones' graphics chips lose pictures on the way: a photo stays empty, or another picture's pixels turn up in it. */
+export const canvas = (w, h) => {
+  const node = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) });
+  node.getContext('2d', { willReadFrequently: true }); // Whoever asks for the context later gets this one.
+  return node;
+};
 export const loadImage = async (src) => { const img = new Image(); img.src = src; await img.decode(); return img; };
 export const asFile = (source, name) => new Promise((resolve, reject) => source.toBlob((blob) => (blob ? resolve(new File([blob], name, { type: 'image/png' })) : reject(new Error('empty'))), 'image/png'));
 

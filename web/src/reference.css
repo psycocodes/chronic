@@ -102,10 +102,13 @@ input, select { font: inherit; color: inherit; }
 .icon { flex: none; width: 24px; height: 24px; }
 .ref-x .icon { display: block; margin: auto; }
 .is-held .ref-frame, .is-held .ref-frame * { animation-play-state: paused !important; }
-.ref-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 5px; background: var(--card); color: #fff4e1; text-shadow: 0 0 4px #251b4b; font: 16px var(--ref-mono); animation: ref-fade 200ms 250ms both; }
-.ref-loading i { width: 5px; height: 5px; background: currentColor; box-shadow: 0 0 4px #251b4b; animation: ref-dot 900ms steps(2, jump-none) infinite; }
-.ref-loading i:nth-child(2) { animation-delay: 150ms; }
-.ref-loading i:nth-child(3) { animation-delay: 300ms; }
+.ref-loading { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 16px; background: var(--card); color: #fff4e1; text-shadow: 0 0 4px #251b4b; font: 16px var(--ref-mono); animation: ref-fade 200ms 250ms both; }
+.ref-loading p { display: flex; align-items: center; gap: 5px; margin: 0; }
+.ref-loading .xp-progress { box-sizing: border-box; width: 60%; }
+.ref-player [inert] { visibility: hidden; }
+.ref-loading p i { width: 5px; height: 5px; background: currentColor; box-shadow: 0 0 4px #251b4b; animation: ref-dot 900ms steps(2, jump-none) infinite; }
+.ref-loading p i:nth-child(2) { animation-delay: 150ms; }
+.ref-loading p i:nth-child(3) { animation-delay: 300ms; }
 @keyframes ref-dot { from { opacity: .15; } }
 .ref-player-controls { display: flex; gap: 8px; }
 .ref-player-controls button { flex: 1; }
