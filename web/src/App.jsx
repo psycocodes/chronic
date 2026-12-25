@@ -70,7 +70,7 @@ function MyRooms({ start, faces }) {
   const [rooms, setRooms] = useState(() => Object.entries(store.rooms()).reverse().map(([code, { publicId }]) => ({ code, publicId })));
   useEffect(() => {
     let alive = true;
-    for (const { code } of rooms) fetch(`/api/room?code=${code}`).then(async (response) => {
+    for (const { code } of rooms) fetch(`/api/room?code=${code}`, { signal: AbortSignal.timeout(15e3) }).then(async (response) => {
       const patch = response.ok ? { members: (await response.json()).members } : response.status === 404 ? { gone: true } : { failed: true };
       if (alive) setRooms((all) => all.map((room) => (room.code === code ? { ...room, ...patch } : room)));
     }).catch(() => { if (alive) setRooms((all) => all.map((room) => (room.code === code ? { ...room, failed: true } : room))); });

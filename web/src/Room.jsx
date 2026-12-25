@@ -45,40 +45,42 @@ export default function Room({ code }) {
   const { publicId: myId, memberId: myKey } = store.rooms()[code] || {};
   const me = store.me();
   const link = `${location.origin}/r/${code}`;
-  // Invited before playing their own wrap: it's waiting for them on their page.
-  useEffect(() => { if (store.me() && !store.seen() && !store.rooms()[code]) store.setPending(code); }, [code]);
+  // Invited before making or playing their own wrap: it's waiting for them on their page, whichever way they go from here.
+  useEffect(() => { if (!(store.me() && store.seen()) && !store.rooms()[code]) store.setPending(code); }, [code]);
 
   // The store allows a limited number of commands a month, and every look is one. So the room is only loaded
   // when it's opened, refreshed or changed from here, and when someone comes back to it after a minute or more.
   useEffect(() => {
-    const controller = new AbortController();
-    let last = 0;
+    let last = 0, gone = false;
     const look = async (fresh) => {
       last = Date.now();
       if (fresh) setLooking(true);
       try {
-        const response = await fetch(`/api/room?code=${code}${fresh ? `&fresh=${Date.now()}` : ''}`, { signal: controller.signal });
+        const response = await fetch(`/api/room?code=${code}`, { signal: AbortSignal.timeout(15e3) });
         const result = await response.json();
+        if (gone) return;
         // Joined on another device with the same wrap: this is them here too.
         if (response.ok && !store.rooms()[code]) {
           const who = store.who(), id = await publicIdOf(who);
           if (result.members.some((m) => m.id === id)) store.setRoom(code, who, id);
         }
         if (response.ok) setState((was) => ({ members: merge(was.members, result.members), locked: result.locked, name: result.name, at: Date.now() }));
-        else if (response.status === 404) setState((was) => ({ error: was.members ? 'The host closed this room.' : was.error ?? 'There’s no room with this code. Check it with whoever sent it.' }));
-        else throw new Error('The room couldn’t be loaded. Try refreshing.');
+        else if (response.status === 404) {
+          if (store.pending() === code) store.setPending(null);
+          setState((was) => ({ error: was.members ? 'The host closed this room.' : (!was.retry && was.error) || 'There’s no room with this code. Check it with whoever sent it.' }));
+        } else throw new Error('The room couldn’t be loaded. Try refreshing.');
       } catch (error) {
-        if (controller.signal.aborted) return;
+        if (gone) return;
         // What's already on the page stays. Coming back to it tries again at once.
         last = 0;
         if (fresh) setStatus('The room couldn’t be refreshed. Check your connection and try again.');
-        setState((was) => (was.members ? was : { error: error instanceof TypeError ? 'The room couldn’t be loaded. Check your connection and refresh.' : error.message }));
-      } finally { if (!controller.signal.aborted) setLooking(false); }
+        setState((was) => (was.members ? was : { retry: true, error: error.name === 'Error' ? error.message : 'The room couldn’t be loaded. Check your connection and refresh.' }));
+      } finally { if (!gone) setLooking(false); }
     };
     const back = () => { if (!document.hidden && Date.now() - last > 60e3) look(); };
     look(tick > 0);
     document.addEventListener('visibilitychange', back);
-    return () => { controller.abort(); document.removeEventListener('visibilitychange', back); };
+    return () => { gone = true; document.removeEventListener('visibilitychange', back); };
   }, [code, tick]);
 
   const members = useMemo(() => state.members || [], [state.members]);
@@ -171,15 +173,15 @@ export default function Room({ code }) {
           {state.error && <p role="alert">{state.error}</p>}
           <ul className="room-roster" aria-label="In this room">{state.loading && [0, 1, 2].map((n) => <li key={n} aria-hidden="true"><i className="avatar ghost" /><b className="ghost" /><small>&nbsp;</small></li>)}{members.map((m, i) => <li key={m.id} style={{ '--i': i }}><Avatar name={avatarOf(m)} size={54} /><b>{m.name}</b>
             {(m.host || m.id === myId) && <small>{m.id !== myId ? 'Host' : m.host ? 'You, host' : 'You'}</small>}{!m.host && host && <button type="button" className="room-kick" aria-label={`Remove ${m.name}`} title={`Remove ${m.name}`} {...wait(m.id)} onClick={() => setAsking(m)}><Icon name="close" /></button>}</li>)}</ul>
-          {!state.error && <><p className="room-links"><button className="btn" onClick={share}>Invite friends<Icon name="invite" /></button><button className="link" disabled={looking} aria-busy={looking} onClick={() => { setStatus(''); setTick((t) => t + 1); }}><Icon name="retry" />Refresh</button></p>
-              <p className="room-fresh">{state.at ? <><Freshness key={state.at} at={state.at} locked={state.locked} /> {members.length} of {MAX_MEMBERS} places taken.</> : <span className="late" role="status">Loading the room<Dots /></span>}</p>
+          {(!state.error || state.retry) && <p className="room-links">{!state.error && <button className="btn" onClick={share}>Invite friends<Icon name="invite" /></button>}<button className="link" disabled={looking} aria-busy={looking} onClick={() => { setStatus(''); setTick((t) => t + 1); }}><Icon name="retry" />Refresh</button></p>}
+          {!state.error && <><p className="room-fresh">{state.at ? <><Freshness key={state.at} at={state.at} locked={state.locked} /> {members.length} of {MAX_MEMBERS} places taken.</> : <span className="late" role="status">Loading the room<Dots /></span>}</p>
               <details><summary>Show a QR code</summary><QR text={link} label="Scan to join" /></details></>}
           {host && <fieldset className="room-host"><legend>Host controls</legend>
             <form key={state.name} onSubmit={rename}><label htmlFor="room-name">Room name</label><input id="room-name" name="name" type="text" defaultValue={state.name} maxLength={30} autoComplete="off" /><button type="submit" className="btn quiet" {...wait('name')}>Save<Icon name="keep" /></button></form>
             <button type="button" className="btn quiet" {...wait('lock')} onClick={() => lock(!state.locked)}>{state.locked ? 'Unlock the room' : 'Lock the room'}<Icon name="lock" /></button>
             <button type="button" className="btn quiet" {...wait('close')} onClick={() => setAsking('close')}>Close the room<Icon name="bin" /></button>
             <p>{members.length > 1 ? 'To remove someone, tap the ✕ on their picture. Lock the room to keep them out.' : 'Lock the room once everyone’s in, so nobody else can join.'}</p></fieldset>}
-          <p className="room-status" role="status">{status}</p>
+          <p className="room-status" role="status">{!state.error && status}</p>
         </Window>
       </div>
 

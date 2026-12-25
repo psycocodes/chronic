@@ -29,7 +29,7 @@ elseif ARGV[2] then redis.call('HDEL', KEYS[1], ARGV[2])
 else redis.call('DEL', KEYS[1]) end
 return 'ok'`;
 const run = (script, code, ...args) => redis.eval(script, [keyOf(code)], args);
-const json = (body, status = 200, headers) => Response.json(body, { status, headers: { 'cache-control': 'no-store', ...headers } });
+const json = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 
 /** Without the store nothing here works. That has to look different from a room that's gone, which is a 404. */
 const safely = (handler) => async (request) => {
@@ -52,8 +52,7 @@ export const GET = safely(async (request) => {
   if (!code || !ROOM_RE.test(code)) return json({ error: 'bad room code' }, 400);
   const { members, ...room } = await readRoom(code);
   if (!members.length) return json({ error: 'room not found' }, 404);
-  // Vercel answers people in the same room from one read of the store.
-  return json({ code, members, ...room }, 200, { 'vercel-cdn-cache-control': 'max-age=20' });
+  return json({ code, members, ...room });
 });
 
 // POST { code?, memberId?, member } → creates the room when code is absent, else joins / updates your own entry.

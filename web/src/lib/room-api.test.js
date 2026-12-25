@@ -127,7 +127,6 @@ test('a store that fails is never taken for a room that is gone', async (t) => {
     for (const response of await Promise.all(all)) {
       assert.equal(response.status, 503);
       assert.ok((await response.json()).error);
-      assert.equal(response.headers.get('vercel-cdn-cache-control'), null);
     }
     assert.deepEqual(await renameInRooms({ [code]: host }, { name: 'Ana B', avatar: 'wolf' }, (url, init) => (init.method === 'POST' ? POST : GET)(new Request('https://x.test' + url, init))), [code]);
   } finally { down = null; }
@@ -157,7 +156,9 @@ test('a room holds as many as it says, however they arrive', async () => {
   assert.equal((await look(code)).length, MAX_MEMBERS);
   // Full or not, your own card can change, and a name made of digits stays a name.
   assert.equal((await send(POST, { code, memberId, member: { ...ana, name: 'Ana B' } })).status, 200);
-  const room = await (await GET(new Request(`https://x.test/api/room?code=${code}`))).json();
+  const response = await GET(new Request(`https://x.test/api/room?code=${code}`)), room = await response.json();
+  // A kept copy would show somebody who has just joined the room from before they did.
+  assert.deepEqual([response.headers.get('cache-control'), response.headers.get('vercel-cdn-cache-control')], ['no-store', null]);
   assert.equal(room.name, '123');
   assert.equal(room.members.find((m) => m.id === publicId).name, 'Ana B');
 });
