@@ -34,6 +34,7 @@ export function sanitizeMember(m) {
   };
   if (Array.isArray(m.hourly) && m.hourly.length === 24) out.hourly = m.hourly.map((x) => num(x, 0, 3600) ?? 0);
   if (Array.isArray(m.daily)) out.daily = m.daily.slice(-31).map((x) => num(x, 0, DAY) ?? 0);
+  const yearDaily = num(m.yearDaily, 0, DAY); if (yearDaily) out.yearDaily = yearDaily;
   for (const k of ['unlocks', 'notifs']) { const v = num(m[k], 0, 1e5); if (v != null) out[k] = v; }
   if (typeof m.type === 'string' && Object.hasOwn(TYPES, m.type)) out.type = m.type;
   if (m.longest) out.longest = { name: str(m.longest.name, 60) || '?', secs: num(m.longest.secs, 0, DAY) ?? 0 };

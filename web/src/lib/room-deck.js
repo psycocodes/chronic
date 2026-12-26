@@ -99,7 +99,7 @@ export function leaderboard(members) {
   const board = group(members).board;
   const top = board[0]?.dailySecs || 1;
   return board.map((m) => ({
-    ...person(m), secs: m.dailySecs, time: fmt(m.dailySecs), width: m.dailySecs / top,
+    ...person(m), secs: m.dailySecs, time: fmt(m.dailySecs), width: m.dailySecs / top, year: m.yearDaily ? fmt(m.yearDaily) : null,
     app: topApp(m)?.name, phone: m.src === 'ios' ? 'iPhone' : m.src === 'android' ? 'Android' : null,
   }));
 }

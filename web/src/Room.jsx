@@ -43,7 +43,7 @@ export default function Room({ code }) {
   const [asking, setAsking] = useState(null);
   const [notMe, setNotMe] = useState(false);
   const { publicId: myId, memberId: myKey } = store.rooms()[code] || {};
-  const me = store.me();
+  const me = store.me(), yearDaily = me && memberOf(me).yearDaily;
   const link = `${location.origin}/r/${code}`;
   // Invited before making or playing their own wrap: it's waiting for them on their page, whichever way they go from here.
   useEffect(() => { if (!(store.me() && store.seen()) && !store.rooms()[code]) store.setPending(code); }, [code]);
@@ -192,7 +192,7 @@ export default function Room({ code }) {
           : state.locked ? <div><h2>This room is locked.</h2><p>The host isn’t letting anyone new in. Ask them to unlock it, then refresh.</p></div>
           : me && !store.seen() ? <><Avatar name={avatarOf(me)} size={110} /><div><h2>First, your wrap, <Who name={me.name} />.</h2><p>Then you can jump in.</p><PlayFirst /></div></>
           : me ? <><Avatar name={avatarOf(me)} size={110} /><div><h2>{myId ? 'You’re not in this room any more.' : <>Jump in, <Who name={me.name} />.</>}</h2>
-          <p>The room will see your daily average ({fmt(me.dailySecs)}), your categories, and the app names you chose to show. <Link to="/me">Change what’s shown</Link></p>
+          <p>The room will see your daily average ({fmt(me.dailySecs)}{yearDaily ? `, and ${fmt(yearDaily)} over the year` : ''}), your categories, and the app names you chose to show. <Link to="/me">Change what’s shown</Link></p>
           <ChangeFace onChange={() => setState((s) => ({ ...s }))} />
           <button className="btn" onClick={join} disabled={joining} aria-busy={joining}><Doing now={joining} word="Joining…">Join the room</Doing><Icon name="join" /></button></div></>
           : <div><h2>First, your numbers.</h2><p>Connect your phone, watch your own wrap, and you’ll land right back here.</p><Link className="btn" to={`/start?room=${code}`}>Make my wrap<Icon name="next" /></Link></div>}
@@ -275,9 +275,9 @@ function Together({ code, members, myId, whole }) {
       <h2>Most chronically<br /><em>online</em>.<Hand id="board" className="beside" /></h2>
       <Window title="leaderboard.exe"><ol>{board.map((m, i) => <li key={m.id} className={m.id === myId ? 'is-me' : ''} style={{ '--i': i, '--w': m.width }}>
         <span className="board-place">{i + 1}</span><Avatar name={m.avatar} size={i ? 58 : 86} />
-        <div><b>{m.name}</b>{m.app && <small>Mostly {m.app}</small>}<i /></div><strong>{m.time}</strong>
+        <div><b>{m.name}</b>{m.app && <small>Mostly {m.app}</small>}<i />{m.year && <small className="board-year">Year: ≈ {m.year} a day</small>}</div><strong>{m.time}</strong>
       </li>)}</ol>
-      <p>Ranked by average time per day, so a 7-day iPhone and a 10-day Android compete fairly.</p></Window>
+      <p>Ranked by average screen time per day over the last week.</p></Window>
     </section>
   </>;
 }

@@ -54,8 +54,8 @@ export function typeFor(p) {
   const late = p.hourly ? [2, 3, 4].reduce((sum, h) => sum + p.hourly[h], 0) / (p.hourly.reduce((x, y) => x + y, 0) || 1) : 0;
   return typeOf({ night: nightShare(p), late, top, checks: p.checks, unlocks: p.unlocks });
 }
-/** What a room gets to see of somebody. */
-export const memberOf = (me) => { const p = redact(me); return sanitizeMember({ ...p, type: typeFor(p) }); };
+/** What a room gets to see of somebody. The year's average only goes along when the phone kept about a year. */
+export const memberOf = (me) => { const p = redact(me); return sanitizeMember({ ...p, type: typeFor(p), yearDaily: p.year?.days >= 300 ? p.year.dailySecs : undefined }); };
 
 // Prefer multi-month buckets when present (no fake peak-day star). Otherwise show the exact Peak date.
 function peakSlide(p, recorded, recent) {

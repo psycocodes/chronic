@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { referenceDeck, categorySplit } from './reference-deck.js';
+import { memberOf, referenceDeck, categorySplit } from './reference-deck.js';
 import { TYPES, catKey, typeByApps, typeOf } from './cats.js';
 import { normalize, redact } from './payload.js';
 import { NOTES, noteFor } from './hand.js';
@@ -77,6 +77,9 @@ test('all four recorded phone presets build honest decks without fabricated fiel
   const friend = normalize(PHONE_PRESETS.nothing_a069p, "Friend's Nothing A069P");
   assert.equal(friend.year.to, '2026-12-13');
   assert.equal(friend.year.days, 303);
+  // A room gets the year's average, but not from a phone that kept much less than a year.
+  assert.equal(sanitizeMember(memberOf(friend)).yearDaily, friend.year.dailySecs);
+  assert.equal(memberOf({ ...friend, year: { ...friend.year, days: 90 } }).yearDaily, undefined);
 
   const iqooCards = referenceDeck(redact(normalize(PHONE_PRESETS.iqoo_i2302, 'iQOO I2302')));
   const iqoo = iqooCards.map((c) => c.id);

@@ -609,6 +609,7 @@ body:has(dialog[open]) .crt-glass.is-flat { visibility: visible; }
 .room-board li small { margin-left: 12px; font-size: 16px; }
 .room-board li i { grid-column: 1 / -1; height: 17px; margin-top: 8px; width: calc(var(--w) * 100%); background: repeating-linear-gradient(90deg, #ff3381 0 12px, #fffbea 12px 15px); border: 1.5px solid #251b4b; transform-origin: left; }
 .room-board li.is-me i { background: repeating-linear-gradient(90deg, #3041b6 0 12px, #fffbea 12px 15px); }
+.room-board li .board-year { grid-column: 1 / -1; margin: 7px 0 0; font-size: 15px; opacity: .75; }
 .room-board li strong { font: 400 24px var(--ref-mono); }
 .room-board .win-body > p { font-size: 16px; }
 .room-end { display: grid; justify-items: center; gap: 14px; padding: clamp(80px, 10vw, 140px) 0 30px; text-align: center; }
