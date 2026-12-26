@@ -1,6 +1,6 @@
 // Photographs every cat for the places that show a picture (closing slide, keepsakes, phones without WebGL),
 // and prints where its eyes, nose, mouth and ears ended up, for TYPES in src/lib/cats.js.
-//   CHROME=<chrome> node tools/cats/stills.mjs <folder that has playwright> <dev server>
+//   CHROME=<chrome> node tools/cats/stills.mjs <folder that has playwright> <dev server> [cat ...]
 import { createRequire } from 'node:module';
 import { writeFileSync } from 'node:fs';
 const { chromium } = createRequire(process.argv[2] + '/')('playwright');
@@ -8,7 +8,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME });
 const page = await browser.newPage({ viewport: { width: 1100, height: 1100 } });
 await page.goto(process.argv[3]);
 const names = await page.evaluate(async () => (await import('/src/lib/cat-moves.js')).CAT_KEYS);
-for (const name of names) {
+for (const name of process.argv.length > 4 ? process.argv.slice(4) : names) {
   const { data, face } = await page.evaluate(async (name) => {
     const { mountCat, seen } = await import('/src/cat-stage.js'), angle = -.2, S = 1080;
     document.body.innerHTML = '<canvas style="width:1100px;height:1100px"></canvas>';

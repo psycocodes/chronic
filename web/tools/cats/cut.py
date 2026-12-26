@@ -1,4 +1,5 @@
-"""Cuts the sheet of eleven cats into single pictures with their outlines, ready for build.py.
+"""Cuts the sheet of cats into single pictures with their outlines, ready for build.py.
+The Checker is not on it any more: its picture, with the paw held up, is a file of its own.
 
   uv run --with numpy --with opencv-python-headless --with pillow python -I tools/cats/cut.py <sheet.jpg> <photos>
 """
@@ -9,7 +10,7 @@ import numpy as np
 from PIL import Image
 
 BOXES = {
-    'checker': (110, 55, 375, 385), 'pacer': (435, 30, 725, 385), 'night-owl': (780, 55, 1075, 385), '3-am-regular': (60, 435, 390, 765), 'doomscroller': (435, 445, 695, 765), 'binge-watcher': (740, 440, 1105, 770),
+    'pacer': (435, 30, 725, 385), 'night-owl': (780, 55, 1075, 385), '3-am-regular': (60, 435, 390, 765), 'doomscroller': (435, 445, 695, 765), 'binge-watcher': (740, 440, 1105, 770),
     'night-texter': (95, 845, 355, 1165), 'light-sleeper': (410, 825, 745, 1165), 'deep-scroller': (780, 845, 1045, 1185), 'group-chat-mvp': (295, 1245, 590, 1545), 'main-character': (625, 1230, 850, 1545),
 }
 sheet, out = np.array(Image.open(sys.argv[1]).convert('RGB')), Path(sys.argv[2])

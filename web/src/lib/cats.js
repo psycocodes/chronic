@@ -5,7 +5,7 @@ export const TYPES = {
     line: 'A quick check rarely stays a quick check.', says: ['Just checking the time.', 'Still no idea of the time.'],
     habit: 'Checks the phone, puts it down, checks that it is down.',
     story: '“Just a quick check,” said the Checker, for the ninth time since lunch.',
-    face: [[0.17, 0.261], [0.672, 0.258], [0.417, 0.417], [0.424, 0.5], [-0.007, -0.001], [0.973, -0.021]],
+    face: [[0.166, 0.241], [0.636, 0.233], [0.389, 0.378], [0.398, 0.463], [-0.016, 0.001], [0.971, -0.021]],
   },
   'Pacer': {
     line: 'A little screen time, a little breathing room.', says: ['Can put the phone down.', 'Tells everyone about it.'],
